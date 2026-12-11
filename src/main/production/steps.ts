@@ -12,6 +12,8 @@ import type { EncoderStatus } from '@shared/contracts'
 import { essentielHtml } from './styles/essentiel'
 import { estimateTimeline, toSrt, type Timeline } from './timeline'
 import type { VoiceProvider } from './voice'
+import { alignShots, voiceInput, type WriterProfile } from '@shared/writers'
+import { loadSceneImages } from './sceneImages'
 import { composeSceneHtml, SCENE_PROMPT_VERSION, validateSceneHtml, type SceneRequest, type SkillSceneAccess } from './skillScene'
 
 /** Contrôle bloquant : porte la liste des contrôles en échec pour décider d'une correction. */
@@ -36,6 +38,10 @@ export interface StepContext {
   progress: (message: string) => void
   /** Rendu natif du style de Skill choisi ; null si aucun Skill n'est choisi. */
   skillScene?: SkillSceneAccess | null
+  /** Scripteur de la vidéo : format de scène et rythme des plans. */
+  writer?: WriterProfile | null
+  /** Dossier des images de la chaîne (mascotte, objets), injectées dans les pages écrites par Claude. */
+  channelImages?: string
 }
 
 interface SceneMeta {
@@ -103,7 +109,11 @@ async function voiceStep(ctx: StepContext): Promise<StepReport> {
     return report([file], [`Test muet : durées estimées (${timeline.duration.toFixed(1)} s). Aucune voix synthétisée, aucun coût.`], 'Scènes')
   }
 
-  const inputs = { provider: 'elevenlabs', voiceId: settings.voiceId, modelId: settings.modelId, script: ctx.video.script }
+  const vi = voiceInput(ctx.video.script, settings.shots, settings.modelId)
+  // Sans balise, l'empreinte reste celle d'origine : les narrations déjà produites restent réutilisables.
+  const inputs = vi.tagged
+    ? { provider: 'elevenlabs', voiceId: settings.voiceId, modelId: vi.modelId, script: ctx.video.script, spoken: vi.spoken }
+    : { provider: 'elevenlabs', voiceId: settings.voiceId, modelId: settings.modelId, script: ctx.video.script }
   const inputsHash = hashInputs(inputs)
   const audioFile = join(ctx.dir.sources, 'voix.mp3')
   const cached = await ctx.artifacts.findReusable(ctx.video.channelId, 'voice', inputsHash)
@@ -117,8 +127,8 @@ async function voiceStep(ctx: StepContext): Promise<StepReport> {
     timeline = readJson<VoiceFile>(cachedMeta).timeline
     reused = true
   } else {
-    ctx.progress('Synthèse vocale ElevenLabs')
-    const result = await ctx.voice.synthesize({ sentences: ctx.video.script, voiceId: settings.voiceId, modelId: settings.modelId, language: settings.language, outFile: audioFile, signal: ctx.signal })
+    ctx.progress(`Synthèse vocale ElevenLabs${vi.tagged ? ` (${vi.modelId}, balises d’émotion)` : ''}`)
+    const result = await ctx.voice.synthesize({ sentences: ctx.video.script, spoken: vi.spoken, voiceId: settings.voiceId, modelId: vi.modelId, language: settings.language, outFile: audioFile, signal: ctx.signal })
     timeline = result.timeline
     cost = { provider: 'ElevenLabs', units: result.characters, unit: 'caractères' }
   }
@@ -144,6 +154,8 @@ async function scenesStep(ctx: StepContext): Promise<StepReport> {
   const access = ctx.skillScene ?? null
 
   if (access?.ok) {
+    const shots = alignShots(ctx.video.script, ctx.video.settings.shots).map((s) => (s ? { beat: s.beat, visual: s.visual } : null))
+    const images = ctx.channelImages ? loadSceneImages(ctx.channelImages) : { images: [], skipped: [] }
     const req: SceneRequest = {
       title: ctx.video.title,
       language: ctx.video.settings.language,
@@ -152,15 +164,34 @@ async function scenesStep(ctx: StepContext): Promise<StepReport> {
       height: HEIGHT,
       fontScale,
       style: access.style,
-      previousIssue: ctx.snapshot.correction?.lastIssue ?? null
+      previousIssue: ctx.snapshot.correction?.lastIssue ?? null,
+      format: ctx.writer?.sceneFormat ?? 'libre',
+      shotSeconds: ctx.writer?.shotSeconds ?? 1.5,
+      shots,
+      images: images.images
     }
-    const inputsHash = hashInputs({ v: SCENE_PROMPT_VERSION, skill: access.style.skillId, style: access.style.styleId, title: req.title, timeline: req.timeline, fontScale })
+    const guideHash = access.style.skillId.startsWith('scripteur:') ? hashInputs({ guide: readFileSync(access.style.styleGuide, 'utf8') }) : null
+    const inputsHash = hashInputs({
+      v: SCENE_PROMPT_VERSION,
+      skill: access.style.skillId,
+      style: access.style.styleId,
+      guideHash,
+      title: req.title,
+      timeline: req.timeline,
+      fontScale,
+      format: req.format,
+      shotSeconds: req.shotSeconds,
+      shots,
+      images: images.images.map((i) => [i.name, i.dataUrl.length, hashInputs(i.dataUrl)])
+    })
+    const imageNote = images.images.length ? [`${images.images.length} image(s) de la chaîne fournie(s) à la page.`] : []
+    const skippedNote = images.skipped.length ? [`Image(s) ignorée(s) : ${images.skipped.join(' ; ')}.`] : []
     const label = `style « ${access.style.styleId} » du Skill ${access.style.skillName}`
     const cached = await ctx.artifacts.findReusable(ctx.video.channelId, 'scenes', inputsHash)
     if (cached) {
       copyFileSync(cached.path, html)
       writeAtomic(metaFile, JSON.stringify({ kind: 'skill', inputsHash } satisfies SceneMeta))
-      return report([html, srt], [`Page de scène déjà validée réutilisée (${label}${scale}).`], 'Montage', { reused: true })
+      return report([html, srt], [`Page de scène déjà validée réutilisée (${label}${scale}).`, ...imageNote], 'Montage', { reused: true })
     }
     ctx.progress(`Claude écrit la page de scène (${label})`)
     const raw = await access.write(join(ctx.dir.temp, `claude-scene-${(ctx.snapshot.correction?.autoCorrections ?? 0) + 1}`), req, ctx.signal)
@@ -174,7 +205,11 @@ async function scenesStep(ctx: StepContext): Promise<StepReport> {
       })
     writeAtomic(html, composeSceneHtml(raw, req))
     writeAtomic(metaFile, JSON.stringify({ kind: 'skill', inputsHash } satisfies SceneMeta))
-    return report([html, srt], [`${voice.timeline.segments.length} scène(s), page écrite par Claude selon le ${label}${scale}. Usage imputé au forfait Claude.`], 'Montage')
+    return report(
+      [html, srt],
+      [`${voice.timeline.segments.length} scène(s), page écrite par Claude selon le ${label}${scale}${req.format === 'short' ? `, format short (plan toutes les ${req.shotSeconds} s)` : ''}. Usage imputé au forfait Claude.`, ...imageNote, ...skippedNote],
+      'Montage'
+    )
   }
 
   writeAtomic(html, essentielHtml({ title: ctx.video.title, timeline: voice.timeline, width: WIDTH, height: HEIGHT, fontScale }))
@@ -301,8 +336,19 @@ async function exportStep(ctx: StepContext): Promise<StepReport> {
   copyFileSync(join(ctx.dir.renders, 'controle', 'debut.jpg'), join(tmp, `${name}-miniature.jpg`))
   copyFileSync(join(ctx.dir.sources, 'sous-titres.srt'), join(tmp, `${name}.srt`))
   writeFileSync(join(tmp, 'titre.txt'), ctx.video.title, 'utf8')
-  writeFileSync(join(tmp, 'description.txt'), ctx.video.script.join(' '), 'utf8')
+  const extras = ctx.video.settings.extras
+  writeFileSync(join(tmp, 'description.txt'), extras?.caption || ctx.video.script.join(' '), 'utf8')
   writeFileSync(join(tmp, 'hashtags.txt'), '', 'utf8')
+  if (extras?.hooks.length) writeFileSync(join(tmp, 'hooks-a-tester.txt'), extras.hooks.map((h, i) => `${i + 1}. ${h}`).join('\n') + '\n', 'utf8')
+  if (extras?.factNotes.length)
+    writeFileSync(join(tmp, 'verification-chiffres.md'), `# Vérification des chiffres (à contrôler avant publication)\n\n${extras.factNotes.map((f) => `- ${f}`).join('\n')}\n`, 'utf8')
+  const shots = alignShots(ctx.video.script, ctx.video.settings.shots)
+  if (shots.some(Boolean))
+    writeFileSync(
+      join(tmp, 'decoupage.md'),
+      `# Découpage\n\n| # | Rôle | Voix | Ce qu’on voit |\n|---|---|---|---|\n${ctx.video.script.map((t, i) => `| ${i + 1} | ${shots[i]?.beat ?? ''} | ${(shots[i]?.voice ?? t).replace(/\|/g, '/')} | ${(shots[i]?.visual ?? '').replace(/\|/g, '/')} |`).join('\n')}\n`,
+      'utf8'
+    )
   const checks = readJson<unknown>(join(ctx.dir.renders, 'controle.json'))
   const manifest = {
     application: 'StudioFlow',
@@ -312,7 +358,11 @@ async function exportStep(ctx: StepContext): Promise<StepReport> {
     settings: ctx.video.settings,
     script: ctx.video.script,
     checks,
-    notes: ['Aucun hashtag généré automatiquement : hashtags.txt est vide.', 'Rien n’a été publié.']
+    notes: [
+      'Aucun hashtag généré automatiquement : hashtags.txt est vide.',
+      ...(extras?.factNotes.length ? ['Chiffres écrits par Claude : à contrôler avant publication (verification-chiffres.md).'] : []),
+      'Rien n’a été publié.'
+    ]
   }
   writeFileSync(join(tmp, 'manifeste.json'), JSON.stringify(manifest, null, 2), 'utf8')
   rmSync(out, { recursive: true, force: true }) // dossier vide vérifié plus haut

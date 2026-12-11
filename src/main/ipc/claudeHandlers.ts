@@ -11,6 +11,8 @@ import type { run } from '../process/run'
 import { log } from '../log/logger'
 import { isInside } from '../services/paths'
 import type { Handle } from './handlers'
+import { WriterRegistry } from '../writers/registry'
+import { alignShots } from '@shared/writers'
 
 export type SkillResolver = (skillId: string | null, styleId: string | null) => ScriptRequest['skill']
 
@@ -33,15 +35,16 @@ export function registerClaudeIpc(ctx: AppContext, handle: Handle, resolveSkill:
   const dispatch = async (request: ScriptRequest): Promise<WriteScriptResult> => {
     const ws = ctx.requireWorkspace()
     const dir = join(ws.paths.claude, `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomBytes(3).toString('hex')}`)
-    if (!ctx.config.get().claudeUnattended) return { mode: 'handoff', ...prepareHandoff(dir, request) }
+    if (!ctx.config.get().claudeUnattended) return { mode: 'handoff', writerId: request.writer?.id ?? null, ...prepareHandoff(dir, request) }
     const status = await claudeStatus()
     if (!status.installed || !status.loggedIn) {
       log('warn', 'Claude Code indisponible ou non connecté : transfert manuel proposé')
-      return { mode: 'handoff', ...prepareHandoff(dir, request) }
+      return { mode: 'handoff', writerId: request.writer?.id ?? null, ...prepareHandoff(dir, request) }
     }
     const r = await writeScriptHeadless(dir, request)
-    return { mode: 'done', title: r.title, sentences: r.sentences }
+    return { mode: 'done', writerId: request.writer?.id ?? null, ...r }
   }
+  const writers = () => new WriterRegistry(ctx.requireWorkspace().paths.writers)
 
   handle('claude:reviseScript', ReviseScriptSchema, async ({ videoId, instruction }) => {
     const ws = ctx.requireWorkspace()
@@ -56,23 +59,28 @@ export function registerClaudeIpc(ctx: AppContext, handle: Handle, resolveSkill:
       excludedTopics: [],
       idea: video.title,
       targetSeconds: 45,
+      writer: snap.settings.writerId ? writers().get(snap.settings.writerId) : null,
       skill: resolveSkill(snap.settings.skillId ?? null, snap.settings.skillStyleId ?? null),
-      revision: { instruction, title: video.title, sentences: video.script }
+      revision: { instruction, title: video.title, sentences: video.script, shots: alignShots(video.script, video.settings.shots) }
     })
   })
 
   handle('claude:writeScript', WriteScriptSchema, async (input) => {
     const ws = ctx.requireWorkspace()
     const channel = ws.channels.get(input.channelId)
+    const writerId = input.writerId ?? channel.settings.writerId
+    const writer = writerId ? writers().get(writerId) : null
     const request: ScriptRequest = {
       channelName: channel.name,
       language: channel.language,
       tone: channel.settings.tone,
       audience: channel.settings.audience,
       rules: channel.settings.rules,
+      characters: channel.settings.characters,
       excludedTopics: channel.settings.excludedTopics,
       idea: input.idea,
-      targetSeconds: input.targetSeconds ?? 45,
+      writer,
+      targetSeconds: input.targetSeconds ?? writer?.defaultSeconds ?? 45,
       skill: resolveSkill(input.skillId ?? null, input.styleId ?? null)
     }
     return dispatch(request)
@@ -123,6 +131,12 @@ export function registerClaudeIpc(ctx: AppContext, handle: Handle, resolveSkill:
     }
     return askAssistant(workDir('assistant'), request, context, options.assistRunner)
   })
+
+  handle('writers:list', null, () => {
+    const reg = writers()
+    return { writers: reg.list(), issues: reg.scan().issues, folder: ctx.requireWorkspace().paths.writers }
+  })
+  handle('writers:duplicate', z.object({ id: z.string().min(2).max(60) }), ({ id }) => writers().duplicate(id))
 
   handle('claude:collect', z.object({ dir: z.string().min(3).max(1024) }), ({ dir }) => {
     const ws = ctx.requireWorkspace()
