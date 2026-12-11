@@ -1,7 +1,8 @@
 import { cleanSpeech } from '@shared/emotions'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { StepId, StepReport, Video } from '@shared/production'
+import { resolveEngine, type StepId, type StepReport, type Video } from '@shared/production'
+import { cinemaRoot } from './engines'
 import { AppError } from '@shared/result'
 import { FFMPEG, firstLine, verifyVideo, probe } from '../adapters/ffmpeg'
 import type { ArtifactRepository } from '../db/artifacts'
@@ -185,8 +186,9 @@ async function scenesStep(ctx: StepContext): Promise<StepReport> {
   const scale = fontScale < 1 ? `, texte à ${Math.round(fontScale * 100)} %` : ''
   const access = ctx.skillScene ?? null
 
-  const cinema = ctx.video.settings.cinema && !ctx.video.settings.skillId
-  if (cinema || (ctx.video.settings.guidedRender && ctx.video.settings.skillId)) {
+  const engine = resolveEngine(ctx.video.settings)
+  const cinema = engine === 'scene-3d'
+  if (cinema || engine === 'guide') {
     const source = join(ctx.dir.sources, 'scene-skill.mp4')
     const brief = join(ctx.dir.sources, 'rendu-skill.json')
     // Storyboard propre à l'histoire : propositions du scripteur, complétées par déduction locale (sans coût).
@@ -201,8 +203,7 @@ async function scenesStep(ctx: StepContext): Promise<StepReport> {
     }, null, 2))
     let renderInfo: { gl?: string; elapsedS?: number } = {}
     if (cinema) {
-      const root = process.resourcesPath && existsSync(join(process.resourcesPath, 'cinema', 'render.cjs'))
-        ? join(process.resourcesPath, 'cinema') : join(__dirname, '..', '..', 'cinema')
+      const root = cinemaRoot()
       ctx.progress('Remotion · préparation de la scène 3D')
       const result = await run(process.execPath, [join(root, 'render.cjs'), brief, source], {
         cwd: root, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, timeoutMs: 3600000, signal: ctx.signal, group: true,
@@ -229,8 +230,8 @@ async function scenesStep(ctx: StepContext): Promise<StepReport> {
       : ['Rendu externe vérifié. Contrôle visuel manuel requis.']
     return report([source, brief, srt, ...(board ? [join(ctx.dir.sources, 'storyboard.json')] : [])], notes, 'Montage')
   }
-  if (ctx.video.settings.skillId && !access?.ok)
-    throw new AppError({ code: 'skill.unavailable', message: 'Style demandé indisponible.', kept: 'Sources conservées.', action: 'Vérifie le Skill.' })
+  if (engine === 'page-claude' && !access?.ok)
+    throw new AppError({ code: 'skill.unavailable', message: 'Style demandé indisponible.', kept: 'Sources conservées.', action: 'Vérifie le Skill ou choisis un autre moteur.' })
   if (access?.ok) {
     const shots = alignShots(ctx.video.script, ctx.video.settings.shots).map((s) => (s ? { beat: s.beat, visual: s.visual } : null))
     const images = ctx.channelImages ? loadSceneImages(ctx.channelImages) : { images: [], skipped: [] }

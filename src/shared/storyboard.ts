@@ -118,16 +118,16 @@ const SET_WORDS: [RegExp, SetKind][] = [
   [/\b(chantier|mine|carriere|usine|machine|pelleteuse|grue|bagger|engin)/, 'chantier'],
   [/\b(cuisine|salon|chambre|maison|table|bureau|piece)/, 'piece'],
   [/\b(ville|rue|nuit|immeuble|metro)/, 'ville-nuit'],
-  [/\b(scene|spectacle|concert|public)/, 'scene']
+  [/\b(scene|concert|theatre)/, 'scene']
 ]
 
 const ACTION_WORDS: [RegExp, ActionKind][] = [
   [/\b(tomb|chut|s'effondr|s'ecras|ecrase)/, 'tombe'],
   [/\b(explos|boum|detrui|casse|pulveris)/, 'explose'],
-  [/\b(saut|bondi)/, 'saute'],
+  [/\b(saut|bondi|rebond)/, 'saute'],
   [/\b(cour|fonc|fuit|fuy|sprint)/, 'court'],
   [/\b(march|avanc|arriv|entre)/, 'marche'],
-  [/\b(vol|decoll|envol|plan)/, 'vole'],
+  [/\b(vole|vola|decoll|envol|flott|file vers)/, 'vole'],
   [/\b(pouss|tir|souleve)/, 'pousse'],
   [/\b(grandi|enorme|geant|gigantesque|immense|record)/, 'grandit'],
   [/\b(petit|minuscule|retreci)/, 'retrecit'],
@@ -190,6 +190,9 @@ const earliest = <T>(table: [RegExp, T][], text: string): T | null => {
   return best?.v ?? null
 }
 
+/** Actions par défaut d'une phrase sans verbe reconnu : jamais de chute ou d'explosion gratuite. */
+const CALM: ActionKind[] = ['attend', 'marche', 'regarde', 'montre']
+
 /** Caméras qui alternent : jamais deux plans consécutifs avec le même angle. */
 const CAMERA_CYCLE: CameraKind[] = ['moyen', 'serre', 'large', 'contre-plongee', 'orbite', 'plongee', 'avance', 'travelling']
 
@@ -200,8 +203,9 @@ const CAMERA_CYCLE: CameraKind[] = ['moyen', 'serre', 'large', 'contre-plongee',
 export function buildStoryboard(title: string, lines: BoardInput[], opts: { cutSeconds?: number; seed?: number } = {}): Storyboard {
   const seed = opts.seed ?? seedOf(title + '\n' + lines.map((l) => l.text).join('\n'))
   const rand = rng(seed)
-  const all = norm([title, ...lines.map((l) => `${l.text} ${l.visual ?? ''}`)].join(' '))
-  const baseSet: SetKind = lines.find((l) => l.stage?.set)?.stage?.set ?? first(SET_WORDS, all) ?? SETS[Math.floor(rand() * SETS.length)]!
+  // Décor de départ : celui de la première phrase qui cite un lieu (ou le titre), sinon tiré de la graine.
+  const placed = lines.map((l) => l.stage?.set ?? first(SET_WORDS, norm(`${l.text} ${l.visual ?? ''}`))).find(Boolean)
+  const baseSet: SetKind = placed ?? first(SET_WORDS, norm(title)) ?? SETS[Math.floor(rand() * SETS.length)]!
   const [c1, c2] = CAST_COLORS[Math.floor(rand() * CAST_COLORS.length)]!
   const hero = { id: 'heros', kind: CAST_KINDS[Math.floor(rand() * CAST_KINDS.length)]!, color: c1, accent: c2 }
 
@@ -229,12 +233,12 @@ export function buildStoryboard(title: string, lines: BoardInput[], opts: { cutS
     // Un changement de décor n'a lieu que si la phrase l'appelle (proposition ou mot explicite).
     const beat = line.beat ?? null
     // La boucle revient au décor du début pour enchaîner sur la relecture.
-    set = st.set ?? first(SET_WORDS, norm(line.visual ?? '')) ?? (beat === 'boucle' ? shotsSoFar[0]?.set : null) ?? set
+    set = st.set ?? (beat === 'boucle' ? shotsSoFar[0]?.set : null) ?? first(SET_WORDS, text) ?? set
     // Sans objet cité, le plan garde l'objet du plan précédent (continuité).
     const propKind = st.prop ?? earliest(PROP_WORDS, norm(line.text)) ?? earliest(PROP_WORDS, norm(line.visual ?? '')) ?? lastProp
     const prop = propFor(propKind)
     lastProp = propKind
-    let action: ActionKind = st.action ?? first(ACTION_WORDS, text) ?? (beat === 'hook' ? 'apparait' : beat === 'chute' ? 'tombe' : beat === 'boucle' ? 'regarde' : ACTIONS[1 + Math.floor(rand() * 4)]!)
+    let action: ActionKind = st.action ?? first(ACTION_WORDS, text) ?? (beat === 'hook' ? 'apparait' : beat === 'chute' ? 'tombe' : beat === 'boucle' ? 'regarde' : CALM[Math.floor(rand() * CALM.length)]!)
     if (segment === 0 && !st.action && action === 'attend') action = 'apparait'
     let camera: CameraKind = st.camera ?? (beat === 'hook' ? 'avance' : beat === 'chute' ? 'large' : CAMERA_CYCLE[camIndex++ % CAMERA_CYCLE.length]!)
     if (camera === lastCamera) camera = CAMERA_CYCLE[(CAMERA_CYCLE.indexOf(camera) + 1) % CAMERA_CYCLE.length]!

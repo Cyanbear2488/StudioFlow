@@ -1,4 +1,5 @@
-import { STEP_LABELS, type StepId } from '@shared/production'
+import { resolveEngine, STEP_LABELS, type StepId } from '@shared/production'
+import { checkEngine, engineUnavailable } from './engines'
 import { AppError } from '@shared/result'
 import type { EncoderStatus } from '@shared/contracts'
 import type { ArtifactRepository } from '../db/artifacts'
@@ -97,13 +98,18 @@ export class ProductionRunner {
       const dirs = videoDirs(this.deps.paths, video.channelId, video.rootId, video.version)
       const writer = this.deps.writer?.(video.settings.writerId) ?? null
       let skillScene: SkillSceneAccess | null = null
-      // Un Skill indisponible est détecté avant la voix : aucune narration facturée pour rien, aucun style de remplacement.
-      if ((step === 'voice' || step === 'scenes') && skillId && !video.settings.guidedRender) {
-        skillScene = skillStyleId && this.deps.skillScene ? await this.deps.skillScene(skillId, skillStyleId) : null
-        if (!skillScene?.ok)
-          throw new AppError({ code: 'skill.unavailable', message: skillScene?.reason ?? 'Ce Skill nécessite le rendu externe guidé.', kept: 'Le script est conservé. Aucun style de remplacement.', action: 'Vérifie le style et Claude ou duplique en mode guidé.' })
-      } else if (step === 'scenes' && !skillId && !video.settings.cinema && writer?.visualGuide && this.deps.styleScene) {
-        skillScene = await this.deps.styleScene(writerStyle(dirs.temp, writer))
+      // Le moteur est vérifié avant la voix : aucune narration facturée pour rien, aucun moteur de remplacement.
+      const engine = resolveEngine(video.settings)
+      if (step === 'voice' || step === 'scenes') {
+        const check = checkEngine(engine)
+        if (!check.ok) throw engineUnavailable(engine, check)
+        if (engine === 'page-claude') {
+          if (skillId) skillScene = skillStyleId && this.deps.skillScene ? await this.deps.skillScene(skillId, skillStyleId) : null
+          else if (writer?.visualGuide && this.deps.styleScene) skillScene = await this.deps.styleScene(writerStyle(dirs.temp, writer))
+          if (!skillScene?.ok)
+            throw new AppError({ code: 'skill.unavailable', message: skillScene?.reason ?? (skillId ? 'Style du Skill indisponible.' : 'Aucun Skill ni guide visuel de scripteur pour la page animée.'), kept: 'Le script est conservé. Aucune voix synthétisée, aucun style de remplacement.', action: 'Vérifie le style et Claude, ou choisis un autre moteur.' })
+          if (step === 'voice') skillScene = null
+        }
       }
       const report = await runStep(step, {
         skillScene,

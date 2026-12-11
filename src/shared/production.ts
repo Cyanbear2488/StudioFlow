@@ -41,6 +41,34 @@ export const VIDEO_STATUS_LABELS: Record<VideoStatus, string> = {
 export const VoiceModeSchema = z.enum(['silent', 'elevenlabs'])
 export type VoiceMode = z.infer<typeof VoiceModeSchema>
 
+/**
+ * Moteur de rendu des scènes, choisi explicitement (version 1, 2026-12-11).
+ * - essentiel : page intégrée, sans Claude ni dépendance.
+ * - page-claude : page animée écrite par Claude d'après le STYLE.md d'un Skill ou le guide visuel du scripteur.
+ * - scene-3d : moteur intégré Remotion + Three.js, mise en scène propre à l'histoire (storyboard).
+ * - guide : MP4 muet produit hors de StudioFlow avec le Skill puis vérifié (fichier guidé).
+ * - natif : adaptateur dédié à un Skill (non disponible dans cette version : refusé avant toute dépense).
+ * Les vidéos antérieures (booléens cinema / guidedRender) sont lues sans réécriture de la base : voir resolveEngine.
+ */
+export const ENGINES = ['essentiel', 'page-claude', 'scene-3d', 'guide', 'natif'] as const
+export const EngineSchema = z.enum(ENGINES)
+export type Engine = z.infer<typeof EngineSchema>
+export const ENGINE_VERSION = 1
+export const ENGINE_LABELS: Record<Engine, string> = {
+  essentiel: 'Essentiel (intégré)',
+  'page-claude': 'Page animée par Claude',
+  'scene-3d': 'Scène 3D intégrée (Remotion + Three.js)',
+  guide: 'Fichier guidé (rendu externe)',
+  natif: 'Adaptateur natif du Skill'
+}
+
+/** Moteur d'une vidéo, y compris pour les vidéos enregistrées avant le choix explicite. */
+export function resolveEngine(s: { engine?: Engine | null; skillId?: string | null; cinema?: boolean; guidedRender?: boolean }): Engine {
+  if (s.engine) return s.engine
+  if (s.skillId) return s.guidedRender ? 'guide' : 'page-claude'
+  return s.cinema ? 'scene-3d' : 'essentiel'
+}
+
 export const VideoSettingsSchema = z.object({
   styleId: z.literal('essentiel').default('essentiel'),
   voiceMode: VoiceModeSchema.default('silent'),
@@ -50,6 +78,10 @@ export const VideoSettingsSchema = z.object({
   language: z.string().max(8).default('fr'),
   /** Skill et style (version épinglée) : guident l'écriture et, si Claude est autorisé, le rendu natif des scènes. */
   skillId: z.string().max(140).nullable().default(null),
+  /** Moteur choisi ; absent sur les vidéos antérieures (déduit par resolveEngine). */
+  engine: EngineSchema.optional(),
+  engineVersion: z.number().int().min(1).optional(),
+  /** Anciens indicateurs (0.3), conservés en lecture et tenus cohérents avec engine. */
   cinema: z.boolean().optional(),
   guidedRender: z.boolean().optional(),
   skillStyleId: z.string().max(120).nullable().default(null),

@@ -1,7 +1,7 @@
 import { emotions, expressive, suggestTone, cleanSpeech } from '@shared/emotions'
 import { useState, type FormEvent } from 'react'
 import type { Channel, Idea } from '@shared/contracts'
-import { splitScript, type Video } from '@shared/production'
+import { ENGINE_LABELS, resolveEngine, splitScript, type Engine, type Video } from '@shared/production'
 import { alignShots, BEAT_LABELS, billableCharacters, type Shot, type WriterExtras } from '@shared/writers'
 import type { AppErrorInfo } from '@shared/result'
 import { call, errorInfo } from '../api'
@@ -9,6 +9,14 @@ import { Button, Card, ErrorBox, Field, PageTitle, TextArea, TextInput } from '.
 import { VoicePicker, type VoiceChoice } from '../components/VoicePicker'
 import { ClaudeWriter, type SkillChoice } from '../components/ClaudeWriter'
 import { IdeaSuggestions } from '../components/IdeaSuggestions'
+
+const ENGINE_HINTS: Record<Engine, string> = {
+  essentiel: 'Page simple intégrée : aucun Claude, aucune dépendance.',
+  'page-claude': 'Claude écrit une page animée d’après le style du Skill ou le guide visuel du scripteur (vérifié avant la voix).',
+  'scene-3d': 'Décors, personnages et actions en 3D propres à cette histoire. Chrome ou Edge requis ; vérifié avant la voix.',
+  guide: 'Après la voix, produis le MP4 muet avec ton Skill puis relance Scènes. StudioFlow vérifie et assemble.',
+  natif: 'Pas encore disponible.'
+}
 
 export function NewVideoView({
   channel,
@@ -31,8 +39,7 @@ export function NewVideoView({
     template ? { mode: template.settings.voiceMode, voiceId: template.settings.voiceId, voiceName: template.settings.voiceName ?? null } : { mode: 'silent', voiceId: null, voiceName: null }
   )
   const [approved, setApproved] = useState(false)
-  const [cinema, setCinema] = useState(template?.settings.cinema ?? false)
-  const [guided, setGuided] = useState(template?.settings.guidedRender ?? false)
+  const [engineChoice, setEngineChoice] = useState<Engine | null>(template ? resolveEngine(template.settings) : null)
   const [skill, setSkill] = useState<SkillChoice>({ skillId: template?.settings.skillId ?? null, styleId: template?.settings.skillStyleId ?? null })
   const [writerChoice, setWriterChoice] = useState<string | null>(template?.settings.writerId ?? null)
   /** Découpage du scripteur pour le texte écrit par Claude (conservé pour les phrases non modifiées). */
@@ -45,6 +52,9 @@ export function NewVideoView({
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<AppErrorInfo | null>(null)
 
+  // Moteurs proposés : la page animée et le fichier guidé exigent un Skill (ou un guide visuel de scripteur pour la page).
+  const engineOptions: Engine[] = skill.skillId ? ['page-claude', 'guide', 'scene-3d', 'essentiel'] : ['scene-3d', 'page-claude', 'essentiel']
+  const engine: Engine = engineChoice && engineOptions.includes(engineChoice) ? engineChoice : engineOptions[0]!
   const sentences = splitScript(scriptText)
   const shots = written.shots ? alignShots(sentences, written.shots) : null
   const chars = billableCharacters(sentences)
@@ -75,8 +85,7 @@ export function NewVideoView({
         title: title.trim() || topic.trim(),
         script: sentences,
         settings: {
-          cinema: cinema && !skill.skillId,
-          guidedRender: guided && !!skill.skillId,
+          engine,
           voiceMode: voice.mode,
           voiceId: voice.voiceId,
           voiceName: voice.voiceName,
@@ -98,7 +107,7 @@ export function NewVideoView({
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <PageTitle title="Nouvelle vidéo" subtitle={`Chaîne : ${channel.name} · ${skill.skillId ? (guided ? 'Rendu externe guidé' : skill.styleId ?? 'Skill sélectionné') : cinema ? 'Ville de nuit · 3D' : 'Essentiel (intégré)'}`} />
+      <PageTitle title="Nouvelle vidéo" subtitle={`Chaîne : ${channel.name} · ${ENGINE_LABELS[engine]}${skill.skillId ? ` · ${skill.styleId ?? 'Skill sélectionné'}` : ''}`} />
       <form onSubmit={start} className="flex flex-col gap-6">
         <Card>
           <div className="flex flex-col gap-4">
@@ -155,12 +164,11 @@ export function NewVideoView({
                 </select><span>{cleanSpeech(line)}</span>
               </label>)}
             </details>}
-            {!skill.skillId && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cinema} onChange={e => setCinema(e.target.checked)} />Ville de nuit · rendu 3D automatique avec Remotion et Three.js</label>}
-            {skill.skillId && <label className="flex items-start gap-3 text-sm">
-              <input type="checkbox" checked={guided} onChange={(e) => setGuided(e.target.checked)} />
-              <span>Rendu externe guidé · Remotion ou Three.js<br />
-              <small>Après la voix, produis le MP4 muet avec ton Skill puis relance Scènes. StudioFlow vérifie et assemble le résultat.</small></span>
-            </label>}
+            <Field label="Moteur de rendu des scènes" hint={ENGINE_HINTS[engine]}>
+              <select aria-label="Moteur de rendu" data-testid="engine-select" className="w-full rounded-[9px] border border-line bg-bg p-2 text-sm" value={engine} onChange={(e) => setEngineChoice(e.target.value as Engine)}>
+                {engineOptions.map((id) => <option key={id} value={id}>{ENGINE_LABELS[id]}</option>)}
+              </select>
+            </Field>
             {shots && shots.some(Boolean) && (
               <details className="rounded-[9px] border border-line bg-bg p-3 text-sm" data-testid="script-breakdown">
                 <summary className="cursor-pointer font-medium">Découpage du scripteur ({shots.filter(Boolean).length} phrase(s))</summary>
