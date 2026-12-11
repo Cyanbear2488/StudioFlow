@@ -76,6 +76,13 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
           </select>
         </Field>
       </div>
+      <Field label="Niche" hint="Codes narratifs de la niche (hooks, relances, pièges, rigueur des chiffres). Indépendant du scripteur, de la voix et du Skill.">
+        <select aria-label="Niche" className="rounded-[9px] border border-line bg-bg px-3 py-2 text-sm" value={nicheId ?? ''} onChange={(e) => setNicheId(e.target.value || null)}>
+          <option value="">Aucune (rétention générale)</option>
+          {NICHES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}
+        </select>
+      </Field>
+      <WriterSelect value={writerId} onChange={setWriterId} emptyLabel="Récit simple (par défaut)" onError={setError} manage />
       {!compact && (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -95,13 +102,6 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
           <Field label="Sujets exclus" hint="Séparés par des virgules.">
             <TextInput value={excluded} onChange={(e) => setExcluded(e.target.value)} />
           </Field>
-          <Field label="Niche" hint="Codes narratifs de la niche (hooks, relances, pièges, rigueur des chiffres). Indépendant du scripteur, de la voix et du Skill.">
-            <select aria-label="Niche" className="rounded-[9px] border border-line bg-bg px-3 py-2 text-sm" value={nicheId ?? ''} onChange={(e) => setNicheId(e.target.value || null)}>
-              <option value="">Aucune (rétention générale)</option>
-              {NICHES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}
-            </select>
-          </Field>
-          <WriterSelect value={writerId} onChange={setWriterId} emptyLabel="Récit simple (par défaut)" onError={setError} manage />
           <Field label="Durée visée (secondes)" hint="Vide : celle du scripteur. TikTok ne paie (Creator Rewards) que les vidéos de plus d’une minute : vise 65 s si c’est ta plateforme principale. YouTube Shorts : jusqu’à 3 min.">
             <TextInput aria-label="Durée visée de la chaîne" type="number" min={10} max={120} value={targetSeconds} onChange={(e) => setTargetSeconds(e.target.value)} placeholder="45" />
           </Field>
