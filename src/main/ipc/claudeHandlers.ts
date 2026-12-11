@@ -7,6 +7,7 @@ import type { AppContext } from '../app/context'
 import { claudeStatus, collectHandoff, prepareHandoff, type ScriptRequest } from '../adapters/claude'
 import { writeReviewedScript } from '../writing/pipeline'
 import { nicheById } from '@shared/niches'
+import { channelMemory, memoryForWriter } from '../editorial/memory'
 import { askAssistant, suggestIdeas, type AssistantContext } from '../adapters/claudeAssist'
 import { AssistantAskSchema, SuggestIdeasSchema } from '@shared/assistant'
 import type { run } from '../process/run'
@@ -85,6 +86,7 @@ export function registerClaudeIpc(ctx: AppContext, handle: Handle, resolveSkill:
       idea: input.idea,
       writer,
       niche: nicheById(input.nicheId ?? channel.settings.nicheId),
+      memory: memoryForWriter(channelMemory(ws.db, channel.id)),
       targetSeconds: input.targetSeconds ?? writer?.defaultSeconds ?? 45,
       skill: resolveSkill(input.skillId ?? null, input.styleId ?? null)
     }

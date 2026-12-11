@@ -1,4 +1,5 @@
 import { nicheById } from '@shared/niches'
+import { channelMemory, memoryForWriter } from '../editorial/memory'
 import { expressive, suggestTone } from '@shared/emotions'
 import type { ChannelContext } from '../adapters/claudeAssist'
 import { slotsBetween, type AutopilotSettings, type AutopilotRun } from '@shared/autopilot'
@@ -168,6 +169,7 @@ export class AutopilotScheduler {
           idea: pick.idea.topic,
           writer: this.deps.resolveWriter?.(channel.settings.writerId) ?? null,
           niche: nicheById(channel.settings.nicheId),
+          memory: memoryForWriter(channelMemory(ws.db, channel.id)),
           targetSeconds: settings.targetSeconds,
           skill: this.deps.resolveSkill(channel.settings.skillId, channel.settings.styleId)
         },

@@ -1,3 +1,5 @@
+import type { Metric, MetricInput, VideoPerformance } from './analytics'
+import type { EditorialMemory } from './memory'
 import type {
   AppState,
   Channel,
@@ -45,6 +47,8 @@ export interface IpcApi {
   'videos:get': { input: { id: string }; output: Video }
   'videos:listAll': { input: void; output: Video[] }
   'stats:channel': { input: { channelId: string }; output: ChannelStats }
+  'analytics:record': { input: MetricInput; output: Metric }
+  'analytics:performances': { input: { channelId: string }; output: { videos: VideoPerformance[]; memory: EditorialMemory } }
   'agents:reports': { input: { channelId: string }; output: VideoAgentReport[] }
   'autopilot:get': { input: { channelId: string }; output: AutopilotView }
   'autopilot:save': { input: AutopilotSaveInput; output: AutopilotView }
@@ -102,6 +106,8 @@ export const IPC_CHANNELS = [
   'videos:get',
   'videos:listAll',
   'stats:channel',
+  'analytics:record',
+  'analytics:performances',
   'agents:reports',
   'autopilot:get',
   'autopilot:save',

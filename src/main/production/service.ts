@@ -21,6 +21,7 @@ export function createVideo(ws: Workspace, raw: VideoCreateInput & { approvedCha
   const input = VideoCreateSchema.parse(raw)
   const channel = ws.channels.get(input.channelId)
   const settings = VideoSettingsSchema.parse({ ...input.settings, language: channel.language })
+  settings.nicheId ??= channel.settings.nicheId
   if (settings.voiceMode === 'elevenlabs' && !settings.voiceId)
     throw new AppError({ code: 'voice.no_voice', message: 'Choisis une voix ElevenLabs, ou passe en test muet.', kept: 'Ton texte est conservé dans le formulaire.', action: 'Sélectionne une voix.' })
   const shots = settings.shots ? alignShots(input.script, settings.shots) : null

@@ -61,6 +61,8 @@ export interface ScriptRequest {
   skill: { name: string; dir: string; guide: string | null; style: string | null; constraints?: string | null } | null
   /** Codes narratifs de la niche (indépendants du scripteur, de la voix et du Skill). */
   niche?: Niche | null
+  /** Mémoire éditoriale de la chaîne (sujets traités, hooks qui retiennent ou décrochent, reproches fréquents). */
+  memory?: Record<string, unknown> | null
   /** Révision d'un texte existant selon une consigne du propriétaire. */
   revision?: { instruction: string; title: string; sentences: string[]; shots?: (Shot | null)[] }
 }
@@ -159,6 +161,7 @@ export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual')
       regles: r.rules,
       sujets_exclus: r.excludedTopics,
       idee: r.idea,
+      ...(r.memory && !r.revision ? { memoire_chaine: r.memory } : {}),
       ...(r.revision
         ? {
             titre_actuel: r.revision.title,
@@ -218,7 +221,8 @@ export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual')
         '- hooks : propose 5 autres premières phrases possibles, de familles différentes ; garde la meilleure comme première phrase.',
         '- Chaque phrase donne une raison de rester (question ouverte, détail nouveau, escalade). La chute récompense l’attente.',
         `- Interdit : tournures génériques d’IA (${CLICHES.slice(0, 12).map((c) => `« ${c} »`).join(', ')}…), morale énoncée, appel à s’abonner.`,
-        '- Phrases courtes, faciles à dire, au présent de préférence.'
+        '- Phrases courtes, faciles à dire, au présent de préférence.',
+        ...(r.memory ? ['- memoire_chaine (dans les données) : ne répète ni un sujet ni un hook déjà traité ; inspire-toi des familles de hooks qui retiennent, évite celles qui décrochent et les reproches fréquents du critique.'] : [])
       ]
   return [
     ...task,

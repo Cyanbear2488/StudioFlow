@@ -89,6 +89,8 @@ export const VideoSettingsSchema = z.object({
   engineVersion: z.number().int().min(1).optional(),
   /** Moteur natif : accord explicite pour que StudioFlow lance lui-même Claude Code sur le Skill (abonnement, long). */
   autoSkillRun: z.boolean().optional(),
+  /** Niche de la vidéo (codes narratifs), copiée de la chaîne si absente. */
+  nicheId: z.string().max(40).nullable().optional(),
   /** Anciens indicateurs (0.3), conservés en lecture et tenus cohérents avec engine. */
   cinema: z.boolean().optional(),
   guidedRender: z.boolean().optional(),

@@ -1,3 +1,6 @@
+import { MetricInputSchema } from '@shared/analytics'
+import { AnalyticsRepository } from '../editorial/analytics'
+import { channelMemory } from '../editorial/memory'
 import { z } from 'zod'
 import { ScriptSchema, VideoCreateSchema, VideoListSchema, VideoRefSchema, VideoReviseSchema, type VoiceStatus } from '@shared/production'
 import { AppError } from '@shared/result'
@@ -27,6 +30,11 @@ export function registerProductionIpc(ctx: AppContext, handle: Handle, deps: Pro
   handle('stats:channel', VideoListSchema, ({ channelId }) => {
     ws().channels.get(channelId)
     return channelStats(ws().db, channelId)
+  })
+  handle('analytics:record', MetricInputSchema, (input) => new AnalyticsRepository(ws().db).record(input))
+  handle('analytics:performances', VideoListSchema, ({ channelId }) => {
+    ws().channels.get(channelId)
+    return { videos: new AnalyticsRepository(ws().db).performances(channelId), memory: channelMemory(ws().db, channelId) }
   })
   handle('videos:listAll', null, () => ws().videos.listAll())
   handle('videos:get', VideoRefSchema, ({ id }) => ws().videos.get(id))

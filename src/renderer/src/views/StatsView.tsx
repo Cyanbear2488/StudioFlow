@@ -5,6 +5,7 @@ import type { AppErrorInfo } from '@shared/result'
 import { AUDIENCE_METRICS, type ChannelStats } from '@shared/stats'
 import { call, errorInfo } from '../api'
 import { Card, ErrorBox, PageTitle } from '../components/ui'
+import { PerformancePanel } from '../components/PerformancePanel'
 
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR') : '—')
 
@@ -38,6 +39,8 @@ export function StatsView({ channel }: { channel: Channel }) {
           Ces mesures viennent des plateformes. Aucune n’est connectée et la publication est désactivée : rien n’est collecté ni estimé. Une recommandation automatique demandera au moins six vidéos publiées depuis 48 heures.
         </p>
       </Card>
+
+      <PerformancePanel channelId={channel.id} />
 
       {stats === null ? (
         <p className="text-sm text-muted">Chargement…</p>
