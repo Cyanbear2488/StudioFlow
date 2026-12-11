@@ -14,10 +14,13 @@
 - `npm run typecheck`, `npm run lint` : OK. `npx vitest run` : 125 réussis, 6 ignorés, 0 échec. Nouveau `tests/unit/skillRun.test.ts` (6) : profils (ordre, invalide), atelier (copie, traversée refusée), consigne (règles, bloc de données non refermable), runner réel sans accord → commande donnée, puis MP4 déposé → vérifié et assemblé, aucune synthèse.
 - E2E Linux (xvfb, sans « reprise » déjà connu) : 10 réussis, 1 échec propre à cet environnement (« assistant » : la case Réglages › Claude est grisée car Claude Code n’est pas connecté dans le conteneur).
 
-## Non vérifié
+## Essai réel (PC du propriétaire, Windows, 2026-12-11)
 
-- Exécution réelle d’un Skill par Claude Code (manuelle ou automatique) : aucune, ni ici ni sur le PC du propriétaire. Le profil cartoon-3d-short vient de la lecture du Skill de son PC, pas d’un essai.
-- Le lancement automatique (`claude -p … --permission-mode acceptEdits`) n’a qu’un test de construction des arguments.
+- `tests/unit/real-skill-run.test.ts` (STUDIOFLOW_REAL_SKILL_RUN=1) : moteur de production sans interface, script fixe de 4 phrases, test muet, Skill cartoon-3d-short lancé automatiquement par StudioFlow. **Réussi** : 21 min au total, MP4 1080 × 1920 H.264 30 i/s 18,5 s vérifié et exporté, style du Skill respecté, script suivi. Tests unitaires sous Windows : 129 réussis, 0 échec.
+- Consommation réelle (journal) : ~117 k jetons écrits, 13,7 M relus du cache, Opus, équivalent API 7,58 $ (non facturé sur abonnement, décompté du quota).
+- Défauts relevés et corrigés depuis : consommation lue sur le dernier échange au lieu de `modelUsage` ; nom de composition avec « _ » refusé par Remotion (→ `SF-`) ; copie du modèle par vidéo faite maintenant par StudioFlow (`perVideoCopy`), TEMP/TMP réglés, outils node/npx/mkdir autorisés ; consigne : retirer les restes du court modèle (pont), garder les raccords (couleurs, tailles).
+- Non corrigeable par StudioFlow : le kit Kenney (`public/`, ~1,3 Go) n’est pas fourni avec le Skill ; la consigne demande de dessiner les accessoires en code s’il manque.
+- Non testés : scripteur, voix ElevenLabs, interface, vidéo de 55 à 70 s.
 
 ## Prochaine action
 

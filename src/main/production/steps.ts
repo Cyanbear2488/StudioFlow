@@ -152,7 +152,7 @@ async function nativeScenes(ctx: StepContext, voice: VoiceFile, srt: string, met
     if (!ctx.autoSkillRun) throw handoffError(brief, atelier.dir, `Brief prêt pour le ${label}.`)
     ctx.progress(`Claude Code exécute le ${label} (long : souvent 30 à 90 min, sur ton abonnement)`)
     const claude = ctx.claudeRun ?? ((args, opts) => run(CLAUDE, args, opts))
-    const r = await claude(autoRunArgs(profile, skill.dir, slug), { cwd: atelier.dir, timeoutMs: profile.timeoutMinutes * 60_000, signal: ctx.signal, group: true, env: { ...process.env, REMOTION_TMP: join(atelier.dir, 'remotion-tmp') } })
+    const r = await claude(autoRunArgs(profile, skill.dir, slug), { cwd: atelier.dir, timeoutMs: profile.timeoutMinutes * 60_000, signal: ctx.signal, group: true, env: { ...process.env, REMOTION_TMP: join(atelier.dir, 'remotion-tmp'), TEMP: join(atelier.dir, 'remotion-tmp'), TMP: join(atelier.dir, 'remotion-tmp') } })
     writeFileSync(join(brief.dir, 'journal-claude.txt'), `${r.stdout}\n--- erreurs ---\n${r.stderr}`, 'utf8')
     usage = readUsage(r.stdout, r.elapsedMs)
     writeFileSync(join(brief.dir, 'consommation.json'), JSON.stringify(usage, null, 2), 'utf8')

@@ -24,6 +24,8 @@ export const SkillProfileSchema = z.object({
     package: z.record(z.string(), z.unknown()).nullable().default(null),
     /** Fichiers du Skill copiés (jamais exécutés par StudioFlow) dans l'atelier à sa création. */
     copy: z.array(z.object({ from: z.string().max(200), to: z.string().max(200) })).max(20).default([]),
+    /** Copies faites par StudioFlow pour chaque vidéo, dans l'atelier ({slug} remplacé) : le Skill n'a pas besoin du shell pour ça. */
+    perVideoCopy: z.array(z.object({ from: z.string().max(200), to: z.string().max(200) })).max(10).default([]),
     /** Dossier où le Skill écrit le code propre à une vidéo ({slug} remplacé). Facultatif. */
     videoDir: z.string().max(200).nullable().default(null)
   }),
