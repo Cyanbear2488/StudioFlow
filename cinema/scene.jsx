@@ -277,10 +277,12 @@ function frameAt(w, board, timeline, t) {
   const prop = shot.prop ? w.actors[shot.prop] : null
   let gag = 1
   const big = prop && prop.size > 2.5
-  const propX = prop ? (big ? 1.2 + prop.size * 0.35 : 1.2) : 0
+  // Les objets géants se placent derrière et à droite du héros : ils débordent du cadre au lieu de rapetisser le héros.
+  const capped = prop ? Math.min(prop.size, (hero.size || 1.8) * 3) : 0
+  const propX = prop ? (big ? 1.2 + capped * 0.35 : 1.2) : 0
   // Pour pousser, le héros se colle à l'objet ; sinon il se tient à gauche.
-  const heroX = !prop ? 0 : shot.action === 'pousse' && shot.subject !== shot.prop ? propX - Math.max(0.5, prop.size * 0.55) - 0.9 : -0.9 - (big ? 0.6 : 0)
-  const propZ = prop ? (big ? -prop.size * 0.45 : 0) : 0
+  const heroX = !prop ? 0 : shot.action === 'pousse' && shot.subject !== shot.prop ? propX - Math.max(0.5, capped * 0.55) - 0.9 : -0.9 - (big ? 0.6 : 0)
+  const propZ = prop ? (big ? -prop.size * 0.45 : 0) : 0 // recul d'après la taille réelle : l'objet reste derrière le héros
   const subject = w.actors[shot.subject] || hero
   const heroAction = subject === hero ? shot.action : (shot.action === 'tombe' ? 'regarde' : shot.action === 'explose' ? 'panique' : 'regarde')
   const hp = pose(hero, heroAction, p, local, t)
@@ -330,7 +332,8 @@ function frameAt(w, board, timeline, t) {
   const side = (idx + cut) % 2 ? 1 : -1
   const pair = prop && shot.camera !== 'serre'
   const fx0 = pair ? (heroX + propX) / 2 : subject === hero ? hero.g.position.x : (prop ? propX : 0)
-  const pSize = prop ? prop.size * gag : 0
+  // Un objet géant peut dépasser du cadre (il paraît d'autant plus grand) ; le héros garde au moins un tiers de la hauteur.
+  const pSize = prop ? Math.min(prop.size * gag, (hero.size || 1.8) * 3) : 0
   const height = pair ? Math.max(1.8, (pSize + 1.8) / 2) : (subject === prop ? pSize : subject.size) || 1.8
   const radius = pair ? Math.abs(propX - heroX) / 2 + Math.max(0.7, pSize * 0.45) : Math.max(1.0, ((subject === prop ? pSize : subject.size) || 1.8) * 0.5)
   const fov = 50

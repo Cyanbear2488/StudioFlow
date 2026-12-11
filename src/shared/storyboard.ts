@@ -234,8 +234,9 @@ export function buildStoryboard(title: string, lines: BoardInput[], opts: { cutS
     const beat = line.beat ?? null
     // La boucle revient au décor du début pour enchaîner sur la relecture.
     set = st.set ?? (beat === 'boucle' ? shotsSoFar[0]?.set : null) ?? first(SET_WORDS, text) ?? set
-    // Sans objet cité, le plan garde l'objet du plan précédent (continuité).
-    const propKind = st.prop ?? earliest(PROP_WORDS, norm(line.text)) ?? earliest(PROP_WORDS, norm(line.visual ?? '')) ?? lastProp
+    // Sans objet cité, le plan garde l'objet du plan précédent s'il reste dans le même décor (continuité).
+    const sameSet = shotsSoFar.length > 0 && shotsSoFar[shotsSoFar.length - 1]!.set === set
+    const propKind = st.prop ?? earliest(PROP_WORDS, norm(line.text)) ?? earliest(PROP_WORDS, norm(line.visual ?? '')) ?? (sameSet ? lastProp : null)
     const prop = propFor(propKind)
     lastProp = propKind
     let action: ActionKind = st.action ?? first(ACTION_WORDS, text) ?? (beat === 'hook' ? 'apparait' : beat === 'chute' ? 'tombe' : beat === 'boucle' ? 'regarde' : CALM[Math.floor(rand() * CALM.length)]!)

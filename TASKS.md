@@ -1,3 +1,43 @@
+# StudioFlow 0.3.1 · Reprise par Claude (2026-12-11)
+
+Base : sources 0.3.0 de Codex (commit « Import StudioFlow 0.3.0 »), branche `claude/project-thread-mgpkbu`. Rien de Codex n'est retiré : Remotion/Three.js, émotions ElevenLabs, garde-fous de dépense, fichier guidé, tests.
+
+## Fait dans cette session
+
+- [x] **Scripteurs par niche (ancienne PR 1) fusionnés dans la 0.3.** Profils Markdown (intégrés + `<données>/scripteurs/*.md`), choix par chaîne et par vidéo, découpage par phrase (rôle, voix, plan), hooks/légende/vérification des chiffres exportés, format de scène short, images de chaîne.
+- [x] **Balises d'émotion : une seule source, le script** (modèle Codex). Les balises reconnues proposées par le scripteur sont placées dans le script ; une balise inconnue n'est jamais envoyée (le texte reste nu). Toute balise reconnue impose eleven_v3, même si un autre modèle est configuré : aucune rétrogradation qui la prononcerait. Liste : documentation ElevenLabs consultée le 2026-12-11 (exemples officiels ; balises libres possibles, non activées).
+- [x] **Voix : réponse conservée si l'alignement est normalisé.** Avant : erreur `voice.uncertain` après facturation, donc tentation de relancer (seconde facture). Maintenant : audio gardé, minutage proportionnel, observation « minutage approximatif ». Horodatage vide : erreur explicite, audio conservé.
+- [x] **Mots minutés sur l'alignement réel** (`Segment.words`), balises exclues, points de code (accents, emojis).
+- [x] **Moteur Scène 3D : mise en scène propre à chaque histoire.** `src/shared/storyboard.ts` (schéma zod validé : 9 décors, 4 personnages, 16 objets, 18 actions, 7 effets). Le scripteur peut proposer `stage` par plan ; sinon déduction locale reproductible (graine = titre + texte) à partir des mots de la phrase et du plan décrit. Angles jamais répétés d'un plan au suivant, coupes toutes les `shotSeconds` du scripteur (1,5 s par défaut), la boucle revient au décor du début. `storyboard.json` est écrit dans les sources de la vidéo et joint au brief.
+- [x] **cinema/scene.jsx réécrit** (fonction pure du temps) : décors, personnages, objets et actions dessinés par le code ; un objet qui tombe atterrit vraiment (impact, poussière, héros aplati) ; cadrage qui tient le sujet en largeur et en hauteur dans le 9:16 ; objets géants derrière le héros, qui débordent du cadre au lieu de le rapetisser ; sous-titres par pages qui tiennent en largeur (2 lignes, mot courant surligné), affichés dès la première image ; flash, secousse, confettis, étincelles.
+- [x] **Rendu 3D : progression et temps restant** affichés dans l'étape Scènes ; paquet Remotion dans le dossier temporaire (jamais Program Files) ; navigateur configurable (`STUDIOFLOW_BROWSER`) ; ANGLE sous Windows, logiciel ailleurs, mode noté dans le compte rendu ; arrêt du groupe de processus hors Windows (Chromium compris ; Windows : `taskkill /T` existant).
+- [x] **Choix explicite et versionné du moteur** (`engine`, `engineVersion: 1`) : essentiel, page-claude, scene-3d, guide, natif. Les vidéos 0.3 sont lues sans réécriture de la base (`resolveEngine`), donc aucune migration SQL ni sauvegarde nécessaire. Sélecteur « Moteur de rendu » dans Nouvelle vidéo. Le moteur est vérifié **avant la voix** (modules du moteur 3D, Chrome/Edge, accès Claude de la page animée) : aucune narration facturée si le moteur est indisponible. `natif` est refusé à la création (pas encore d'adaptateur).
+- [x] `isInside` applique les règles Windows aux chemins Windows : la suite passe aussi sous Linux.
+
+## Preuves
+
+- `npm run typecheck`, `npm run lint` : OK. `npx vitest run` : 119 réussis, 6 ignorés (tests real-* désactivés), 0 échec (Linux, Node 22.23, FFmpeg système).
+- Nouveaux tests : `tests/unit/storyboard.test.ts` (8), `tests/unit/engines.test.ts` (4, dont un runner réel qui refuse l'étape Voix sans appeler la synthèse), `tests/unit/writers.test.ts` adapté (balises dans le script, alignement normalisé).
+- Rendus réels muets du moteur 3D (Linux, Chromium headless, rendu logiciel) : histoire « tomate contre Bagger » 25 s (~100 s de rendu) et histoire « fusée » 64,7 s, 22 phrases, titre long, accents et emoji (241 s de rendu). 1080 × 1920, H.264, 30 i/s ; images regardées à 1 i/s ; aucun noir ni gel ≥ 1,5 s (blackdetect/freezedetect).
+- Aucun appel payant (Claude, ElevenLabs), aucune publication, aucune installation système.
+
+## Limites connues (non vérifié)
+
+- Rendu 3D non mesuré sous Windows (ANGLE / RX 6950 XT) : temps et qualité à vérifier sur le PC de Seb.
+- E2E Linux (xvfb) : 5 réussis, 1 échec déjà connu sur main (« reprise » : le montage finit avant que le test le voie en cours), 6 non lancés à la suite. Parcours Scène 3D dans l’interface non rejoué en e2e ; le sélecteur de moteur n’a pas encore de test Playwright.
+- Personnages et objets volontairement « jouets » : lisibles, pas beaux. La déduction locale repose sur des mots-clés français ; la vraie variété viendra des propositions `stage` du scripteur (non essayées avec un vrai Claude dans cette session).
+- Alignement eleven_v3 avec balises : comportement réel non vérifié (doublures seulement).
+
+## P0 de la revue : état
+
+- [x] Moteur explicite versionné + vérification avant dépense (dépendances, accès Claude). Reste : espace disque et permissions spécifiques au moteur (l'espace libre général est déjà vérifié).
+- [ ] Adaptateurs séparés lemo-opuscar et claude-animated-shorts (épinglage d'empreinte, outils validés, isolation) : **non commencé**. `natif` est réservé et refusé proprement.
+- [x] Storyboard JSON validé, plusieurs décors, actions motivées, plus de boucle de position à 42 s, mots minutés, lignes adaptées à la largeur, 60 s / titres longs / accents / emojis, progression + temps restant, arrêt de Chromium, pas d'écriture dans Program Files, rendu logiciel vs accéléré signalé.
+- [~] Voix : réponse conservée si minutage incertain, pas de rétrogradation de modèle. Reste : essai court réel eleven_v3 (sur accord), contrôle des factures réelles.
+- [ ] Autopilot : réservation transactionnelle du budget, bouton de reprise du créneau : **non commencé**.
+
+**Prochaine action précise :** sur le PC de Seb, `npm ci && npm ci --prefix cinema`, puis Nouvelle vidéo → scripteur « Absurde des machines géantes » → moteur « Scène 3D » → test muet, et regarder le MP4. Ensuite seulement, un essai voix eleven_v3 court sur accord.
+
 # StudioFlow 0.3.0 · Reprise
 
 Lire REVUE_CLAUDE.md pour le mode d’emploi, les contrôles et les tâches ouvertes. Les notes ci-dessous concernent les versions antérieures. Installer les dépendances des deux dossiers avec npm ci puis npm ci --prefix cinema. FFmpeg, ffprobe et Chrome ou Edge sont nécessaires pour le parcours 3D. Le rendu automatique Ville de nuit est disponible sans Skill. Dans Direction de voix, sélectionner les émotions par phrase. Les indications reconnues activent Eleven v3 pour la synthèse. Tester en muet avant d’autoriser une dépense.

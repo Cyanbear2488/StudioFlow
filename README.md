@@ -1,6 +1,14 @@
 # StudioFlow 0.3.0 · Reprise
 
-Lire REVUE_CLAUDE.md pour le mode d’emploi, les contrôles et les tâches ouvertes. Les notes ci-dessous concernent les versions antérieures. Installer les dépendances des deux dossiers avec npm ci puis npm ci --prefix cinema. FFmpeg, ffprobe et Chrome ou Edge sont nécessaires pour le parcours 3D. Le rendu automatique Ville de nuit est disponible sans Skill. Dans Direction de voix, sélectionner les émotions par phrase. Les indications reconnues activent Eleven v3 pour la synthèse. Tester en muet avant d’autoriser une dépense.
+Lire REVUE_CLAUDE.md pour le mode d’emploi, les contrôles et les tâches ouvertes. Les notes ci-dessous concernent les versions antérieures. Installer les dépendances des deux dossiers avec npm ci puis npm ci --prefix cinema. FFmpeg, ffprobe et Chrome ou Edge sont nécessaires pour le parcours 3D. Dans Nouvelle vidéo, choisir le moteur de rendu (Essentiel, Page animée par Claude, Scène 3D intégrée, Fichier guidé). La Scène 3D construit une mise en scène propre à chaque histoire (storyboard.json dans les sources de la vidéo). Dans Direction de voix, sélectionner les émotions par phrase. Les indications reconnues activent Eleven v3 pour la synthèse. Tester en muet avant d’autoriser une dépense.
+
+## Moteur Scène 3D (0.3.1)
+
+- Installer : `npm ci --prefix cinema`. Navigateur : Chrome ou Edge, détectés automatiquement ; sinon variable `STUDIOFLOW_BROWSER` (chemin complet de l’exécutable).
+- Essai hors interface : `node cinema/render.cjs brief.json sortie.mp4`, où brief.json contient `timeline` (phrases, et mots minutés si disponibles) et `storyboard` (voir `src/shared/storyboard.ts`). Sans storyboard, le moteur reprend la ville de nuit de la 0.3.
+- Le storyboard vient du scripteur (champ `stage` de chaque plan : décor, caméra, action, objet, effet) et, à défaut, d’une déduction locale à partir du texte. Aucun appel payant.
+- Accélération : ANGLE sous Windows, rendu logiciel (SwiftShader) ailleurs ; forcer avec `STUDIOFLOW_GL`. Le mode utilisé est noté dans le compte rendu de l’étape Scènes.
+- Linux (tests) : `STUDIOFLOW_BROWSER=/chemin/chrome node cinema/render.cjs …` ; e2e : `ELECTRON_DISABLE_SANDBOX=1 xvfb-run -a npx playwright test`.
 
 # StudioFlow 0.2.0 · Version de test
 
