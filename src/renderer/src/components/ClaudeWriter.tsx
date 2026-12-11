@@ -32,6 +32,8 @@ export function ClaudeWriter({ channelId, idea, choice, onChoice, writerId, onWr
   const [handoff, setHandoff] = useState<Handoff | null>(null)
   const [handoffWriter, setHandoffWriter] = useState<string | null>(null)
   const [nicheId, setNicheId] = useState<string | null>(null)
+  const [seriesName, setSeriesName] = useState('')
+  const [seriesPart, setSeriesPart] = useState('1')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<AppErrorInfo | null>(null)
 
@@ -47,7 +49,7 @@ export function ClaudeWriter({ channelId, idea, choice, onChoice, writerId, onWr
     setBusy(true)
     setError(null)
     try {
-      const r = await call('claude:writeScript', { channelId, idea, skillId: choice.skillId, styleId: choice.styleId, writerId, nicheId })
+      const r = await call('claude:writeScript', { channelId, idea, skillId: choice.skillId, styleId: choice.styleId, writerId, nicheId, series: seriesName.trim() ? { name: seriesName.trim().slice(0, 80), part: Math.min(99, Math.max(1, Math.round(Number(seriesPart)) || 1)) } : null })
       if (r.mode === 'done') onScript(r, r.writerId)
       else {
         setHandoff(r)
@@ -69,6 +71,17 @@ export function ClaudeWriter({ channelId, idea, choice, onChoice, writerId, onWr
           {NICHES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}
         </select>
       </label>
+      <div className="flex flex-wrap gap-3">
+        <label className="flex flex-1 flex-col gap-1 text-sm">
+          <span className="font-medium">Série (facultatif)</span>
+          <input aria-label="Nom de la série" className="rounded-[9px] border border-line bg-bg px-3 py-2" value={seriesName} maxLength={80} placeholder="Vide : vidéo seule" onChange={(e) => setSeriesName(e.target.value)} />
+        </label>
+        <label className="flex w-24 flex-col gap-1 text-sm">
+          <span className="font-medium">Partie</span>
+          <input aria-label="Numéro de partie" type="number" min={1} max={99} className="rounded-[9px] border border-line bg-bg px-3 py-2" value={seriesPart} disabled={!seriesName.trim()} onChange={(e) => setSeriesPart(e.target.value)} />
+        </label>
+      </div>
+      {seriesName.trim() && <p className="text-xs text-muted">Fin coupée au pire moment, « La suite demain », et les grandes lignes des 3 parties suivantes dans l’export.</p>}
       <WriterSelect value={writerId} onChange={onWriter} emptyLabel="Celui de la chaîne" onError={setError} />
       <div className="flex flex-wrap gap-3">
         <label className="flex flex-col gap-1 text-sm">

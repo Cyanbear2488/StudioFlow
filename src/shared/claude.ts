@@ -20,6 +20,8 @@ export const WriteScriptSchema = z.object({
   writerId: z.string().max(60).nullable().default(null),
   /** Niche choisie ; null = celle de la chaîne. */
   nicheId: z.string().max(40).nullable().default(null),
+  /** Épisode d'une série (fin suspendue, « la suite demain », 3 parties suivantes esquissées). */
+  series: z.object({ name: z.string().trim().min(1).max(80), part: z.number().int().min(1).max(99) }).nullable().default(null)
 })
 export type WriteScriptInput = z.input<typeof WriteScriptSchema>
 

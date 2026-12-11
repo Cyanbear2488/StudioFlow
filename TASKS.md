@@ -1,3 +1,16 @@
+# StudioFlow 0.4.1 · « La Recette » intégrée (2026-12-11, soir)
+
+Guide fourni par le propriétaire (Toon Pilot, nov. 2026), règles transformées en valeurs par défaut indépendantes de la niche (`src/shared/recipe.ts`), réglables par scripteur (`recette`, `hookMaxWords`, `reversalAt`).
+
+- [x] Scénariste : accroche ≤ 10 mots (3 familles), squelette accroche → contre-pied < 4 s → montée avec un chiffre qui revient → retournement ~60 % → fin vers le spectateur ; phrases courtes au « tu » ; consignes d’image ; légende qui commence par les mots de recherche ; hashtags 3 niche + 2 sujet.
+- [x] Séries : nom + partie à l’écriture ; fin suspendue, « La suite demain », 3 parties suivantes (`suite-de-la-serie.md`), « Partie N » dans titre et légende.
+- [x] Critique : critères `structure` et `fin_spectateur` ; contrôles locaux contre-pied, phrases moyennes, fin, chiffre qui revient (conseils), appâts (bloquant).
+- [x] Skill complet : repères de rétention dans CONSIGNE.md, en recommandation (le style du Skill prime).
+- [x] QA : ouverture noire, immobile > 3,5 s, rythme ~2 s. Paquet de publication : liste « Avant de publier » du guide, alerte TikTok < 61 s, Short > 3 min.
+- [x] Chaîne : durée visée par défaut. Statistiques : restés à 3 s, abonnés gagnés ; rien jugé sous 100 vues, groupes de 3 vidéos, débuts comparés à part ; règles affichées.
+- Preuves : typecheck, lint OK ; vitest 158 réussis, 7 ignorés, 0 échec (nouveau `recipe.test.ts`, QA ouverture noire).
+- Non vérifié : effet réel sur la rétention (règles d’un guide commercial, chiffres de l’auteur non contrôlés) ; seuils TikTok/YouTube à revérifier sur les pages officielles.
+
 # StudioFlow 0.4 · Plan du propriétaire terminé dans le code (2026-12-11, fin de journée)
 
 Toutes les étapes P0, P1 et P2 de la vision sont construites et testées avec des doublures. Ce qui demande un compte, une clé ou un accord du propriétaire est construit jusqu'au branchement et signalé.

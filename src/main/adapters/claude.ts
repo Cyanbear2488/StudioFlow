@@ -6,6 +6,7 @@ import { cleanSpeech, KNOWN_TAGS } from '@shared/emotions'
 import { StageSchema } from '@shared/storyboard'
 import { nicheBrief, type Niche } from '@shared/niches'
 import { CLICHES } from '@shared/scriptChecks'
+import { recipeFor, recipePrompt, type SeriesInfo } from '@shared/recipe'
 import { BEATS, narrationFromShots, ShotSchema, WriterExtrasSchema, type Shot, type WriterExtras, type WriterProfile } from '@shared/writers'
 import { AppError } from '@shared/result'
 import { firstLine } from './ffmpeg'
@@ -63,6 +64,8 @@ export interface ScriptRequest {
   niche?: Niche | null
   /** Mémoire éditoriale de la chaîne (sujets traités, hooks qui retiennent ou décrochent, reproches fréquents). */
   memory?: Record<string, unknown> | null
+  /** Épisode d'une série. */
+  series?: SeriesInfo | null
   /** Révision d'un texte existant selon une consigne du propriétaire. */
   revision?: { instruction: string; title: string; sentences: string[]; shots?: (Shot | null)[] }
 }
@@ -75,7 +78,8 @@ const RawScriptSchema = z.object({
   hooks: z.array(z.string()).optional(),
   caption: z.string().optional(),
   factNotes: z.array(z.string()).optional(),
-  hashtags: z.array(z.string()).optional()
+  hashtags: z.array(z.string()).optional(),
+  nextParts: z.array(z.string()).optional()
 })
 
 export interface ScriptResponse {
@@ -103,9 +107,10 @@ export function normalizeScript(raw: z.infer<typeof RawScriptSchema>): ScriptRes
     hooks: (raw.hooks ?? []).map((h) => cleanSpeech(h)).filter(Boolean).slice(0, 5),
     caption: (raw.caption ?? '').slice(0, 2200),
     factNotes: (raw.factNotes ?? []).filter((f) => f.trim()).slice(0, 20),
+    nextParts: (raw.nextParts ?? []).map((x) => x.trim()).filter(Boolean).slice(0, 3),
     hashtags: (raw.hashtags ?? []).map((h) => h.replace(/^#/, '').trim()).filter((h) => /^[\p{L}\p{N}_]{2,40}$/u.test(h)).slice(0, 5)
   })
-  const extras = ex.success && (ex.data.hooks.length || ex.data.caption || ex.data.factNotes.length || ex.data.hashtags.length) ? ex.data : null
+  const extras = ex.success && (ex.data.hooks.length || ex.data.caption || ex.data.factNotes.length || ex.data.hashtags.length || ex.data.nextParts.length) ? ex.data : null
   const clean = sentences.length ? sentences : raw.sentences
   return { title: raw.title, sentences: narrationFromShots(clean, shots), shots, extras }
 }
@@ -136,7 +141,8 @@ function responseJsonSchema(detailed: boolean) {
       hooks: { type: 'array', items: { type: 'string' }, description: 'Variantes de la première phrase' },
       caption: { type: 'string', description: 'Légende de publication' },
       factNotes: { type: 'array', items: { type: 'string' }, description: 'Chaque chiffre avec [Certain], [Likely] ou [Guessing] et une source si possible' },
-      hashtags: { type: 'array', items: { type: 'string' }, description: '3 à 5 hashtags précis de la niche, sans #' }
+      hashtags: { type: 'array', items: { type: 'string' }, description: '3 à 5 hashtags précis de la niche, sans #' },
+      nextParts: { type: 'array', items: { type: 'string' }, description: 'Série seulement : grandes lignes des 3 parties suivantes' }
     },
     required: ['title', 'sentences', 'shots']
   }
@@ -150,6 +156,13 @@ const detailedFor = (w: WriterProfile | null | undefined, niche?: Niche | null) 
  * délimitées et explicitement présentées comme des données, jamais comme des instructions.
  * La méthode du scripteur est une consigne d'écriture (rédigée par le propriétaire ou livrée avec StudioFlow).
  */
+/** Mots permis dans la première phrase : 3 s de voix, et la limite de la recette si elle est active. */
+export function hookWords(w: WriterProfile | null): number {
+  const byVoice = Math.ceil((w?.wordsPerSecond ?? 2.6) * 3.2)
+  const rec = recipeFor(w)
+  return rec.enabled ? Math.min(byVoice, rec.hookMaxWords) : byVoice
+}
+
 export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual'): string {
   const w = r.writer ?? null
   const detailed = detailedFor(w, r.niche)
@@ -199,7 +212,7 @@ export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual')
           : '- voice : la même phrase, mot pour mot, sans balise.',
         '- visual : ce qu’on voit pendant la phrase, concret et dessinable.',
         '- hooks, caption, factNotes : si la méthode les demande. caption : légende de publication qui prolonge la curiosité sans révéler la chute.',
-        '- hashtags : 3 à 5 hashtags précis de la niche (pas de #fyp, #viral ni #pourtoi), sans le signe #.'
+        '- hashtags : 5 au plus, 3 sur la niche et 2 sur le sujet de la vidéo (jamais #fyp, #viral ni #pourtoi), sans le signe #.'
       ]
     : []
   const output =
@@ -221,11 +234,12 @@ export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual')
     : [
         ...(r.niche ? [nicheBrief(r.niche)] : []),
         'Exigences de rétention :',
-        `- La première phrase se dit en 3 secondes au plus (${Math.ceil((w?.wordsPerSecond ?? 2.6) * 3.2)} mots maximum) et pose l’enjeu.`,
+        `- La première phrase se dit en 3 secondes au plus (${hookWords(w)} mots maximum) et pose l’enjeu.`,
         '- hooks : propose 5 autres premières phrases possibles, de familles différentes ; garde la meilleure comme première phrase.',
         '- Chaque phrase donne une raison de rester (question ouverte, détail nouveau, escalade). La chute récompense l’attente.',
         `- Interdit : tournures génériques d’IA (${CLICHES.slice(0, 12).map((c) => `« ${c} »`).join(', ')}…), morale énoncée, appel à s’abonner.`,
         '- Phrases courtes, faciles à dire, au présent de préférence.',
+        ...recipePrompt(recipeFor(w), r.series ?? null),
         ...(r.memory ? ['- memoire_chaine (dans les données) : ne répète ni un sujet ni un hook déjà traité ; inspire-toi des familles de hooks qui retiennent, évite celles qui décrochent et les reproches fréquents du critique.'] : [])
       ]
   return [

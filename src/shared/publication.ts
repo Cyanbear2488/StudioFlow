@@ -1,5 +1,6 @@
 import type { Platform } from './analytics'
 import { PLATFORMS } from './analytics'
+import { PREPUBLISH_CHECKLIST, RECIPE, type SeriesInfo } from './recipe'
 
 /**
  * Limites de publication par plateforme (vérifiées le 2026-12-11 sur des guides publics, à revérifier :
@@ -28,7 +29,11 @@ function cut(text: string, max: number): { text: string; cut: boolean } {
 }
 
 /** Prépare titre, légende et hashtags pour chaque plateforme. Aucun envoi : fichiers à copier à la main. */
-export function publicationPackages(input: { title: string; caption: string; hashtags: string[] }): PublicationPackage[] {
+export function publicationPackages(input: { title: string; caption: string; hashtags: string[]; durationS?: number | null; series?: SeriesInfo | null }): PublicationPackage[] {
+  const series = input.series ?? null
+  const seriesLine = series ? `Partie ${series.part} · la suite demain${series.part === 1 ? '' : ' · Partie 1 épinglée sur le profil'}` : ''
+  const baseCaption = [input.caption.trim(), seriesLine].filter(Boolean).join('\n')
+  const baseTitle = series && !/partie\s*\d/i.test(input.title) ? `${input.title} · Partie ${series.part}` : input.title
   const tags = [...new Set(input.hashtags.map((h) => h.replace(/^#/, '').trim()).filter(Boolean))]
   return (Object.keys(PLATFORMS) as Platform[]).map((platform) => {
     const lim = PLATFORM_LIMITS[platform]
@@ -37,15 +42,19 @@ export function publicationPackages(input: { title: string; caption: string; has
     if (tags.length > lim.hashtags) warnings.push(`${tags.length - lim.hashtags} hashtag(s) retiré(s) : ${PLATFORMS[platform]} en accepte ${lim.hashtags}.`)
     const tagLine = hashtags.map((h) => `#${h}`).join(' ')
     const room = lim.caption - (tagLine ? tagLine.length + 2 : 0)
-    const caption = cut(input.caption.trim(), room)
+    const caption = cut(baseCaption, room)
     if (caption.cut) warnings.push(`Légende raccourcie à ${lim.caption} caractères.`)
     let title: string | null = null
     if (lim.title) {
-      const t = cut(input.title.trim(), lim.title)
+      const t = cut(baseTitle.trim(), lim.title)
       title = t.text
       if (t.cut) warnings.push(`Titre raccourci à ${lim.title} caractères.`)
     }
-    if (!hashtags.length) warnings.push('Aucun hashtag proposé : à ajouter à la main.')
+    if (!hashtags.length) warnings.push('Aucun hashtag proposé : à ajouter à la main (3 sur la niche, 2 sur le sujet).')
+    const d = input.durationS ?? null
+    if (d !== null && platform === 'tiktok' && d < RECIPE.tiktokRewardsMinSeconds)
+      warnings.push(`Vidéo de ${Math.round(d)} s : TikTok Creator Rewards ne paie que les vidéos de plus d’une minute.`)
+    if (d !== null && platform === 'youtube' && d > 180) warnings.push(`Vidéo de ${Math.round(d)} s : un Short dure 3 minutes au plus.`)
     return { platform, label: PLATFORMS[platform], title, caption: tagLine ? `${caption.text}\n\n${tagLine}` : caption.text, hashtags, warnings }
   })
 }
@@ -63,9 +72,9 @@ export function publicationMarkdown(p: PublicationPackage): string {
     '',
     '## À faire avant de publier',
     '',
-    '- [ ] Regarder la vidéo en entier sur un téléphone.',
-    '- [ ] Contrôler les chiffres (verification-chiffres.md s’il existe).',
+    ...PREPUBLISH_CHECKLIST.map((c) => `- [ ] ${c}`),
     `- [ ] ${lim.tip}`,
+    '- [ ] Répondre aux premiers commentaires dans l’heure qui suit.',
     '- [ ] Après publication : StudioFlow › Statistiques › « Noter une publication » avec le lien, puis les chiffres à 48 h.',
     ...(p.warnings.length ? ['', '## Remarques', '', ...p.warnings.map((w) => `- ${w}`)] : []),
     ''

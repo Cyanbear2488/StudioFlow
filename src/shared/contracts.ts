@@ -19,7 +19,9 @@ export const ChannelSettingsSchema = z.object({
   /** Tendances : pays Google Trends (ex. FR), null = source coupée. */
   trendsGeo: z.string().regex(/^[A-Z]{2}$/).nullable().default(null),
   /** Dossier du corpus Viral Hunter (vidéos concurrentes), null = source coupée. */
-  hunterFolder: z.string().max(400).nullable().default(null)
+  hunterFolder: z.string().max(400).nullable().default(null),
+  /** Durée visée par défaut pour cette chaîne (s), null = celle du scripteur. TikTok Creator Rewards : plus d'une minute. */
+  targetSeconds: z.number().int().min(10).max(120).nullable().default(null)
 })
 export type ChannelSettings = z.infer<typeof ChannelSettingsSchema>
 

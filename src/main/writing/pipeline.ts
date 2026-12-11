@@ -1,3 +1,4 @@
+import { WriterExtrasSchema } from '@shared/writers'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { checkScript, type ScriptIssue } from '@shared/scriptChecks'
@@ -24,7 +25,7 @@ export async function writeScriptReviewed(dir: string, r: ScriptRequest, deps: R
   const rounds: ScriptReview['rounds'] = []
   let script = await writeScriptHeadless(join(dir, 'ecriture-1'), r, deps.signal, deps.runner)
   for (let round = 1; ; round++) {
-    const issues = checkScript(script, { targetSeconds: r.targetSeconds, wordsPerSecond: wps, niche: r.niche ?? null })
+    const issues = checkScript(script, { targetSeconds: r.targetSeconds, wordsPerSecond: wps, niche: r.niche ?? null, writer: r.writer ?? null })
     const report: CriticReport = await runClaudeJson(join(dir, `critique-${round}`), {
       prompt: buildCriticPrompt({ script, language: r.language, targetSeconds: r.targetSeconds, niche: r.niche ?? null, skillConstraints: r.skill?.constraints ?? null, issues }),
       jsonSchema: criticJsonSchema,
@@ -79,5 +80,5 @@ export function reviewSummary(review: ScriptReview, dir: string): ReviewSummary 
 /** Script relu, avec le verdict du critique placé dans ses livrables annexes. */
 export async function writeReviewedScript(dir: string, r: ScriptRequest, deps: ReviewDeps = {}): Promise<{ script: ScriptResponse; review: ScriptReview }> {
   const { script, review } = await writeScriptReviewed(dir, r, deps)
-  return { script: { ...script, extras: { ...(script.extras ?? { hooks: [], caption: '', factNotes: [], hashtags: [] }), review: reviewSummary(review, dir) } }, review }
+  return { script: { ...script, extras: { ...(script.extras ?? WriterExtrasSchema.parse({})), series: r.series ?? null, review: reviewSummary(review, dir) } }, review }
 }

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { PLATFORMS, type Platform, type VideoPerformance } from '@shared/analytics'
 import type { EditorialMemory } from '@shared/memory'
 import type { PublishStatus } from '@shared/publication'
+import { ANALYTICS_RULES } from '@shared/recipe'
 import type { AppErrorInfo } from '@shared/result'
 import { call, errorInfo } from '../api'
 import { Button, Card, ErrorBox, Field, TextInput } from './ui'
@@ -13,7 +14,7 @@ export function PerformancePanel({ channelId }: { channelId: string }) {
   const [data, setData] = useState<{ videos: VideoPerformance[]; memory: EditorialMemory } | null>(null)
   const [videoId, setVideoId] = useState('')
   const [platform, setPlatform] = useState<Platform>('youtube')
-  const empty = { url: '', views: '', avgViewPercent: '', viewedPercent: '', shares: '' }
+  const empty = { url: '', views: '', retention3s: '', avgViewPercent: '', viewedPercent: '', shares: '', subscribersGained: '' }
   const [form, setForm] = useState(empty)
   const [publish, setPublish] = useState<PublishStatus[]>([])
   const [busy, setBusy] = useState(false)
@@ -31,7 +32,7 @@ export function PerformancePanel({ channelId }: { channelId: string }) {
     setBusy(true)
     setError(null)
     try {
-      await call('analytics:record', { videoId, platform, url: form.url.trim() || null, views: num(form.views), avgViewPercent: num(form.avgViewPercent), viewedPercent: num(form.viewedPercent), shares: num(form.shares) })
+      await call('analytics:record', { videoId, platform, url: form.url.trim() || null, views: num(form.views), retention3s: num(form.retention3s), subscribersGained: num(form.subscribersGained), avgViewPercent: num(form.avgViewPercent), viewedPercent: num(form.viewedPercent), shares: num(form.shares) })
       setForm(empty)
       await load()
     } catch (err) {
@@ -59,9 +60,11 @@ export function PerformancePanel({ channelId }: { channelId: string }) {
         </Field>
         <Field label="Lien de la publication"><TextInput type="url" placeholder="https://…" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} /></Field>
         <Field label="Vues"><TextInput inputMode="numeric" value={form.views} onChange={(e) => setForm({ ...form, views: e.target.value })} /></Field>
+        <Field label="Restés à 3 s (%)"><TextInput inputMode="decimal" value={form.retention3s} onChange={(e) => setForm({ ...form, retention3s: e.target.value })} /></Field>
         <Field label="Durée moyenne regardée (%)"><TextInput inputMode="decimal" value={form.avgViewPercent} onChange={(e) => setForm({ ...form, avgViewPercent: e.target.value })} /></Field>
         <Field label="Regardées vs balayées (% regardées)"><TextInput inputMode="decimal" value={form.viewedPercent} onChange={(e) => setForm({ ...form, viewedPercent: e.target.value })} /></Field>
         <Field label="Partages"><TextInput inputMode="numeric" value={form.shares} onChange={(e) => setForm({ ...form, shares: e.target.value })} /></Field>
+        <Field label="Abonnés gagnés"><TextInput inputMode="numeric" value={form.subscribersGained} onChange={(e) => setForm({ ...form, subscribersGained: e.target.value })} /></Field>
         <div className="sm:col-span-3"><Button type="submit" busy={busy} disabled={!videoId}>Noter la publication / la mesure</Button></div>
       </form>
       <ErrorBox error={error} />
@@ -80,11 +83,15 @@ export function PerformancePanel({ channelId }: { channelId: string }) {
             {data.memory.winners.length ? <p className="text-xs">Hooks qui retiennent : {data.memory.winners.map((w) => `« ${w.hook} » (${w.retention} %)`).join(' · ')}</p> : <p className="text-xs text-muted">Pas encore de mesure : le scénariste évite seulement les sujets et hooks déjà traités.</p>}
             {data.memory.report.length > 0 ? (
               <ul className="mt-2 text-xs" aria-label="Rapport de performance">
-                {data.memory.report.slice(0, 8).map((g) => <li key={`${g.dimension}:${g.value}`}>{g.dimension} « {g.value} » : rétention moyenne {g.retention} % sur {g.videos} vidéos</li>)}
+                {data.memory.report.slice(0, 8).map((g) => <li key={`${g.dimension}:${g.value}`}>{g.dimension} « {g.value} » : {g.metric === 'ouverture' ? 'restés à 3 s' : 'temps regardé'} {g.retention} % en moyenne sur {g.videos} vidéos</li>)}
               </ul>
             ) : (
-              <p className="mt-1 text-xs text-muted">Rapport comparatif : il faut au moins 2 vidéos mesurées dans un même groupe (niche, Skill, scripteur ou type de hook).</p>
+              <p className="mt-1 text-xs text-muted">Rapport comparatif : il faut 3 vidéos de 100 vues ou plus dans un même groupe (niche, Skill, scripteur ou type de hook).</p>
             )}
+            {data.memory.tooEarly > 0 && <p className="text-xs text-muted">{data.memory.tooEarly} vidéo(s) sous 100 vues (ou vues non relevées) : pas encore jugées.</p>}
+            <ul className="mt-2 list-disc pl-5 text-xs text-muted" aria-label="Règles de lecture">
+              {ANALYTICS_RULES.map((r) => <li key={r}>{r}</li>)}
+            </ul>
             {data.memory.recurringIssues.length > 0 && <p className="text-xs">Reproches fréquents du critique : {data.memory.recurringIssues.map((r) => `${r.issue} (${r.count})`).join(' · ')}</p>}
           </div>
         </>

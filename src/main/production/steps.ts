@@ -492,6 +492,15 @@ function probesMissing(ctx: StepContext) {
   return readJson<unknown[]>(join(ctx.dir.renders, 'sondes.json')).length === 0
 }
 
+/** Durée de la voix (source de vérité du minutage), null si illisible. */
+function exportDuration(ctx: StepContext): number | null {
+  try {
+    return readJson<VoiceFile>(join(ctx.dir.sources, 'voice.json')).timeline.duration
+  } catch {
+    return null
+  }
+}
+
 async function exportStep(ctx: StepContext): Promise<StepReport> {
   const out = ctx.dir.exports
   if (existsSync(out) && readdirSync(out).length > 0)
@@ -517,8 +526,10 @@ async function exportStep(ctx: StepContext): Promise<StepReport> {
   writeFileSync(join(tmp, 'hashtags.txt'), hashtags.map((h) => `#${h}`).join(' '), 'utf8')
   // Paquet prêt à publier par plateforme : rien n'est envoyé, Seb copie-colle.
   mkdirSync(join(tmp, 'publication'))
-  for (const pkg of publicationPackages({ title: ctx.video.title, caption, hashtags }))
+  for (const pkg of publicationPackages({ title: ctx.video.title, caption, hashtags, durationS: exportDuration(ctx), series: extras?.series ?? null }))
     writeFileSync(join(tmp, 'publication', `${pkg.platform}.md`), publicationMarkdown(pkg), 'utf8')
+  if (extras?.series && extras.nextParts.length)
+    writeFileSync(join(tmp, 'suite-de-la-serie.md'), `# ${extras.series.name} · après la partie ${extras.series.part}\n\n${extras.nextParts.map((p, i) => `${i + 1}. Partie ${extras.series!.part + i + 1} : ${p}`).join('\n')}\n\nSi cette partie décolle, publie la suivante dans les 24 heures.\n`, 'utf8')
   if (extras?.hooks.length) writeFileSync(join(tmp, 'hooks-a-tester.txt'), extras.hooks.map((h, i) => `${i + 1}. ${h}`).join('\n') + '\n', 'utf8')
   if (extras?.factNotes.length)
     writeFileSync(join(tmp, 'verification-chiffres.md'), `# Vérification des chiffres (à contrôler avant publication)\n\n${extras.factNotes.map((f) => `- ${f}`).join('\n')}\n`, 'utf8')

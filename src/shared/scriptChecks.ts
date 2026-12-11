@@ -1,6 +1,7 @@
 import { cleanSpeech, KNOWN_TAGS } from './emotions'
 import type { Niche } from './niches'
 import type { Shot, WriterExtras } from './writers'
+import { RECIPE, recipeFor, type RecipeOverrides } from './recipe'
 
 /**
  * Contrôles automatiques d'un script, sans appel à Claude : durée, accroche, tournures génériques,
@@ -8,7 +9,7 @@ import type { Shot, WriterExtras } from './writers'
  */
 
 export interface ScriptIssue {
-  code: 'duree' | 'hook_long' | 'cliche' | 'balise' | 'balises_trop' | 'structure' | 'chiffre_non_source' | 'phrase_longue'
+  code: 'duree' | 'hook_long' | 'cliche' | 'balise' | 'balises_trop' | 'structure' | 'chiffre_non_source' | 'phrase_longue' | 'contre_pied' | 'phrases_moyennes' | 'fin' | 'chiffre_retour' | 'appat'
   severity: 'bloquant' | 'conseil'
   message: string
   /** Index de phrase concerné (0 = première), null si global. */
@@ -56,7 +57,12 @@ export interface CheckOptions {
   targetSeconds: number
   wordsPerSecond: number
   niche?: Niche | null
+  /** Scripteur : peut ajuster ou couper la recette de rétention. */
+  writer?: RecipeOverrides | null
 }
+
+const BAITS = ['commente 1', 'commentez 1', 'partage sinon', 'partagez sinon', 'like si', 'abonne-toi pour', 'abonnez-vous pour']
+const VIEWER = /\b(tu|toi|ton|ta|tes|t’|vous|votre|vos)\b|\?/i
 
 export function estimateSeconds(sentences: string[], wordsPerSecond: number): number {
   return sentences.reduce((a, s) => a + words(s), 0) / wordsPerSecond
@@ -73,9 +79,10 @@ export function checkScript(script: { sentences: string[]; shots: (Shot | null)[
     issues.push({ code: 'duree', severity: 'conseil', sentence: null, message: `Durée estimée ${secs.toFixed(0)} s pour ${o.targetSeconds} s visées.` })
 
   // Les 3 premières secondes : la première phrase doit se dire en ~3 s.
-  const hookMax = Math.ceil(o.wordsPerSecond * 3.2)
+  const recipe = recipeFor(o.writer)
+  const hookMax = recipe.enabled ? Math.min(Math.ceil(o.wordsPerSecond * 3.2), recipe.hookMaxWords) : Math.ceil(o.wordsPerSecond * 3.2)
   if (sentences[0] && words(sentences[0]) > hookMax)
-    issues.push({ code: 'hook_long', severity: 'bloquant', sentence: 0, message: `Première phrase de ${words(sentences[0])} mots : elle dépasse les 3 premières secondes (${hookMax} mots au plus).` })
+    issues.push({ code: 'hook_long', severity: 'bloquant', sentence: 0, message: `Première phrase de ${words(sentences[0])} mots : l’accroche tient en ${hookMax} mots au plus.` })
 
   sentences.forEach((s, i) => {
     const f = fold(s)
@@ -98,6 +105,33 @@ export function checkScript(script: { sentences: string[]; shots: (Shot | null)[
     if (!beats.has('hook')) issues.push({ code: 'structure', severity: 'conseil', sentence: 0, message: 'Aucune phrase marquée comme hook.' })
     if (!beats.has('chute')) issues.push({ code: 'structure', severity: 'conseil', sentence: null, message: 'Aucune chute marquée.' })
   }
+
+  if (recipe.enabled && sentences.length >= 4) {
+    // Contre-pied avant 4 s : une relance (ou à défaut la 2e phrase) doit commencer avant.
+    const starts: number[] = []
+    sentences.reduce((t, s) => (starts.push(t), t + words(s) / o.wordsPerSecond), 0)
+    const relance = script.shots?.findIndex((s) => s?.beat === 'relance') ?? -1
+    const at = starts[relance > 0 ? relance : 1] ?? 0
+    if (at > RECIPE.counterBeforeSeconds)
+      issues.push({ code: 'contre_pied', severity: 'conseil', sentence: relance > 0 ? relance : 1, message: `Le contre-pied arrive vers ${at.toFixed(1)} s : il doit tomber avant ${RECIPE.counterBeforeSeconds} s.` })
+    const avg = sentences.reduce((a, s) => a + words(s), 0) / sentences.length
+    if (avg > RECIPE.sentenceAvgWordsMax)
+      issues.push({ code: 'phrases_moyennes', severity: 'conseil', sentence: null, message: `Phrases de ${avg.toFixed(1)} mots en moyenne : vise 6 à 8 mots, une idée par phrase.` })
+    const last = sentences.slice(-2).join(' ')
+    if (!VIEWER.test(cleanSpeech(last)))
+      issues.push({ code: 'fin', severity: 'conseil', sentence: sentences.length - 1, message: 'La fin ne parle pas au spectateur : termine par une question sur lui ou une raison d’envoyer la vidéo.' })
+    // Un chiffre posé tôt et repris à la fin.
+    const nums = (s: string) => cleanSpeech(s).match(/\d+([.,]\d+)?/g) ?? []
+    const cut = Math.ceil(sentences.length * 0.4)
+    const early = new Set(sentences.slice(0, cut).flatMap(nums))
+    const late = sentences.slice(-cut).flatMap(nums)
+    if (early.size && !late.some((n) => early.has(n)))
+      issues.push({ code: 'chiffre_retour', severity: 'conseil', sentence: null, message: 'Un chiffre est posé au début mais ne revient pas à la fin : le reprendre referme la boucle.' })
+  }
+  sentences.forEach((s, i) => {
+    const f = fold(s)
+    for (const b of BAITS) if (f.includes(b)) issues.push({ code: 'appat', severity: 'bloquant', sentence: i, message: `Appât « ${b} » : les plateformes montrent moins ces vidéos.` })
+  })
 
   if (o.niche?.chiffres === 'strict') {
     const withNumbers = sentences.findIndex((s) => /\d/.test(s))

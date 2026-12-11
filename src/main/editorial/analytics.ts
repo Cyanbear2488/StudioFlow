@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { MetricInputSchema, retentionScore, type Metric, type MetricInput, type VideoPerformance } from '@shared/analytics'
+import { MetricInputSchema, openingScore, retentionScore, totalViews, type Metric, type MetricInput, type VideoPerformance } from '@shared/analytics'
 import { AppError } from '@shared/result'
 import type { Db } from '../db/database'
 
@@ -59,7 +59,9 @@ export class AnalyticsRepository {
         skill: snap.settings?.skillId?.split('@')[0] ?? null,
         criticMean: snap.settings?.extras?.review?.mean ?? null,
         latest,
-        retention: retentionScore(latest)
+        retention: retentionScore(latest),
+        opening: openingScore(latest),
+        views: totalViews(latest)
       }
     })
   }

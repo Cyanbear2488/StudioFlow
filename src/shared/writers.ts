@@ -43,6 +43,10 @@ export const WriterProfileSchema = z.object({
   /** Modèle ElevenLabs conseillé ; null = celui de la vidéo ou le défaut de StudioFlow. */
   voiceModel: z.string().max(80).nullable().default(null),
   sceneFormat: SceneFormatSchema.default('libre'),
+  /** Recette de rétention par défaut (src/shared/recipe.ts) : « recette: non » pour la couper, ou ajuster ses valeurs. */
+  recette: z.boolean().default(true),
+  hookMaxWords: z.number().int().min(4).max(30).nullable().default(null),
+  reversalAt: z.number().min(0.3).max(0.9).nullable().default(null),
   /** Méthode d'écriture (corps du fichier, avant « ## Style visuel »). */
   method: z.string().trim().min(20).max(20_000),
   /** Guide visuel : permet le rendu par Claude sans Skill installé (section « ## Style visuel »). */
@@ -78,6 +82,9 @@ export const WriterExtrasSchema = z.object({
   factNotes: z.array(z.string().trim().min(1).max(400)).max(20).default([]),
   /** Hashtags proposés par le scénariste (sans #, 5 au plus). */
   hashtags: z.array(z.string().trim().regex(/^[\p{L}\p{N}_]{2,40}$/u)).max(5).default([]),
+  /** Série : partie et grandes lignes des 3 parties suivantes (écrites avant de publier la première). */
+  series: z.object({ name: z.string().trim().min(1).max(80), part: z.number().int().min(1).max(99) }).nullable().default(null),
+  nextParts: z.array(z.string().trim().min(1).max(300)).max(3).default([]),
   /** Verdict de l'agent critique (résumé gardé avec la vidéo ; rapport complet dans le dossier de travail). */
   review: z
     .object({ approved: z.boolean(), mean: z.number().min(0).max(10), rounds: z.number().int().min(1).max(5), reasons: z.array(z.string().max(400)).max(20), report: z.string().max(500).nullable().default(null) })
@@ -148,7 +155,10 @@ export function writerToMarkdown(p: WriterProfile): string {
     `shotSeconds: ${p.shotSeconds}`,
     `voiceTags: ${p.voiceTags}`,
     `voiceModel: ${p.voiceModel ?? 'null'}`,
-    `sceneFormat: ${p.sceneFormat}`
+    `sceneFormat: ${p.sceneFormat}`,
+    `recette: ${p.recette}`,
+    ...(p.hookMaxWords !== null ? [`hookMaxWords: ${p.hookMaxWords}`] : []),
+    ...(p.reversalAt !== null ? [`reversalAt: ${p.reversalAt}`] : [])
   ]
   return `---\n${head.join('\n')}\n---\n\n${p.method}\n${p.visualGuide ? `\n## Style visuel\n\n${p.visualGuide}\n` : ''}`
 }

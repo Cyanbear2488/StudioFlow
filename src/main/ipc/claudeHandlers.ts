@@ -89,8 +89,9 @@ export function registerClaudeIpc(ctx: AppContext, handle: Handle, resolveSkill:
       idea: input.idea,
       writer,
       niche: nicheById(input.nicheId ?? channel.settings.nicheId),
+      series: input.series ?? null,
       memory: memoryForWriter(channelMemory(ws.db, channel.id)),
-      targetSeconds: input.targetSeconds ?? writer?.defaultSeconds ?? 45,
+      targetSeconds: input.targetSeconds ?? channel.settings.targetSeconds ?? writer?.defaultSeconds ?? 45,
       skill: resolveSkill(input.skillId ?? null, input.styleId ?? null)
     }
     return dispatch(request)

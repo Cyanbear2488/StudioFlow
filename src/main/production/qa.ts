@@ -2,6 +2,7 @@ import type { MediaCheck } from '@shared/contracts'
 import type { ReviewSummary } from '@shared/writers'
 import { FFMPEG } from '../adapters/ffmpeg'
 import { run } from '../process/run'
+import { RECIPE } from '@shared/recipe'
 
 /**
  * Contrôle qualité intelligent (conseils, non bloquants) : rythme des plans, images figées,
@@ -39,15 +40,27 @@ export async function qualityChecks(file: string, o: QaOptions): Promise<MediaCh
   else {
     const n = count(cuts.stderr, 'pts_time:')
     const avg = o.durationS / (n + 1)
-    const ok = avg <= o.shotSeconds * 2.5
-    checks.push({ label: 'Rythme des plans', passed: ok, advisory: true, detail: `${n} changement(s) de plan, un toutes les ${avg.toFixed(1)} s en moyenne (visé : ${o.shotSeconds} s).${ok ? '' : ' Rythme lent pour un short : risque de décrochage.'}` })
+    // Repère : une nouvelle image environ toutes les 2 s ; on tolère 1,5 fois le pas visé.
+    const target = Math.min(o.shotSeconds, RECIPE.imageEverySeconds)
+    const ok = avg <= target * 1.5
+    checks.push({ label: 'Rythme des plans', passed: ok, advisory: true, detail: `${n} changement(s) de plan, un toutes les ${avg.toFixed(1)} s en moyenne (visé : ${target} s environ).${ok ? '' : ' Rythme lent pour un short : risque de décrochage.'}` })
   }
 
-  const freeze = await ff(['-vf', 'freezedetect=n=-60dB:d=2', '-an'])
+  const still = String(RECIPE.maxStillSeconds)
+  const freeze = await ff(['-vf', `freezedetect=n=-60dB:d=${still}`, '-an'])
+  const stillLabel = still.replace('.', ',')
   if (missing(freeze.stderr)) checks.push({ label: 'Image figée', passed: true, advisory: true, detail: 'Non mesuré : FFmpeg complet requis.' })
   else {
     const n = count(freeze.stderr, 'freeze_start')
-    checks.push({ label: 'Image figée', passed: n === 0, advisory: true, detail: n === 0 ? 'Aucune image figée plus de 2 s.' : `${n} passage(s) figé(s) de plus de 2 s : à regarder.` })
+    checks.push({ label: 'Image figée', passed: n === 0, advisory: true, detail: n === 0 ? `Rien d’immobile plus de ${stillLabel} s.` : `${n} passage(s) immobile(s) de plus de ${stillLabel} s : une image figée passe pour un bug.` })
+  }
+
+  // Ouverture : la première seconde ne doit pas être noire (52 % de départs mesurés par l'auteur du guide sur un écran noir).
+  const open = await exec(FFMPEG, ['-hide_banner', '-nostats', '-t', '1', '-i', file, '-vf', 'blackdetect=d=0.2:pix_th=0.10', '-an', '-f', 'null', '-'], { timeoutMs: 60_000 })
+  if (missing(open.stderr)) checks.push({ label: 'Ouverture', passed: true, advisory: true, detail: 'Non mesuré : FFmpeg complet requis.' })
+  else {
+    const black = /black_start:0(\.[0-4]\d*)?\s/.test(`${open.stderr}\n`)
+    checks.push({ label: 'Ouverture', passed: !black, advisory: true, detail: black ? 'La vidéo s’ouvre sur du noir : le personnage doit être là dès la première image.' : 'Image dès la première seconde (vérifie à l’œil que le personnage est là).' })
   }
 
   if (o.hasAudio) {

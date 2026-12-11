@@ -26,6 +26,7 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
   const [nicheId, setNicheId] = useState<string | null>(initial?.settings.nicheId ?? null)
   const [trendsGeo, setTrendsGeo] = useState(initial?.settings.trendsGeo ?? '')
   const [hunterFolder, setHunterFolder] = useState(initial?.settings.hunterFolder ?? '')
+  const [targetSeconds, setTargetSeconds] = useState(initial?.settings.targetSeconds ? String(initial.settings.targetSeconds) : '')
   const [images, setImages] = useState<string[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<AppErrorInfo | null>(null)
@@ -44,6 +45,7 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
           nicheId,
           trendsGeo: trendsGeo.trim().toUpperCase() || null,
           hunterFolder: hunterFolder.trim() || null,
+          targetSeconds: targetSeconds.trim() ? Math.min(120, Math.max(10, Math.round(Number(targetSeconds)))) || null : null,
           audience,
           tone,
           characters,
@@ -100,6 +102,9 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
             </select>
           </Field>
           <WriterSelect value={writerId} onChange={setWriterId} emptyLabel="Récit simple (par défaut)" onError={setError} manage />
+          <Field label="Durée visée (secondes)" hint="Vide : celle du scripteur. TikTok ne paie (Creator Rewards) que les vidéos de plus d’une minute : vise 65 s si c’est ta plateforme principale. YouTube Shorts : jusqu’à 3 min.">
+            <TextInput aria-label="Durée visée de la chaîne" type="number" min={10} max={120} value={targetSeconds} onChange={(e) => setTargetSeconds(e.target.value)} placeholder="45" />
+          </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Tendances Google (pays)" hint="Code pays à 2 lettres, par exemple FR. Vide : source coupée. Gratuit, sans compte.">
               <TextInput aria-label="Pays des tendances" value={trendsGeo} maxLength={2} onChange={(e) => setTrendsGeo(e.target.value)} placeholder="FR" />

@@ -49,7 +49,7 @@ describe('contrôles automatiques', () => {
     expect(CLICHES.length).toBeGreaterThan(20)
   })
   it('script propre : aucun bloquant', () => {
-    const ok = checkScript({ sentences: ['Cette noix a battu une presse.', 'Enfin, presque.', 'La presse pousse quatre-vingt mille tonnes.', 'La noix casse. La table aussi.', 'Et le sol.'], shots: null, extras: { hooks: [], caption: '', factNotes: [], hashtags: [], review: null } }, opts)
+    const ok = checkScript({ sentences: ['Cette noix a battu une presse.', 'Enfin, presque.', 'La presse pousse quatre-vingt mille tonnes.', 'La noix casse. La table aussi.', 'Et le sol.'], shots: null, extras: { hooks: [], caption: '', factNotes: [], hashtags: [], series: null, nextParts: [], review: null } }, opts)
     expect(ok.filter((i) => i.severity === 'bloquant')).toEqual([])
   })
 })

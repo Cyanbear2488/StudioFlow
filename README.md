@@ -15,6 +15,16 @@ Choisir le modèle (moins de quota avec Sonnet) : champ `"model": "sonnet"` du p
 - Vérification : avertissements « À regarder » (rythme, image figée, niveau sonore, silences) ; nécessitent un FFmpeg complet, sinon « Non mesuré ».
 - Export : dossier `publication/` avec un fichier par plateforme. Rien n’est publié. Statistiques → « Noter la publication / la mesure » (lien, vues, rétention) : nourrit la mémoire et le rapport de performance.
 
+## Recette de rétention (valeurs par défaut)
+
+Source : guide « La Recette » (Toon Pilot, nov. 2026). Règles communes à toutes les niches, dans `src/shared/recipe.ts` ; un scripteur peut les ajuster ou les couper.
+- Scénariste : accroche de 10 mots au plus (question folle, règle du monde, miroir), contre-pied avant 4 s, montée avec un chiffre qui revient, retournement vers 60 %, fin tournée vers le spectateur ; « tu », présent, 6 à 8 mots par phrase.
+- Critique : deux critères de plus (squelette, fin) ; contrôles locaux : accroche, contre-pied, longueur moyenne, fin, chiffre qui revient, appâts (bloquant).
+- Skill : repères d’image donnés en recommandation (personnage à l’écran dès 0 s, image nouvelle ~2 s, sous-titres 1 à 4 mots, musique sous la voix).
+- QA : ouverture noire, rien d’immobile plus de 3,5 s, rythme ~2 s.
+- Chaîne : durée visée (TikTok Creator Rewards : plus d’une minute). Série : nom + partie dans « Écrire avec Claude » → fin suspendue, « la suite demain », 3 parties suivantes esquissées.
+- Statistiques : restés à 3 s et abonnés gagnés ; rien n’est jugé sous 100 vues, 3 vidéos par groupe, débuts comparés à part.
+
 ## Moteur Scène 3D (0.3.1, figé)
 
 - Installer : `npm ci --prefix cinema`. Navigateur : Chrome ou Edge, détectés automatiquement ; sinon variable `STUDIOFLOW_BROWSER` (chemin complet de l’exécutable).
@@ -137,6 +147,9 @@ shotSeconds: 1.5
 voiceTags: true
 voiceModel: eleven_v3
 sceneFormat: short
+recette: oui        # recette de rétention par défaut (non = la couper)
+hookMaxWords: 10    # facultatif : mots permis dans l’accroche
+reversalAt: 0.6     # facultatif : place du retournement
 ---
 
 Méthode d’écriture : structure, ton, règles, livrables (hooks, caption, factNotes)…
