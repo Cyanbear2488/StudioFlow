@@ -12,7 +12,7 @@ import type {
 import type { Quota, RevisionPlan, Video, VideoCreateInput, VideoReviseInput, VoiceInfo, VoiceStatus } from './production'
 import type { ClaudeInfo, WriteScriptInput, ReviseScriptInput, WriteScriptResult, WrittenScript } from './claude'
 import type { Shot, WriterInfo } from './writers'
-import type { Skill, SkillImportInput } from './skills'
+import type { Skill, SkillAnalysis, SkillImportInput } from './skills'
 import type { Result } from './result'
 import type { VideoAgentReport } from './agents'
 import type { ChannelStats } from './stats'
@@ -78,6 +78,8 @@ export interface IpcApi {
   'skills:import': { input: SkillImportInput; output: Skill }
   'skills:setDefault': { input: { id: string }; output: Skill[] }
   'skills:setBlocked': { input: { id: string; blocked: boolean }; output: Skill[] }
+  'skills:analyze': { input: { id: string }; output: SkillAnalysis }
+  'skills:saveProfile': { input: { id: string; overwrite: boolean }; output: { file: string } }
 }
 
 export type IpcChannel = keyof IpcApi
@@ -132,7 +134,9 @@ export const IPC_CHANNELS = [
   'skills:list',
   'skills:import',
   'skills:setDefault',
-  'skills:setBlocked'
+  'skills:setBlocked',
+  'skills:analyze',
+  'skills:saveProfile'
 ] as const satisfies readonly IpcChannel[]
 
 /** Événements poussés par le processus principal. */

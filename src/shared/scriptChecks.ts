@@ -85,6 +85,10 @@ export function checkScript(script: { sentences: string[]; shots: (Shot | null)[
       if (!KNOWN_TAGS.includes(m[1]!.toLowerCase())) issues.push({ code: 'balise', severity: 'conseil', sentence: i, message: `Balise « [${m[1]}] » inconnue : elle sera lue telle quelle ou ignorée.` })
   })
 
+  const shouting = sentences.flatMap((s) => cleanSpeech(s).match(/\b[A-ZÀ-Ý]{3,}\b/g) ?? []).filter((w) => !/^(USA|ONU|NASA|UNESCO|SNCF|URSS|ADN|CO2)$/.test(w))
+  if (shouting.length > 2)
+    issues.push({ code: 'balises_trop', severity: 'conseil', sentence: null, message: `${shouting.length} mots en majuscules : l’emphase s’use, garde-en un ou deux.` })
+
   const tagged = sentences.filter((s) => /\[[a-z][a-z ]{1,29}\]/i.test(s)).length
   if (sentences.length >= 4 && tagged / sentences.length > 0.6)
     issues.push({ code: 'balises_trop', severity: 'conseil', sentence: null, message: `${tagged} phrases sur ${sentences.length} ont une émotion : trop de balises écrasent le jeu de la voix.` })

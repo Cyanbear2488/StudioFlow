@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { SkillProfile } from './skillProfile'
 
 export interface SkillStyle {
   id: string
@@ -58,3 +59,15 @@ export const SkillImportSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('github'), url: z.string().url().max(300) })
 ])
 export type SkillImportInput = z.infer<typeof SkillImportSchema>
+
+/** Analyse des capacités d'un Skill (lecture seule) et profil d'exécution proposé. */
+export interface SkillAnalysis {
+  name: string
+  tech: { remotion: boolean; three: boolean; python: boolean; bash: boolean; ffmpeg: boolean; html: boolean }
+  produces: { ownVoice: boolean; wantsWords: boolean; music: boolean; captions: boolean; englishOnly: boolean; resolution: string | null }
+  /** Incompatibilités avec StudioFlow, chacune avec une solution qui garde le résultat attendu. */
+  conflicts: { problem: string; solution: string; override: string | null }[]
+  /** Profil utilisé aujourd'hui : personnel, livré avec StudioFlow ou générique. */
+  profileOrigin: 'personnel' | 'livre' | 'generique'
+  proposed: SkillProfile
+}

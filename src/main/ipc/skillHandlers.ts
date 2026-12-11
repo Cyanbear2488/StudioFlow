@@ -6,6 +6,9 @@ import type { AppContext } from '../app/context'
 import { log } from '../log/logger'
 import type { SkillRegistry } from '../skills/registry'
 import type { Handle } from './handlers'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { analyzeSkill } from '../skills/analyze'
 
 const skillId = z.string().regex(/^[a-z0-9-]{1,60}@[0-9a-f]{12}$/)
 
@@ -34,5 +37,18 @@ export function registerSkillIpc(ctx: AppContext, handle: Handle, registry: () =
   handle('skills:setBlocked', z.object({ id: skillId, blocked: z.boolean() }), ({ id, blocked }) => {
     registry().setBlocked(id, blocked)
     return registry().list()
+  })
+  const profilesDir = () => join(ctx.requireWorkspace().paths.skills, 'profils')
+  handle('skills:analyze', z.object({ id: skillId }), ({ id }) => analyzeSkill(registry().dirOf(id), profilesDir()))
+  // Enregistre le profil proposé comme profil personnel (modifiable). N'écrase un fichier existant que sur confirmation.
+  handle('skills:saveProfile', z.object({ id: skillId, overwrite: z.boolean() }), ({ id, overwrite }) => {
+    const a = analyzeSkill(registry().dirOf(id), profilesDir())
+    mkdirSync(profilesDir(), { recursive: true })
+    const file = join(profilesDir(), `${a.name.replace(/[^a-z0-9-]/gi, '-').slice(0, 60)}.json`)
+    if (existsSync(file) && !overwrite)
+      throw new AppError({ code: 'profile.exists', message: `Un profil personnel existe déjà : ${file}.`, kept: 'Le profil existant est conservé tel quel.', action: 'Ouvre-le pour le modifier, ou confirme le remplacement.' })
+    writeFileSync(file, JSON.stringify(a.proposed, null, 2) + '\n', 'utf8')
+    log('info', `Profil d'exécution personnel enregistré pour ${a.name}`)
+    return { file }
   })
 }

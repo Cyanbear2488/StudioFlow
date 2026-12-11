@@ -4,6 +4,7 @@ import { SKILL_STATE_LABELS, type Skill } from '@shared/skills'
 import type { AppErrorInfo } from '@shared/result'
 import { call, errorInfo } from '../api'
 import { Button, Card, ErrorBox, PageTitle, StatusLine, TextInput } from '../components/ui'
+import { SkillAnalysisPanel } from '../components/SkillAnalysisPanel'
 
 export function SkillsView() {
   const [skills, setSkills] = useState<Skill[] | null>(null)
@@ -92,7 +93,7 @@ export function SkillsView() {
               <div className="mt-3 grid gap-4 md:grid-cols-2">
                 <div>
                   <p className="text-sm font-medium">Chaîne complète du Skill : {s.readiness === 'ready' ? 'outils présents (non exécutée)' : 'configuration requise'}</p>
-                  <p className="mb-1 text-xs text-muted">StudioFlow n’exécute pas ces scripts. Le rendu natif léger (page écrite par Claude) n’en a pas besoin.</p>
+                  <p className="mb-1 text-xs text-muted">Aucun script n’est lancé à l’import. Avec le moteur « Skill complet », Claude Code exécute le Skill dans un atelier dédié, sur ton accord.</p>
                   <ul className="flex flex-col gap-1">
                     {s.requirements.map((r) => (
                       <li key={r.id}>
@@ -115,6 +116,7 @@ export function SkillsView() {
                   </p>
                 </div>
               </div>
+              <SkillAnalysisPanel skillId={s.id} />
             </Card>
           </li>
         ))}

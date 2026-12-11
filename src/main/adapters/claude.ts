@@ -188,8 +188,8 @@ export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual')
         'Format de sortie détaillé :',
         '- sentences : les phrases dites, SANS aucune balise entre crochets (ce sont les sous-titres).',
         `- shots : exactement un élément par phrase, dans le même ordre, avec beat (${BEATS.join(', ')}), voice et visual.`,
-        w?.voiceTags
-          ? `- voice : la même phrase, mot pour mot, avec les balises d’émotion ElevenLabs entre crochets, choisies uniquement parmi : ${KNOWN_TAGS.map((t) => `[${t}]`).join(', ')}. Ne change aucun autre mot.`
+        w?.voiceTags || r.niche
+          ? `- voice : la même phrase, mot pour mot, avec les balises d’émotion ElevenLabs entre crochets, choisies uniquement parmi : ${KNOWN_TAGS.map((t) => `[${t}]`).join(', ')}. Ne change aucun autre mot. Direction vocale : balise juste avant le segment qu’elle colore, une phrase sur trois au plus, aux moments qui comptent (hook, bascule, chute) ; points de suspension pour une pause ; un mot en MAJUSCULES pour l’emphase, une ou deux fois par script au plus.`
           : '- voice : la même phrase, mot pour mot, sans balise.',
         '- visual : ce qu’on voit pendant la phrase, concret et dessinable.',
         '- hooks, caption, factNotes : si la méthode les demande.'
