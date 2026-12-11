@@ -6,7 +6,7 @@ Lire REVUE_CLAUDE.md pour le mode d’emploi, les contrôles et les tâches ouve
 
 StudioFlow orchestre les Skills : le Skill choisi fait la vidéo selon sa propre méthode. Nouvelle vidéo → choisis un Skill → moteur « Skill complet ». Après la voix, l’étape Scènes prépare `<données>/ateliers/<skill>-<révision>/briefs/<vidéo>/` et affiche la commande à lancer dans l’atelier (`claude "Lis briefs/…/CONSIGNE.md et fais ce qui est demandé."`). Quand le fichier rendu existe, relance Scènes : StudioFlow vérifie le format et assemble la voix. Lancement automatique : Réglages › Claude + case cochée pour la vidéo.
 
-Adapter un Skill sans toucher au code : copie `src/main/skills/profiles/generique.json` dans `<données>/skills/profils/`, mets le nom du Skill (en-tête `name:` de SKILL.md) dans `skill` et décris son livrable.
+Choisir le modèle (moins de quota avec Sonnet) : champ `"model": "sonnet"` du profil. Adapter un Skill sans toucher au code : copie `src/main/skills/profiles/generique.json` dans `<données>/skills/profils/`, mets le nom du Skill (en-tête `name:` de SKILL.md) dans `skill` et décris son livrable.
 
 ## Moteur Scène 3D (0.3.1, figé)
 

@@ -102,6 +102,8 @@ describe('atelier et brief', () => {
     expect(skillWords(timeline).map((w) => w.w)).toEqual(['Bonjour', 'le', 'monde.'])
     expect(autoRunArgs(profile, skill, 'vabc1')).toContain('--add-dir')
     expect(autoRunArgs(profile, skill, 'vabc1')).toContain('json')
+    expect(autoRunArgs({ ...profile, model: 'sonnet' }, skill, 'vabc1').slice(-2)).toEqual(['--model', 'sonnet'])
+    expect(autoRunArgs(profile, skill, 'vabc1')).not.toContain('--model')
   })
 
   it('consommation lue dans la réponse de Claude Code, jamais inventée', () => {

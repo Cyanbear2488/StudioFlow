@@ -183,7 +183,7 @@ export function prepareBrief(b: BriefInput): Brief {
 }
 
 export function autoRunArgs(profile: SkillProfile, skillDir: string, slug: string): string[] {
-  return ['-p', `Lis briefs/${slug}/CONSIGNE.md et fais ce qui est demandé.`, '--output-format', 'json', '--no-session-persistence', '--permission-mode', 'acceptEdits', '--allowedTools', profile.allowedTools.join(','), '--add-dir', skillDir]
+  return ['-p', `Lis briefs/${slug}/CONSIGNE.md et fais ce qui est demandé.`, '--output-format', 'json', '--no-session-persistence', '--permission-mode', 'acceptEdits', '--allowedTools', profile.allowedTools.join(','), '--add-dir', skillDir, ...(profile.model ? ['--model', profile.model] : [])]
 }
 
 export function handoffError(brief: Brief, atelierDir: string, reason: string): AppError {
