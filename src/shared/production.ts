@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ShotSchema, WriterExtrasSchema } from './writers'
 
 export const STEPS = ['script', 'voice', 'scenes', 'render', 'check', 'export'] as const
 export type StepId = (typeof STEPS)[number]
@@ -49,7 +50,13 @@ export const VideoSettingsSchema = z.object({
   /** Skill et style (version épinglée) : guident l'écriture et, si Claude est autorisé, le rendu natif des scènes. */
   skillId: z.string().max(140).nullable().default(null),
   skillStyleId: z.string().max(120).nullable().default(null),
-  fps: z.literal(30).default(30)
+  fps: z.literal(30).default(30),
+  /** Scripteur qui a écrit le texte (copie au moment de la création). */
+  writerId: z.string().max(60).nullable().default(null),
+  /** Découpage détaillé par phrase (rôle, voix balisée, plans) ; une phrase modifiée perd son détail. */
+  shots: z.array(ShotSchema.nullable()).max(40).nullable().default(null),
+  /** Variantes de hook, légende, vérification des chiffres : exportées avec la vidéo. */
+  extras: WriterExtrasSchema.nullable().default(null)
 })
 export type VideoSettings = z.infer<typeof VideoSettingsSchema>
 
@@ -70,6 +77,8 @@ export type VideoCreateInput = z.input<typeof VideoCreateSchema>
 export const VideoReviseSchema = z.object({
   id,
   script: ScriptSchema,
+  /** Détails proposés par Claude pour le nouveau texte ; absent : ceux du parent, pour les phrases inchangées. */
+  shots: z.array(ShotSchema.nullable()).max(40).nullable().optional(),
   changeNote: z.string().trim().max(300).default('')
 })
 export type VideoReviseInput = z.input<typeof VideoReviseSchema>

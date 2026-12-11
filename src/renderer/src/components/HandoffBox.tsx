@@ -1,5 +1,5 @@
 import { Copy, FolderOpen } from 'lucide-react'
-import type { WriteScriptResult } from '@shared/claude'
+import type { WriteScriptResult, WrittenScript } from '@shared/claude'
 import type { AppErrorInfo } from '@shared/result'
 import { call, errorInfo } from '../api'
 import { Button } from './ui'
@@ -7,12 +7,12 @@ import { Button } from './ui'
 export type Handoff = Extract<WriteScriptResult, { mode: 'handoff' }>
 
 /** Transfert manuel vers Claude Code : dossier, commande à lancer, puis collecte de script.json. */
-export function HandoffBox({ handoff, onScript, onError }: { handoff: Handoff; onScript: (title: string, sentences: string[]) => void; onError: (e: AppErrorInfo | null) => void }) {
+export function HandoffBox({ handoff, onScript, onError }: { handoff: Handoff; onScript: (script: WrittenScript) => void; onError: (e: AppErrorInfo | null) => void }) {
   const collect = async () => {
     onError(null)
     try {
       const r = await call('claude:collect', { dir: handoff.dir })
-      onScript(r.title, r.sentences)
+      onScript(r)
     } catch (e) {
       onError(errorInfo(e))
     }

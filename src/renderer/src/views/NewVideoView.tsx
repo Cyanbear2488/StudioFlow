@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { Channel, Idea } from '@shared/contracts'
-import { joinedText, splitScript, type Video } from '@shared/production'
+import { splitScript, type Video } from '@shared/production'
+import { alignShots, BEAT_LABELS, billableCharacters, voiceInput, type Shot, type WriterExtras } from '@shared/writers'
 import type { AppErrorInfo } from '@shared/result'
 import { call, errorInfo } from '../api'
 import { Button, Card, ErrorBox, Field, PageTitle, TextArea, TextInput } from '../components/ui'
@@ -30,12 +31,21 @@ export function NewVideoView({
   )
   const [approved, setApproved] = useState(false)
   const [skill, setSkill] = useState<SkillChoice>({ skillId: template?.settings.skillId ?? null, styleId: template?.settings.skillStyleId ?? null })
+  const [writerChoice, setWriterChoice] = useState<string | null>(template?.settings.writerId ?? null)
+  /** Découpage du scripteur pour le texte écrit par Claude (conservé pour les phrases non modifiées). */
+  const [written, setWritten] = useState<{ writerId: string | null; shots: (Shot | null)[] | null; extras: WriterExtras | null }>({
+    writerId: template?.settings.writerId ?? null,
+    shots: template?.settings.shots ?? null,
+    extras: template?.settings.extras ?? null
+  })
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<AppErrorInfo | null>(null)
 
   const sentences = splitScript(scriptText)
-  const chars = joinedText(sentences).length
+  const shots = written.shots ? alignShots(sentences, written.shots) : null
+  const chars = billableCharacters(sentences, shots, null)
+  const tagged = voiceInput(sentences, shots, null).tagged
   const billable = voice.mode === 'elevenlabs'
 
   const saveIdea = async () => {
@@ -61,7 +71,16 @@ export function NewVideoView({
         ideaId: idea?.id ?? null,
         title: title.trim() || topic.trim(),
         script: sentences,
-        settings: { voiceMode: voice.mode, voiceId: voice.voiceId, voiceName: voice.voiceName, skillId: skill.skillId, skillStyleId: skill.styleId },
+        settings: {
+          voiceMode: voice.mode,
+          voiceId: voice.voiceId,
+          voiceName: voice.voiceName,
+          skillId: skill.skillId,
+          skillStyleId: skill.styleId,
+          writerId: written.writerId,
+          shots: shots && shots.some(Boolean) ? shots : null,
+          extras: written.extras
+        },
         approvedCharacters: billable && approved ? chars : undefined
       })
       onStarted(video.id)
@@ -101,9 +120,12 @@ export function NewVideoView({
               idea={topic}
               choice={skill}
               onChoice={setSkill}
-              onScript={(t, s) => {
-                setTitle(t)
-                setScriptText(s.join('\n'))
+              writerId={writerChoice}
+              onWriter={setWriterChoice}
+              onScript={(r, usedWriter) => {
+                setTitle(r.title)
+                setScriptText(r.sentences.join('\n'))
+                setWritten({ writerId: usedWriter, shots: r.shots, extras: r.extras })
               }}
             />
             <Field label="Titre de la vidéo">
@@ -115,12 +137,35 @@ export function NewVideoView({
             >
               <TextArea value={scriptText} onChange={(e) => setScriptText(e.target.value)} rows={8} placeholder={'Dans la ville de Lumen, le ciel ne ment jamais.\nChaque mensonge le teinte d’une couleur nouvelle.'} />
             </Field>
+            {shots && shots.some(Boolean) && (
+              <details className="rounded-[9px] border border-line bg-bg p-3 text-sm" data-testid="script-breakdown">
+                <summary className="cursor-pointer font-medium">Découpage du scripteur ({shots.filter(Boolean).length} phrase(s))</summary>
+                <ol className="mt-2 flex flex-col gap-2">
+                  {sentences.map((t, i) => (
+                    <li key={i} className="text-xs">
+                      <span className="font-semibold">{shots[i] ? BEAT_LABELS[shots[i].beat] : 'Modifiée'}</span> · {shots[i]?.voice ?? t}
+                      {shots[i]?.visual && <span className="block text-muted">À l’écran : {shots[i].visual}</span>}
+                    </li>
+                  ))}
+                </ol>
+                {written.extras?.hooks.length ? (
+                  <p className="mt-2 text-xs">
+                    <span className="font-semibold">Hooks à tester :</span> {written.extras.hooks.join(' · ')}
+                  </p>
+                ) : null}
+                {written.extras?.factNotes.length ? (
+                  <p className="mt-2 text-xs text-warn">
+                    <span className="font-semibold">Chiffres à vérifier :</span> {written.extras.factNotes.join(' · ')}
+                  </p>
+                ) : null}
+              </details>
+            )}
             <VoicePicker value={voice} onChange={(v) => { setVoice(v); setApproved(false) }} />
             {billable && (
               <label className="flex items-start gap-2 rounded-[9px] border border-warn/40 bg-warn/10 p-3 text-sm">
                 <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} className="mt-1" />
                 <span>
-                  J’accepte une synthèse ElevenLabs facturée sur mon compte : <strong>{chars} caractères</strong> (coût connu, débité de mon quota). Une narration identique déjà produite sera réutilisée sans nouveau coût.
+                  J’accepte une synthèse ElevenLabs facturée sur mon compte : <strong>{chars} caractères</strong>{tagged ? ' (balises d’émotion comprises, modèle eleven_v3)' : ''} (coût connu, débité de mon quota). Une narration identique déjà produite sera réutilisée sans nouveau coût.
                 </span>
               </label>
             )}

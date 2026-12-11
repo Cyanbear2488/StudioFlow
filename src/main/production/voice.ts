@@ -3,9 +3,13 @@ import type { Quota, VoiceInfo } from '@shared/production'
 import { joinedText } from '@shared/production'
 import { AppError } from '@shared/result'
 import { voiceTimeline, type Timeline } from './timeline'
+import { stripVoiceTags } from '@shared/writers'
 
 export interface SynthesisRequest {
+  /** Sous-titres (minutage par phrase). */
   sentences: string[]
+  /** Texte réellement dit, phrase par phrase (balises d'émotion eleven_v3) ; absent : les sous-titres. */
+  spoken?: string[]
   voiceId: string | null
   modelId: string | null
   language: string
@@ -45,6 +49,18 @@ export function sentenceBounds(sentences: string[], alignment: { characters: str
     offset += s.length + 1
   }
   return bounds
+}
+
+/**
+ * Phrases à utiliser pour lire l'alignement : selon les modèles, les balises d'émotion figurent ou non
+ * dans l'alignement renvoyé. On prend la version dont la longueur correspond (non vérifié en réel pour eleven_v3).
+ */
+export function alignedUnits(spoken: string[], sentences: string[], alignedChars: number): string[] {
+  if (spoken === sentences) return sentences
+  const withTags = joinedText(spoken).length
+  const stripped = spoken.map(stripVoiceTags)
+  const withoutTags = joinedText(stripped).length
+  return Math.abs(alignedChars - withoutTags) < Math.abs(alignedChars - withTags) ? stripped : spoken
 }
 
 const missingKey = () =>
@@ -165,7 +181,8 @@ export class ElevenLabsClient implements VoiceProvider {
   async synthesize(req: SynthesisRequest): Promise<SynthesisResult> {
     if (!req.voiceId)
       throw new AppError({ code: 'voice.no_voice', message: 'Aucune voix choisie.', kept: 'Le texte est conservé.', action: 'Choisis une voix pour cette vidéo.' })
-    const text = joinedText(req.sentences)
+    const spoken = req.spoken && req.spoken.length === req.sentences.length ? req.spoken : req.sentences
+    const text = joinedText(spoken)
     const res = await this.request(`/v1/text-to-speech/${encodeURIComponent(req.voiceId)}/with-timestamps?output_format=mp3_44100_128`, {
       method: 'POST',
       body: JSON.stringify({ text, model_id: req.modelId ?? DEFAULT_MODEL }),
@@ -180,7 +197,7 @@ export class ElevenLabsClient implements VoiceProvider {
     const tmp = `${req.outFile}.partiel`
     writeFileSync(tmp, Buffer.from(j.audio_base64, 'base64'))
     renameSync(tmp, req.outFile)
-    const bounds = sentenceBounds(req.sentences, j.alignment)
+    const bounds = sentenceBounds(alignedUnits(spoken, req.sentences, j.alignment.characters.length), j.alignment)
     const audioEnd = j.alignment.character_end_times_seconds.at(-1) ?? 0
     return { timeline: voiceTimeline(req.sentences, bounds, audioEnd), characters: text.length }
   }

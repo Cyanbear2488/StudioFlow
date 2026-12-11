@@ -48,7 +48,7 @@ function setup(opts: { claudeAllowed?: boolean; write?: SchedulerDeps['writeScri
       opts.write ??
       (async (r) => {
         state.writes++
-        return { title: `Texte pour ${r.idea}`.slice(0, 100), sentences: ['Première phrase de la doublure.', 'Deuxième phrase de la doublure.'] }
+        return { title: `Texte pour ${r.idea}`.slice(0, 100), sentences: ['Première phrase de la doublure.', 'Deuxième phrase de la doublure.'], shots: null, extras: null }
       }),
     resolveSkill: () => null,
     wakeProduction: () => {

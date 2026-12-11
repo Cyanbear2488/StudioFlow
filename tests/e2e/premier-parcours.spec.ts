@@ -63,7 +63,7 @@ test('après redémarrage : données conservées et deux chaînes isolées', asy
   await page.getByRole('button', { name: 'Chaînes' }).click()
   await page.getByRole('button', { name: 'Nouvelle chaîne' }).click()
   await page.getByPlaceholder('Histoires du soir').fill('Science express')
-  await page.getByRole('combobox').last().selectOption('en')
+  await page.getByLabel('Langue des vidéos').selectOption('en')
   await page.getByRole('button', { name: 'Créer la chaîne' }).click()
   await page.getByRole('button', { name: 'Accueil' }).click()
   await expect(page.getByRole('heading', { name: 'Science express' })).toBeVisible()

@@ -1,6 +1,6 @@
 import { slotsBetween, type AutopilotSettings, type AutopilotRun } from '@shared/autopilot'
 import { rankIdeas, type PastTopic } from '@shared/ideaRanking'
-import { joinedText } from '@shared/production'
+import { billableCharacters, type WriterProfile } from '@shared/writers'
 import { AppError } from '@shared/result'
 import type { Workspace } from '../app/context'
 import type { AutopilotRepository } from '../db/autopilot'
@@ -21,6 +21,8 @@ export interface SchedulerDeps {
   claudeReady: () => Promise<boolean>
   writeScript: (request: ScriptRequest, signal: AbortSignal) => Promise<ScriptResponse>
   resolveSkill: (skillId: string | null, styleId: string | null) => ScriptRequest['skill']
+  /** Scripteur de la chaîne ; absent ou null : récit simple. */
+  resolveWriter?: (writerId: string | null) => WriterProfile | null
   wakeProduction: () => void
   onChange: (channelId: string) => void
 }
@@ -138,8 +140,10 @@ export class AutopilotScheduler {
           tone: channel.settings.tone,
           audience: channel.settings.audience,
           rules: channel.settings.rules,
+          characters: channel.settings.characters,
           excludedTopics: channel.settings.excludedTopics,
           idea: pick.idea.topic,
+          writer: this.deps.resolveWriter?.(channel.settings.writerId) ?? null,
           targetSeconds: settings.targetSeconds,
           skill: this.deps.resolveSkill(channel.settings.skillId, channel.settings.styleId)
         },
@@ -149,7 +153,8 @@ export class AutopilotScheduler {
       if (this.deps.globallyPaused()) return finish('stopped', 'Automatisation coupée pendant l’écriture : texte non utilisé.')
 
       // 3. Voix : payante seulement dans le budget mensuel configuré, sinon test muet (aucune bascule payante).
-      const chars = joinedText(script.sentences).length
+      const shots = script.shots ?? null
+      const chars = billableCharacters(script.sentences, shots, null)
       let voiceMode = settings.voiceMode
       let note = ''
       if (voiceMode === 'elevenlabs') {
@@ -173,7 +178,10 @@ export class AutopilotScheduler {
           voiceId: billable ? settings.voiceId : null,
           voiceName: billable ? settings.voiceName : null,
           skillId: channel.settings.skillId,
-          skillStyleId: channel.settings.styleId
+          skillStyleId: channel.settings.styleId,
+          writerId: this.deps.resolveWriter?.(channel.settings.writerId)?.id ?? null,
+          shots,
+          extras: script.extras ?? null
         },
         // Accord donné à l'avance par le budget que le propriétaire a configuré pour l'Autopilot.
         approvedCharacters: billable ? chars : undefined

@@ -11,7 +11,9 @@ export const ChannelSettingsSchema = z.object({
   excludedTopics: z.array(text(200)).max(100).default([]),
   skillId: z.string().max(120).nullable().default(null),
   styleId: z.string().max(120).nullable().default(null),
-  voiceId: z.string().max(120).nullable().default(null)
+  voiceId: z.string().max(120).nullable().default(null),
+  /** Scripteur par défaut de la chaîne (méthode de sa niche). */
+  writerId: z.string().max(60).nullable().default(null)
 })
 export type ChannelSettings = z.infer<typeof ChannelSettingsSchema>
 

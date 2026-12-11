@@ -10,7 +10,8 @@ import type {
   RenderTestResult
 } from './contracts'
 import type { Quota, RevisionPlan, Video, VideoCreateInput, VideoReviseInput, VoiceInfo, VoiceStatus } from './production'
-import type { ClaudeInfo, WriteScriptInput, ReviseScriptInput, WriteScriptResult } from './claude'
+import type { ClaudeInfo, WriteScriptInput, ReviseScriptInput, WriteScriptResult, WrittenScript } from './claude'
+import type { Shot, WriterInfo } from './writers'
 import type { Skill, SkillImportInput } from './skills'
 import type { Result } from './result'
 import type { VideoAgentReport } from './agents'
@@ -51,7 +52,7 @@ export interface IpcApi {
   'autopilot:resumeAll': { input: void; output: { paused: boolean; stopped: number } }
   'videos:versions': { input: { id: string }; output: Video[] }
   'videos:create': { input: VideoCreateInput & { approvedCharacters?: number }; output: Video }
-  'videos:planRevision': { input: { id: string; script: string[] }; output: RevisionPlan }
+  'videos:planRevision': { input: { id: string; script: string[]; shots?: (Shot | null)[] | null }; output: RevisionPlan }
   'videos:revise': { input: VideoReviseInput & { approvedCharacters?: number }; output: Video }
   'production:cancel': { input: { id: string }; output: Video }
   'production:retry': { input: { id: string; confirmUncertain?: boolean }; output: Video }
@@ -63,7 +64,10 @@ export interface IpcApi {
   'claude:status': { input: void; output: ClaudeInfo }
   'claude:setUnattended': { input: { enabled: boolean }; output: ClaudeInfo }
   'claude:writeScript': { input: WriteScriptInput; output: WriteScriptResult }
-  'claude:collect': { input: { dir: string }; output: { title: string; sentences: string[] } }
+  'claude:collect': { input: { dir: string }; output: WrittenScript }
+  'writers:list': { input: void; output: { writers: WriterInfo[]; issues: { file: string; message: string }[]; folder: string } }
+  'writers:duplicate': { input: { id: string }; output: WriterInfo }
+  'channels:imagesFolder': { input: { id: string }; output: { folder: string; images: string[] } }
   'claude:reviseScript': { input: ReviseScriptInput; output: WriteScriptResult }
   'claude:suggestIdeas': { input: SuggestIdeasInput; output: IdeaSuggestion[] }
   'assistant:ask': { input: AssistantAskInput; output: AssistantReply }
@@ -116,6 +120,9 @@ export const IPC_CHANNELS = [
   'claude:setUnattended',
   'claude:writeScript',
   'claude:collect',
+  'writers:list',
+  'writers:duplicate',
+  'channels:imagesFolder',
   'claude:reviseScript',
   'claude:suggestIdeas',
   'assistant:ask',
