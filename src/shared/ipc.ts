@@ -1,5 +1,6 @@
 import type { TrendReport } from './trends'
 import type { Metric, MetricInput, VideoPerformance } from './analytics'
+import type { PublishStatus } from './publication'
 import type { EditorialMemory } from './memory'
 import type {
   AppState,
@@ -50,6 +51,7 @@ export interface IpcApi {
   'stats:channel': { input: { channelId: string }; output: ChannelStats }
   'analytics:record': { input: MetricInput; output: Metric }
   'analytics:performances': { input: { channelId: string }; output: { videos: VideoPerformance[]; memory: EditorialMemory } }
+  'publish:status': { input: null; output: PublishStatus[] }
   'agents:reports': { input: { channelId: string }; output: VideoAgentReport[] }
   'autopilot:get': { input: { channelId: string }; output: AutopilotView }
   'autopilot:save': { input: AutopilotSaveInput; output: AutopilotView }
@@ -111,6 +113,7 @@ export const IPC_CHANNELS = [
   'stats:channel',
   'analytics:record',
   'analytics:performances',
+  'publish:status',
   'agents:reports',
   'autopilot:get',
   'autopilot:save',

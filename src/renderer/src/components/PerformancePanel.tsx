@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { PLATFORMS, type Platform, type VideoPerformance } from '@shared/analytics'
 import type { EditorialMemory } from '@shared/memory'
+import type { PublishStatus } from '@shared/publication'
 import type { AppErrorInfo } from '@shared/result'
 import { call, errorInfo } from '../api'
 import { Button, Card, ErrorBox, Field, TextInput } from './ui'
@@ -12,21 +13,26 @@ export function PerformancePanel({ channelId }: { channelId: string }) {
   const [data, setData] = useState<{ videos: VideoPerformance[]; memory: EditorialMemory } | null>(null)
   const [videoId, setVideoId] = useState('')
   const [platform, setPlatform] = useState<Platform>('youtube')
-  const [form, setForm] = useState({ views: '', avgViewPercent: '', viewedPercent: '', shares: '' })
+  const empty = { url: '', views: '', avgViewPercent: '', viewedPercent: '', shares: '' }
+  const [form, setForm] = useState(empty)
+  const [publish, setPublish] = useState<PublishStatus[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<AppErrorInfo | null>(null)
   const load = () => call('analytics:performances', { channelId }).then(setData).catch((e) => setError(errorInfo(e)))
   useEffect(() => {
     void load()
   }, [channelId])
+  useEffect(() => {
+    call('publish:status', null).then(setPublish).catch(() => setPublish([]))
+  }, [])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)
     setError(null)
     try {
-      await call('analytics:record', { videoId, platform, views: num(form.views), avgViewPercent: num(form.avgViewPercent), viewedPercent: num(form.viewedPercent), shares: num(form.shares) })
-      setForm({ views: '', avgViewPercent: '', viewedPercent: '', shares: '' })
+      await call('analytics:record', { videoId, platform, url: form.url.trim() || null, views: num(form.views), avgViewPercent: num(form.avgViewPercent), viewedPercent: num(form.viewedPercent), shares: num(form.shares) })
+      setForm(empty)
       await load()
     } catch (err) {
       setError(errorInfo(err))
@@ -51,11 +57,12 @@ export function PerformancePanel({ channelId }: { channelId: string }) {
             {Object.entries(PLATFORMS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </Field>
+        <Field label="Lien de la publication"><TextInput type="url" placeholder="https://…" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} /></Field>
         <Field label="Vues"><TextInput inputMode="numeric" value={form.views} onChange={(e) => setForm({ ...form, views: e.target.value })} /></Field>
         <Field label="Durée moyenne regardée (%)"><TextInput inputMode="decimal" value={form.avgViewPercent} onChange={(e) => setForm({ ...form, avgViewPercent: e.target.value })} /></Field>
         <Field label="Regardées vs balayées (% regardées)"><TextInput inputMode="decimal" value={form.viewedPercent} onChange={(e) => setForm({ ...form, viewedPercent: e.target.value })} /></Field>
         <Field label="Partages"><TextInput inputMode="numeric" value={form.shares} onChange={(e) => setForm({ ...form, shares: e.target.value })} /></Field>
-        <div className="sm:col-span-3"><Button type="submit" busy={busy} disabled={!videoId}>Enregistrer la mesure</Button></div>
+        <div className="sm:col-span-3"><Button type="submit" busy={busy} disabled={!videoId}>Noter la publication / la mesure</Button></div>
       </form>
       <ErrorBox error={error} />
       {data && (
@@ -71,9 +78,29 @@ export function PerformancePanel({ channelId }: { channelId: string }) {
           <div className="mt-4 text-sm" data-testid="editorial-memory">
             <p className="font-medium">Mémoire éditoriale ({data.memory.measured} vidéo(s) mesurée(s))</p>
             {data.memory.winners.length ? <p className="text-xs">Hooks qui retiennent : {data.memory.winners.map((w) => `« ${w.hook} » (${w.retention} %)`).join(' · ')}</p> : <p className="text-xs text-muted">Pas encore de mesure : le scénariste évite seulement les sujets et hooks déjà traités.</p>}
+            {data.memory.report.length > 0 ? (
+              <ul className="mt-2 text-xs" aria-label="Rapport de performance">
+                {data.memory.report.slice(0, 8).map((g) => <li key={`${g.dimension}:${g.value}`}>{g.dimension} « {g.value} » : rétention moyenne {g.retention} % sur {g.videos} vidéos</li>)}
+              </ul>
+            ) : (
+              <p className="mt-1 text-xs text-muted">Rapport comparatif : il faut au moins 2 vidéos mesurées dans un même groupe (niche, Skill, scripteur ou type de hook).</p>
+            )}
             {data.memory.recurringIssues.length > 0 && <p className="text-xs">Reproches fréquents du critique : {data.memory.recurringIssues.map((r) => `${r.issue} (${r.count})`).join(' · ')}</p>}
           </div>
         </>
+      )}
+      {publish.length > 0 && (
+        <div className="mt-4 text-sm" data-testid="publish-status">
+          <p className="font-medium">Publication automatique</p>
+          <p className="text-xs text-muted">Chaque export contient un dossier publication/ avec titre, légende et hashtags par plateforme, à copier à la main. Rien n’est envoyé sans compte branché ni ton accord.</p>
+          <ul className="mt-1 flex flex-col gap-1 text-xs">
+            {publish.map((p) => (
+              <li key={p.platform}>
+                <span className="font-medium">{p.label}</span> : {p.connected ? 'connecté' : 'non connecté'}{!p.connected && ` · il faut : ${p.needs.join(' ; ')}`}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Card>
   )

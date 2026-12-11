@@ -26,5 +26,6 @@ it('refuse la substitution et reprend sur un vrai MP4 externe sans relancer la v
       expect((await runStep(step, ctx)).status).toBe('completed')
     }
     expect(existsSync(join(ctx.dir.exports,'manifeste.json'))).toBe(true)
+    expect(existsSync(join(ctx.dir.exports, 'publication', 'instagram.md'))).toBe(true)
   } finally { t.cleanup() }
 })

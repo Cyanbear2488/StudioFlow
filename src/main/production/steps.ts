@@ -21,6 +21,7 @@ import type { VoiceProvider } from './voice'
 import { alignShots, voiceInput, type WriterProfile } from '@shared/writers'
 import { loadSceneImages } from './sceneImages'
 import { buildStoryboard, storyboardVariety, type Storyboard } from '@shared/storyboard'
+import { publicationMarkdown, publicationPackages } from '@shared/publication'
 import { composeSceneHtml, SCENE_PROMPT_VERSION, validateSceneHtml, type SceneRequest, type SkillSceneAccess } from './skillScene'
 
 /** Storyboard du moteur intégré pour cette vidéo (texte nettoyé, plans du scripteur, rythme des coupes). */
@@ -511,7 +512,13 @@ async function exportStep(ctx: StepContext): Promise<StepReport> {
   writeFileSync(join(tmp, 'titre.txt'), ctx.video.title, 'utf8')
   const extras = ctx.video.settings.extras
   writeFileSync(join(tmp, 'description.txt'), extras?.caption ? cleanSpeech(extras.caption) : ctx.video.script.map(cleanSpeech).join(' '), 'utf8')
-  writeFileSync(join(tmp, 'hashtags.txt'), '', 'utf8')
+  const caption = extras?.caption ? cleanSpeech(extras.caption) : ctx.video.script.map(cleanSpeech).join(' ')
+  const hashtags = extras?.hashtags ?? []
+  writeFileSync(join(tmp, 'hashtags.txt'), hashtags.map((h) => `#${h}`).join(' '), 'utf8')
+  // Paquet prêt à publier par plateforme : rien n'est envoyé, Seb copie-colle.
+  mkdirSync(join(tmp, 'publication'))
+  for (const pkg of publicationPackages({ title: ctx.video.title, caption, hashtags }))
+    writeFileSync(join(tmp, 'publication', `${pkg.platform}.md`), publicationMarkdown(pkg), 'utf8')
   if (extras?.hooks.length) writeFileSync(join(tmp, 'hooks-a-tester.txt'), extras.hooks.map((h, i) => `${i + 1}. ${h}`).join('\n') + '\n', 'utf8')
   if (extras?.factNotes.length)
     writeFileSync(join(tmp, 'verification-chiffres.md'), `# Vérification des chiffres (à contrôler avant publication)\n\n${extras.factNotes.map((f) => `- ${f}`).join('\n')}\n`, 'utf8')
@@ -533,7 +540,8 @@ async function exportStep(ctx: StepContext): Promise<StepReport> {
     visualReviewRequired: probesMissing(ctx),
     checks,
     notes: [
-      'Aucun hashtag généré automatiquement : hashtags.txt est vide.',
+      hashtags.length ? 'Hashtags proposés par le scénariste : à relire.' : 'Aucun hashtag proposé : hashtags.txt est vide.',
+      'Paquet de publication par plateforme dans publication/ (titre, légende, liste de contrôle).',
       ...(extras?.factNotes.length ? ['Chiffres écrits par Claude : à contrôler avant publication (verification-chiffres.md).'] : []),
       'Rien n’a été publié.'
     ]

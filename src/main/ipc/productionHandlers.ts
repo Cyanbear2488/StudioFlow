@@ -1,5 +1,6 @@
 import { MetricInputSchema } from '@shared/analytics'
 import { AnalyticsRepository } from '../editorial/analytics'
+import { publishStatuses } from '../publishing/adapters'
 import { channelMemory } from '../editorial/memory'
 import { z } from 'zod'
 import { ScriptSchema, VideoCreateSchema, VideoListSchema, VideoRefSchema, VideoReviseSchema, type VoiceStatus } from '@shared/production'
@@ -36,6 +37,7 @@ export function registerProductionIpc(ctx: AppContext, handle: Handle, deps: Pro
     ws().channels.get(channelId)
     return { videos: new AnalyticsRepository(ws().db).performances(channelId), memory: channelMemory(ws().db, channelId) }
   })
+  handle('publish:status', null, () => publishStatuses())
   handle('videos:listAll', null, () => ws().videos.listAll())
   handle('videos:get', VideoRefSchema, ({ id }) => ws().videos.get(id))
   // Rapports des agents : les 12 versions les plus récentes de la chaîne, lues depuis leur journal.

@@ -79,5 +79,5 @@ export function reviewSummary(review: ScriptReview, dir: string): ReviewSummary 
 /** Script relu, avec le verdict du critique placé dans ses livrables annexes. */
 export async function writeReviewedScript(dir: string, r: ScriptRequest, deps: ReviewDeps = {}): Promise<{ script: ScriptResponse; review: ScriptReview }> {
   const { script, review } = await writeScriptReviewed(dir, r, deps)
-  return { script: { ...script, extras: { ...(script.extras ?? { hooks: [], caption: '', factNotes: [] }), review: reviewSummary(review, dir) } }, review }
+  return { script: { ...script, extras: { ...(script.extras ?? { hooks: [], caption: '', factNotes: [], hashtags: [] }), review: reviewSummary(review, dir) } }, review }
 }

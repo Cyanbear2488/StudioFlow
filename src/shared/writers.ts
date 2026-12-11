@@ -76,6 +76,8 @@ export const WriterExtrasSchema = z.object({
   hooks: z.array(z.string().trim().min(1).max(300)).max(5).default([]),
   caption: z.string().trim().max(2200).default(''),
   factNotes: z.array(z.string().trim().min(1).max(400)).max(20).default([]),
+  /** Hashtags proposés par le scénariste (sans #, 5 au plus). */
+  hashtags: z.array(z.string().trim().regex(/^[\p{L}\p{N}_]{2,40}$/u)).max(5).default([]),
   /** Verdict de l'agent critique (résumé gardé avec la vidéo ; rapport complet dans le dossier de travail). */
   review: z
     .object({ approved: z.boolean(), mean: z.number().min(0).max(10), rounds: z.number().int().min(1).max(5), reasons: z.array(z.string().max(400)).max(20), report: z.string().max(500).nullable().default(null) })

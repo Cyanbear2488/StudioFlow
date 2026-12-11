@@ -74,7 +74,8 @@ const RawScriptSchema = z.object({
   shots: z.array(RawShot).max(40).optional(),
   hooks: z.array(z.string()).optional(),
   caption: z.string().optional(),
-  factNotes: z.array(z.string()).optional()
+  factNotes: z.array(z.string()).optional(),
+  hashtags: z.array(z.string()).optional()
 })
 
 export interface ScriptResponse {
@@ -101,9 +102,10 @@ export function normalizeScript(raw: z.infer<typeof RawScriptSchema>): ScriptRes
   const ex = WriterExtrasSchema.safeParse({
     hooks: (raw.hooks ?? []).map((h) => cleanSpeech(h)).filter(Boolean).slice(0, 5),
     caption: (raw.caption ?? '').slice(0, 2200),
-    factNotes: (raw.factNotes ?? []).filter((f) => f.trim()).slice(0, 20)
+    factNotes: (raw.factNotes ?? []).filter((f) => f.trim()).slice(0, 20),
+    hashtags: (raw.hashtags ?? []).map((h) => h.replace(/^#/, '').trim()).filter((h) => /^[\p{L}\p{N}_]{2,40}$/u.test(h)).slice(0, 5)
   })
-  const extras = ex.success && (ex.data.hooks.length || ex.data.caption || ex.data.factNotes.length) ? ex.data : null
+  const extras = ex.success && (ex.data.hooks.length || ex.data.caption || ex.data.factNotes.length || ex.data.hashtags.length) ? ex.data : null
   const clean = sentences.length ? sentences : raw.sentences
   return { title: raw.title, sentences: narrationFromShots(clean, shots), shots, extras }
 }
@@ -133,7 +135,8 @@ function responseJsonSchema(detailed: boolean) {
       shots: { type: 'array', items: SHOT_ITEM, description: 'Un élément par phrase, dans le même ordre' },
       hooks: { type: 'array', items: { type: 'string' }, description: 'Variantes de la première phrase' },
       caption: { type: 'string', description: 'Légende de publication' },
-      factNotes: { type: 'array', items: { type: 'string' }, description: 'Chaque chiffre avec [Certain], [Likely] ou [Guessing] et une source si possible' }
+      factNotes: { type: 'array', items: { type: 'string' }, description: 'Chaque chiffre avec [Certain], [Likely] ou [Guessing] et une source si possible' },
+      hashtags: { type: 'array', items: { type: 'string' }, description: '3 à 5 hashtags précis de la niche, sans #' }
     },
     required: ['title', 'sentences', 'shots']
   }
@@ -195,7 +198,8 @@ export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual')
           ? `- voice : la même phrase, mot pour mot, avec les balises d’émotion ElevenLabs entre crochets, choisies uniquement parmi : ${KNOWN_TAGS.map((t) => `[${t}]`).join(', ')}. Ne change aucun autre mot. Direction vocale : balise juste avant le segment qu’elle colore, une phrase sur trois au plus, aux moments qui comptent (hook, bascule, chute) ; points de suspension pour une pause ; un mot en MAJUSCULES pour l’emphase, une ou deux fois par script au plus.`
           : '- voice : la même phrase, mot pour mot, sans balise.',
         '- visual : ce qu’on voit pendant la phrase, concret et dessinable.',
-        '- hooks, caption, factNotes : si la méthode les demande.'
+        '- hooks, caption, factNotes : si la méthode les demande. caption : légende de publication qui prolonge la curiosité sans révéler la chute.',
+        '- hashtags : 3 à 5 hashtags précis de la niche (pas de #fyp, #viral ni #pourtoi), sans le signe #.'
       ]
     : []
   const output =

@@ -140,7 +140,7 @@ describe('texte écrit par un scripteur', () => {
       ['Pour couper une tomate…', 'hook'],
       ['Il vaut mieux un couteau.', 'corps']
     ])
-    expect(r.extras).toEqual({ hooks: ['A', 'B'], caption: 'La vraie question.', factNotes: ['Bagger 293 : 96 m de haut [Certain]'], review: null })
+    expect(r.extras).toEqual({ hooks: ['A', 'B'], caption: 'La vraie question.', factNotes: ['Bagger 293 : 96 m de haut [Certain]'], hashtags: [], review: null })
   })
 
   it('réponse : détails ignorés s’ils ne correspondent pas aux phrases, format d’origine accepté', () => {
