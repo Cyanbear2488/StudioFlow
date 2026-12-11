@@ -52,8 +52,9 @@ export function buildSuggestionsPrompt(c: ChannelContext, hint: string): string 
   ].join('\n')
 }
 
-export async function suggestIdeas(dir: string, c: ChannelContext, hint: string, runner?: Parameters<typeof runClaudeJson>[1]['runner']): Promise<IdeaSuggestion[]> {
+export async function suggestIdeas(dir: string, c: ChannelContext, hint: string, runner?: Parameters<typeof runClaudeJson>[1]['runner'], signal?: AbortSignal): Promise<IdeaSuggestion[]> {
   const r = await runClaudeJson(dir, {
+    signal,
     prompt: buildSuggestionsPrompt(c, hint),
     jsonSchema: SUGGESTIONS_JSON_SCHEMA,
     schema: SuggestionsSchema,

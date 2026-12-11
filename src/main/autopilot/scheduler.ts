@@ -1,3 +1,5 @@
+import { suggestTone } from '@shared/emotions'
+import type { ChannelContext } from '../adapters/claudeAssist'
 import { slotsBetween, type AutopilotSettings, type AutopilotRun } from '@shared/autopilot'
 import { rankIdeas, type PastTopic } from '@shared/ideaRanking'
 import { joinedText } from '@shared/production'
@@ -19,6 +21,7 @@ export interface SchedulerDeps {
   /** L'Autopilot ne lance Claude que si le propriétaire a autorisé le lancement automatique. */
   claudeAllowed: () => boolean
   claudeReady: () => Promise<boolean>
+  suggest?: (context: ChannelContext, signal: AbortSignal) => Promise<string[]>
   writeScript: (request: ScriptRequest, signal: AbortSignal) => Promise<ScriptResponse>
   resolveSkill: (skillId: string | null, styleId: string | null) => ScriptRequest['skill']
   wakeProduction: () => void
@@ -120,7 +123,26 @@ export class AutopilotScheduler {
         ...ideas.filter((i) => i.status === 'done' || i.status === 'in_production').map((i) => ({ text: i.topic, ideaId: i.id })),
         ...videos.filter((v) => v.version === 1).map((v) => ({ text: v.title, ideaId: v.ideaId }))
       ]
-      const pick = rankIdeas(ideas.filter((i) => i.status === 'draft'), channel.settings, past).find((r) => r.score > 0)
+      let pick = rankIdeas(ideas.filter((i) => i.status === 'draft'), channel.settings, past).find((r) => r.score > 0)
+      if (!pick && settings.autoIdeas && this.deps.suggest && this.deps.claudeAllowed() && await this.deps.claudeReady()) {
+        this.abort = new AbortController()
+        const signal = this.abort.signal
+        const topics = await this.deps.suggest({
+          name: channel.name, language: channel.language, tone: channel.settings.tone,
+          audience: channel.settings.audience, rules: channel.settings.rules,
+          excludedTopics: channel.settings.excludedTopics, knownTopics: ideas.map(i => i.topic)
+        }, signal)
+        this.abort = null
+        if (signal.aborted || this.closed || this.deps.globallyPaused()) return finish('stopped', 'Recherche interrompue.')
+        const known = new Set(ws.ideas.listByChannel(channel.id).map(i => i.topic.trim().toLowerCase()))
+        for (const topic of topics.slice(0, 3)) {
+          const key = topic.trim().toLowerCase()
+          if (known.has(key)) continue
+          known.add(key)
+          ws.ideas.create({ channelId: channel.id, topic })
+        }
+        pick = rankIdeas(ws.ideas.listByChannel(channel.id).filter(i => i.status === 'draft'), channel.settings, past).find(r => r.score > 0)
+      }
       if (!pick) return finish('waiting_user', 'Aucune idée à produire. Note des idées dans l’écran Idées ; le prochain créneau les utilisera.')
 
       // 2. Texte : Claude seulement si le propriétaire a autorisé le lancement automatique.
@@ -148,18 +170,17 @@ export class AutopilotScheduler {
       this.abort = null
       if (this.deps.globallyPaused()) return finish('stopped', 'Automatisation coupée pendant l’écriture : texte non utilisé.')
 
-      // 3. Voix : payante seulement dans le budget mensuel configuré, sinon test muet (aucune bascule payante).
-      const chars = joinedText(script.sentences).length
-      let voiceMode = settings.voiceMode
-      let note = ''
+      // 3. Voix : payante seulement dans le budget mensuel configuré.
+      const narration = settings.expressiveVoice && settings.voiceMode === 'elevenlabs'
+        ? script.sentences.map((s, i) => { const tagged = suggestTone(s, i); return tagged.length <= 400 ? tagged : s }) : script.sentences
+      const chars = joinedText(narration).length
+      const voiceMode = settings.voiceMode
       if (voiceMode === 'elevenlabs') {
         const used = repo.charactersThisMonth(run.channelId)
         if (!settings.voiceId) {
-          voiceMode = 'silent'
-          note = ' Aucune voix choisie dans l’Autopilot : test muet.'
+          return finish('waiting_user', 'Choisis une voix ElevenLabs avant le prochain créneau.', { state: 'waiting_user', ideaId: pick.idea.id })
         } else if (used + chars > settings.monthlyCharacterBudget) {
-          voiceMode = 'silent'
-          note = ` Budget mensuel ElevenLabs atteint (${used} + ${chars} > ${settings.monthlyCharacterBudget} caractères) : test muet, aucune synthèse payante.`
+          return finish('waiting_user', 'Budget mensuel ElevenLabs atteint. Idée conservée, aucun rendu muet.', { state: 'waiting_user', ideaId: pick.idea.id })
         }
       }
       const billable = voiceMode === 'elevenlabs'
@@ -167,11 +188,12 @@ export class AutopilotScheduler {
         channelId: channel.id,
         ideaId: pick.idea.id,
         title: script.title,
-        script: script.sentences,
+        script: narration,
         settings: {
           voiceMode,
           voiceId: billable ? settings.voiceId : null,
           voiceName: billable ? settings.voiceName : null,
+          cinema: settings.cinema && !channel.settings.skillId,
           skillId: channel.settings.skillId,
           skillStyleId: channel.settings.styleId
         },
@@ -179,7 +201,7 @@ export class AutopilotScheduler {
         approvedCharacters: billable ? chars : undefined
       })
       this.deps.wakeProduction()
-      finish('started', `Vidéo « ${script.title} » lancée (${billable ? `voix ${settings.voiceName ?? ''}, ${chars} caractères dans le budget` : 'test muet'}). Elle restera dans la bibliothèque : rien n’est publié.${note}`, {
+      finish('started', `Vidéo « ${script.title} » lancée (${billable ? `voix ${settings.voiceName ?? ''}, ${chars} caractères dans le budget` : 'test muet'}). Elle restera dans la bibliothèque : rien n’est publié.`, {
         state: 'started',
         videoId: video.id,
         characters: billable ? chars : 0

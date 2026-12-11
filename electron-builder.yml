@@ -8,7 +8,17 @@ files:
   - out/**/*
   - package.json
   - '!**/*.map'
+afterPack: build/pack-cinema.cjs
 asar: true
+extraResources:
+  - from: cinema
+    to: cinema
+    filter:
+      - render.cjs
+      - scene.jsx
+      - package.json
+      - node_modules/**/*
+      - '!node_modules/.cache/**/*'
 win:
   target:
     - target: nsis

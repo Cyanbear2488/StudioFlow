@@ -8,6 +8,9 @@ import { z } from 'zod'
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure au format HH:MM')
 
 export const AutopilotSettingsSchema = z.object({
+  cinema: z.boolean().optional(),
+  expressiveVoice: z.boolean().optional(),
+  autoIdeas: z.boolean().optional(),
   cadence: z.enum(['daily', 'weekdays', 'weekly']).default('daily'),
   /** Jour pour la cadence hebdomadaire : 1 = lundi … 7 = dimanche. */
   weekday: z.number().int().min(1).max(7).default(1),

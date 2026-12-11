@@ -1,8 +1,9 @@
+import { cleanSpeech, expressive } from '@shared/emotions'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { StepId, StepReport, Video } from '@shared/production'
 import { AppError } from '@shared/result'
-import { FFMPEG, firstLine, verifyVideo } from '../adapters/ffmpeg'
+import { FFMPEG, firstLine, verifyVideo, probe } from '../adapters/ffmpeg'
 import type { ArtifactRepository } from '../db/artifacts'
 import { hashInputs } from '../db/artifacts'
 import type { Snapshot, VideoRepository } from '../db/videos'
@@ -39,7 +40,7 @@ export interface StepContext {
 }
 
 interface SceneMeta {
-  kind: 'essentiel' | 'skill'
+  kind: 'essentiel' | 'skill' | 'external'
   inputsHash: string | null
 }
 
@@ -98,12 +99,12 @@ async function voiceStep(ctx: StepContext): Promise<StepReport> {
   const file = join(ctx.dir.sources, 'voice.json')
   const { settings } = ctx.video
   if (settings.voiceMode === 'silent') {
-    const timeline = estimateTimeline(ctx.video.script)
+    const timeline = estimateTimeline(ctx.video.script.map(cleanSpeech))
     writeAtomic(file, JSON.stringify({ mode: 'silent', timeline, audioFile: null, voiceName: null } satisfies VoiceFile, null, 2))
     return report([file], [`Test muet : durées estimées (${timeline.duration.toFixed(1)} s). Aucune voix synthétisée, aucun coût.`], 'Scènes')
   }
 
-  const inputs = { provider: 'elevenlabs', voiceId: settings.voiceId, modelId: settings.modelId, script: ctx.video.script }
+  const inputs = { provider: 'elevenlabs', voiceId: settings.voiceId, modelId: expressive(ctx.video.script) ? 'eleven_v3' : settings.modelId, language: settings.language, script: ctx.video.script }
   const inputsHash = hashInputs(inputs)
   const audioFile = join(ctx.dir.sources, 'voix.mp3')
   const cached = await ctx.artifacts.findReusable(ctx.video.channelId, 'voice', inputsHash)
@@ -143,6 +144,39 @@ async function scenesStep(ctx: StepContext): Promise<StepReport> {
   const scale = fontScale < 1 ? `, texte à ${Math.round(fontScale * 100)} %` : ''
   const access = ctx.skillScene ?? null
 
+  const cinema = ctx.video.settings.cinema && !ctx.video.settings.skillId
+  if (cinema || (ctx.video.settings.guidedRender && ctx.video.settings.skillId)) {
+    const source = join(ctx.dir.sources, 'scene-skill.mp4')
+    const brief = join(ctx.dir.sources, 'rendu-skill.json')
+    writeAtomic(brief, JSON.stringify({
+      skill: ctx.video.settings.skillId, style: ctx.video.settings.skillStyleId,
+      title: ctx.video.title, timeline: voice.timeline, width: WIDTH, height: HEIGHT,
+      fps: 30, output: 'scene-skill.mp4',
+      instructions: 'Rendu vertical H.264 sans audio avec les sous-titres du fichier SRT. Respecter les temps du script.'
+    }, null, 2))
+    if (cinema) {
+      const root = process.resourcesPath && existsSync(join(process.resourcesPath, 'cinema', 'render.cjs'))
+        ? join(process.resourcesPath, 'cinema') : join(__dirname, '..', '..', 'cinema')
+      ctx.progress('Remotion · animation Three.js en cours')
+      const result = await run(process.execPath, [join(root, 'render.cjs'), brief, source], {
+        cwd: root, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, timeoutMs: 3600000, signal: ctx.signal
+      })
+      if (result.code !== 0 || result.cancelled || result.timedOut)
+        throw new AppError({ code: 'cinema.failed', message: 'Rendu 3D interrompu. ' + result.stderr.slice(-500),
+          kept: 'Script et narration conservés.', action: 'Vérifie Chrome ou Edge, la mémoire et le disque puis relance Scènes.' })
+    }
+    const info = existsSync(source) ? await probe(source) : null
+    if (!info?.video || info.audio || info.video.codec !== 'h264' || info.video.width !== WIDTH ||
+        info.video.height !== HEIGHT || info.video.fps !== 30 || !Number.isFinite(info.durationS) ||
+        Math.abs(info.durationS - voice.timeline.duration) > 0.15)
+      throw new AppError({ code: 'skill.external', message: 'Rendu attendu dans ' + source + ' · consignes dans rendu-skill.json.',
+        kept: 'Texte et narration conservés.', action: 'Dépose le MP4 H.264 muet 1080 × 1920 à 30 i/s puis relance Scènes.' })
+    copyFileSync(source, join(ctx.dir.temp, 'guided.mp4'))
+    writeAtomic(metaFile, JSON.stringify({ kind: 'external', inputsHash: null }))
+    return report([source, brief, srt], [cinema ? 'Animation Remotion 3D vérifiée.' : 'Rendu externe vérifié. Contrôle visuel manuel requis.'], 'Montage')
+  }
+  if (ctx.video.settings.skillId && !access?.ok)
+    throw new AppError({ code: 'skill.unavailable', message: 'Style demandé indisponible.', kept: 'Sources conservées.', action: 'Vérifie le Skill.' })
   if (access?.ok) {
     const req: SceneRequest = {
       title: ctx.video.title,
@@ -179,8 +213,7 @@ async function scenesStep(ctx: StepContext): Promise<StepReport> {
 
   writeAtomic(html, essentielHtml({ title: ctx.video.title, timeline: voice.timeline, width: WIDTH, height: HEIGHT, fontScale }))
   writeAtomic(metaFile, JSON.stringify({ kind: 'essentiel', inputsHash: null } satisfies SceneMeta))
-  const fallback = access && !access.ok ? [`Style du Skill non appliqué : ${access.reason} Style intégré Essentiel utilisé.`] : []
-  return report([html, srt], [...fallback, `${voice.timeline.segments.length} scène(s), style Essentiel, ${voice.timeline.duration.toFixed(1)} s${scale}.`], 'Montage')
+  return report([html, srt], [`${voice.timeline.segments.length} scène(s), style Essentiel, ${voice.timeline.duration.toFixed(1)} s${scale}.`], 'Montage')
 }
 
 const sceneMeta = (ctx: StepContext): SceneMeta => {
@@ -195,7 +228,10 @@ async function renderStep(ctx: StepContext): Promise<StepReport> {
   const partial = join(ctx.dir.renders, 'video.partiel.mp4')
   rmSync(silent, { force: true })
   const meta = sceneMeta(ctx)
-  const stats = await renderPage({
+  if (meta.kind === 'external') copyFileSync(join(ctx.dir.temp, 'guided.mp4'), silent)
+  const stats = meta.kind === 'external' ? {
+    durationS: voice.timeline.duration, frames: Math.round(voice.timeline.duration * 30), probes: [], captureMs: 0
+  } : await renderPage({
     htmlFile: join(ctx.dir.temp, 'scene.html'),
     outFile: silent,
     width: WIDTH,
@@ -237,7 +273,7 @@ async function renderStep(ctx: StepContext): Promise<StepReport> {
     renameSync(silent, partial)
   }
   renameSync(partial, final)
-  return report([final], [`${stats.frames} images en ${(stats.captureMs / 1000).toFixed(1)} s, encodeur ${ctx.encoder}.`], 'Vérification')
+  return report([final], [meta.kind === 'external' ? 'Rendu externe assemblé.' : `${stats.frames} images en ${(stats.captureMs / 1000).toFixed(1)} s, encodeur ${ctx.encoder}.`], 'Vérification')
 }
 
 async function checkStep(ctx: StepContext): Promise<StepReport> {
@@ -251,7 +287,7 @@ async function checkStep(ctx: StepContext): Promise<StepReport> {
   })
   const probes = readJson<{ t: number; overflow: boolean }[]>(join(ctx.dir.renders, 'sondes.json'))
   const cut = probes.filter((p) => p.overflow)
-  checks.push({
+  if (probes.length > 0) checks.push({
     label: 'Texte coupé',
     passed: cut.length === 0,
     detail: cut.length === 0 ? `${probes.length} phrase(s) contrôlée(s), aucun débordement.` : `Débordement à ${cut.map((p) => `${p.t.toFixed(1)} s`).join(', ')}.`
@@ -283,6 +319,10 @@ async function checkStep(ctx: StepContext): Promise<StepReport> {
   return report([file, join(ctx.dir.renders, 'controle.json')], checks.map((c) => `${c.label} : ${c.detail}`), 'Export')
 }
 
+function probesMissing(ctx: StepContext) {
+  return readJson<unknown[]>(join(ctx.dir.renders, 'sondes.json')).length === 0
+}
+
 async function exportStep(ctx: StepContext): Promise<StepReport> {
   const out = ctx.dir.exports
   if (existsSync(out) && readdirSync(out).length > 0)
@@ -301,7 +341,7 @@ async function exportStep(ctx: StepContext): Promise<StepReport> {
   copyFileSync(join(ctx.dir.renders, 'controle', 'debut.jpg'), join(tmp, `${name}-miniature.jpg`))
   copyFileSync(join(ctx.dir.sources, 'sous-titres.srt'), join(tmp, `${name}.srt`))
   writeFileSync(join(tmp, 'titre.txt'), ctx.video.title, 'utf8')
-  writeFileSync(join(tmp, 'description.txt'), ctx.video.script.join(' '), 'utf8')
+  writeFileSync(join(tmp, 'description.txt'), ctx.video.script.map(cleanSpeech).join(' '), 'utf8')
   writeFileSync(join(tmp, 'hashtags.txt'), '', 'utf8')
   const checks = readJson<unknown>(join(ctx.dir.renders, 'controle.json'))
   const manifest = {
@@ -311,6 +351,7 @@ async function exportStep(ctx: StepContext): Promise<StepReport> {
     channel: ctx.snapshot.channel.name,
     settings: ctx.video.settings,
     script: ctx.video.script,
+    visualReviewRequired: probesMissing(ctx),
     checks,
     notes: ['Aucun hashtag généré automatiquement : hashtags.txt est vide.', 'Rien n’a été publié.']
   }

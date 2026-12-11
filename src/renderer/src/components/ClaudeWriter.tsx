@@ -79,7 +79,7 @@ export function ClaudeWriter({ channelId, idea, choice, onChoice, onScript }: Pr
       {skill && (
         <p className="text-xs text-muted">
           Rendu natif : pendant l’étape Scènes, Claude écrit la page animée selon le style choisi (lecture seule du Skill, aucun script lancé, rendu hors ligne). Il faut le lancement automatique
-          (Réglages › Claude) ; sinon le style intégré « Essentiel » est utilisé et l’étape l’indique.
+          (Réglages › Claude) ; sinon choisis le rendu externe guidé. Aucun style ne sera substitué.
         </p>
       )}
       <div>

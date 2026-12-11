@@ -1,3 +1,4 @@
+import { emotions, expressive, suggestTone, cleanSpeech } from '@shared/emotions'
 import { useState, type FormEvent } from 'react'
 import type { Channel, Idea } from '@shared/contracts'
 import { joinedText, splitScript, type Video } from '@shared/production'
@@ -29,6 +30,8 @@ export function NewVideoView({
     template ? { mode: template.settings.voiceMode, voiceId: template.settings.voiceId, voiceName: template.settings.voiceName ?? null } : { mode: 'silent', voiceId: null, voiceName: null }
   )
   const [approved, setApproved] = useState(false)
+  const [cinema, setCinema] = useState(template?.settings.cinema ?? false)
+  const [guided, setGuided] = useState(template?.settings.guidedRender ?? false)
   const [skill, setSkill] = useState<SkillChoice>({ skillId: template?.settings.skillId ?? null, styleId: template?.settings.skillStyleId ?? null })
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -61,7 +64,7 @@ export function NewVideoView({
         ideaId: idea?.id ?? null,
         title: title.trim() || topic.trim(),
         script: sentences,
-        settings: { voiceMode: voice.mode, voiceId: voice.voiceId, voiceName: voice.voiceName, skillId: skill.skillId, skillStyleId: skill.styleId },
+        settings: { cinema: cinema && !skill.skillId, guidedRender: guided && !!skill.skillId, voiceMode: voice.mode, voiceId: voice.voiceId, voiceName: voice.voiceName, skillId: skill.skillId, skillStyleId: skill.styleId },
         approvedCharacters: billable && approved ? chars : undefined
       })
       onStarted(video.id)
@@ -74,7 +77,7 @@ export function NewVideoView({
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <PageTitle title="Nouvelle vidéo" subtitle={`Chaîne : ${channel.name} · style Essentiel (intégré)`} />
+      <PageTitle title="Nouvelle vidéo" subtitle={`Chaîne : ${channel.name} · ${skill.skillId ? (guided ? 'Rendu externe guidé' : skill.styleId ?? 'Skill sélectionné') : cinema ? 'Ville de nuit · 3D' : 'Essentiel (intégré)'}`} />
       <form onSubmit={start} className="flex flex-col gap-6">
         <Card>
           <div className="flex flex-col gap-4">
@@ -103,6 +106,7 @@ export function NewVideoView({
               onChoice={setSkill}
               onScript={(t, s) => {
                 setTitle(t)
+                setApproved(false)
                 setScriptText(s.join('\n'))
               }}
             />
@@ -113,14 +117,32 @@ export function NewVideoView({
               label="Texte de la narration"
               hint={`Une phrase par ligne. ${sentences.length} phrase(s), ${chars} caractères.`}
             >
-              <TextArea value={scriptText} onChange={(e) => setScriptText(e.target.value)} rows={8} placeholder={'Dans la ville de Lumen, le ciel ne ment jamais.\nChaque mensonge le teinte d’une couleur nouvelle.'} />
+              <TextArea value={scriptText} onChange={(e) => { setApproved(false); setScriptText(e.target.value) }} rows={8} placeholder={'Dans la ville de Lumen, le ciel ne ment jamais.\nChaque mensonge le teinte d’une couleur nouvelle.'} />
             </Field>
+            {sentences.length > 0 && <details className="rounded-xl border border-line p-3 text-sm">
+              <summary className="cursor-pointer">Direction de voix · {expressive(sentences) ? 'Eleven v3' : 'Émotions par phrase'}</summary>
+              <p className="my-2 text-xs text-muted">Les balises comptent dans la demande vocale et sont masquées dans les sous-titres. Le résultat varie selon la voix.</p>
+              <Button onClick={() => { setApproved(false); setScriptText(sentences.map(suggestTone).join('\n')) }}>Suggérer des émotions</Button>
+              {sentences.map((line, i) => <label key={i} className="my-2 flex items-center gap-3">
+                <select aria-label={'Émotion phrase ' + (i+1)} className="rounded bg-bg p-2" value={Object.keys(emotions).find(k => line.includes('['+k+']')) ?? ''}
+                  onChange={e => { setApproved(false); setScriptText(sentences.map((s,j) => i === j ? (e.target.value ? '['+e.target.value+'] ' : '') + cleanSpeech(s) : s).join('\n')) }}>
+                  <option value="">Naturel</option>
+                  {Object.entries(emotions).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+                </select><span>{cleanSpeech(line)}</span>
+              </label>)}
+            </details>}
+            {!skill.skillId && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cinema} onChange={e => setCinema(e.target.checked)} />Ville de nuit · rendu 3D automatique avec Remotion et Three.js</label>}
+            {skill.skillId && <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" checked={guided} onChange={(e) => setGuided(e.target.checked)} />
+              <span>Rendu externe guidé · Remotion ou Three.js<br />
+              <small>Après la voix, produis le MP4 muet avec ton Skill puis relance Scènes. StudioFlow vérifie et assemble le résultat.</small></span>
+            </label>}
             <VoicePicker value={voice} onChange={(v) => { setVoice(v); setApproved(false) }} />
             {billable && (
               <label className="flex items-start gap-2 rounded-[9px] border border-warn/40 bg-warn/10 p-3 text-sm">
                 <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} className="mt-1" />
                 <span>
-                  J’accepte une synthèse ElevenLabs facturée sur mon compte : <strong>{chars} caractères</strong> (coût connu, débité de mon quota). Une narration identique déjà produite sera réutilisée sans nouveau coût.
+                  J’accepte une synthèse ElevenLabs {expressive(sentences) ? 'v3 avec émotions' : 'Multilingual v2'} facturée sur mon compte : <strong>{chars} caractères</strong> (coût connu, débité de mon quota). Une narration identique déjà produite sera réutilisée sans nouveau coût.
                 </span>
               </label>
             )}

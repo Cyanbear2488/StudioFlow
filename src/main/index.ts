@@ -1,3 +1,4 @@
+import { suggestIdeas } from './adapters/claudeAssist'
 import { join } from 'node:path'
 import { app, BrowserWindow, Menu, Notification, Tray, nativeImage, powerMonitor, shell } from 'electron'
 import { AppContext } from './app/context'
@@ -114,6 +115,8 @@ function start(): void {
         const st = await claudeStatus()
         return st.installed && st.loggedIn
       },
+      suggest: e2eAutopilot ? async () => [] : async (context, signal) =>
+        (await suggestIdeas(join(ws.paths.claude, 'idees-' + Date.now()), context, '', undefined, signal)).map(i => i.topic),
       writeScript: e2eAutopilot
         ? async (r) => ({ title: `Autopilot : ${r.idea}`.slice(0, 120), sentences: ['Ce texte vient d’une doublure de test.', 'Aucun appel à Claude n’a été fait.'] })
         : (r, signal) => writeScriptHeadless(join(ws.paths.claude, `autopilot-${new Date().toISOString().replace(/[:.]/g, '-')}`), r, signal),

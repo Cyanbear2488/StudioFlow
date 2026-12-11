@@ -113,6 +113,12 @@ export function CalendarView({ channel, onOpenVideo }: { channel: Channel; onOpe
           À chaque créneau, StudioFlow prend l’idée la mieux classée de l’écran Idées, fait écrire le texte par Claude, puis lance la production. La vidéo prête reste dans la bibliothèque : <strong>rien n’est publié</strong>. Un créneau manqué
           (PC éteint ou en veille) n’est rattrapé que dans le délai de grâce, jamais en masse.
         </p>
+        <label className="mt-3 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={draft.autoIdeas ?? false} onChange={(e) => set({ autoIdeas: e.target.checked })} />
+          Demander trois idées à Claude quand la réserve est vide (consomme du quota)
+        </label>
+        <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.expressiveVoice ?? false} onChange={e => set({ expressiveVoice: e.target.checked })} />Émotions automatiques · Eleven v3 (balises comprises dans le budget)</label>
+        <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.cinema ?? false} onChange={e => set({ cinema: e.target.checked })} />Ville de nuit · 3D automatique pour les chaînes sans Skill</label>
         {claude && !claude.unattendedEnabled && (
           <p className="mt-2 text-sm text-warn">
             Le lancement automatique de Claude est désactivé (Réglages › Claude) : chaque créneau s’arrêtera sur « Action requise » sans rien produire.
@@ -158,7 +164,7 @@ export function CalendarView({ channel, onOpenVideo }: { channel: Channel; onOpe
         </div>
         {draft.voiceMode === 'elevenlabs' && (
           <div className="mt-3 max-w-sm">
-            <Field label="Budget mensuel ElevenLabs de l’Autopilot (caractères)" hint={`Engagé ce mois-ci : ${view.budgetUsed}. Au-delà, la vidéo est produite en test muet : aucune synthèse payante sans budget.`}>
+            <Field label="Budget mensuel ElevenLabs de l’Autopilot (caractères)" hint={`Engagé ce mois-ci : ${view.budgetUsed}. Au-delà, le créneau est suspendu : aucune synthèse payante sans budget.`}>
               <TextInput aria-label="Budget mensuel" type="number" min={0} value={draft.monthlyCharacterBudget} onChange={(e) => set({ monthlyCharacterBudget: Number(e.target.value) })} />
             </Field>
           </div>

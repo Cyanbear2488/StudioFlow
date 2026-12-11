@@ -1,3 +1,4 @@
+import { cleanSpeech } from './emotions'
 import { z } from 'zod'
 
 export const STEPS = ['script', 'voice', 'scenes', 'render', 'check', 'export'] as const
@@ -48,12 +49,14 @@ export const VideoSettingsSchema = z.object({
   language: z.string().max(8).default('fr'),
   /** Skill et style (version épinglée) : guident l'écriture et, si Claude est autorisé, le rendu natif des scènes. */
   skillId: z.string().max(140).nullable().default(null),
+  cinema: z.boolean().optional(),
+  guidedRender: z.boolean().optional(),
   skillStyleId: z.string().max(120).nullable().default(null),
   fps: z.literal(30).default(30)
 })
 export type VideoSettings = z.infer<typeof VideoSettingsSchema>
 
-const sentence = z.string().trim().min(1).max(400)
+const sentence = z.string().trim().min(1).max(400).refine(s => cleanSpeech(s).length > 0, 'Ajoute du texte après la balise.')
 export const ScriptSchema = z.array(sentence).min(1, 'Le texte doit contenir au moins une phrase.').max(40, 'Le texte est limité à 40 phrases.')
 
 const id = z.string().regex(/^[a-z0-9-]{8,64}$/)

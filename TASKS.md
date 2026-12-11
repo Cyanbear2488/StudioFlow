@@ -1,3 +1,17 @@
+# StudioFlow 0.3.0 · Reprise
+
+Lire REVUE_CLAUDE.md pour le mode d’emploi, les contrôles et les tâches ouvertes. Les notes ci-dessous concernent les versions antérieures. Installer les dépendances des deux dossiers avec npm ci puis npm ci --prefix cinema. FFmpeg, ffprobe et Chrome ou Edge sont nécessaires pour le parcours 3D. Le rendu automatique Ville de nuit est disponible sans Skill. Dans Direction de voix, sélectionner les émotions par phrase. Les indications reconnues activent Eleven v3 pour la synthèse. Tester en muet avant d’autoriser une dépense.
+
+# StudioFlow 0.2.0 · Version de test
+
+Les sections 0.1 ci-dessous décrivent la version précédente. Cette mise à jour supprime la substitution automatique du style et la bascule en muet hors budget. Dans Calendrier, le renouvellement des idées par Claude est facultatif et nécessite le lancement automatique autorisé.
+
+## Rendu externe guidé
+
+Dans Nouvelle vidéo, sélectionne un Skill approuvé puis coche Rendu externe guidé avant de lancer la production. Après la narration, Scènes signale le chemin attendu. Ce premier arrêt est normal. Ouvre le dossier indiqué et utilise rendu-skill.json, script.json et sous-titres.srt dans ton projet de rendu externe. Exporte scene-skill.mp4 en H.264 sans son, 1080 × 1920, exactement 30 images/s et durée du minutage à 0,15 seconde près. Intègre les sous-titres au rendu si souhaité. Relance la production sur cette même version. StudioFlow contrôle le fichier, assemble la voix et exporte. Vérifie visuellement les textes avant diffusion.
+
+Le moteur externe reste manuel. Aucun script importé n’est lancé automatiquement. FFmpeg et ffprobe doivent être accessibles dans le PATH. Installateur non signé. Tests locaux sur MP4 synthétique, sans compte externe ni installation réelle.
+
 # Suivi du développement
 
 État : fin de la session 1 (2026-12-11).

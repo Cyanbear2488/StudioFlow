@@ -25,7 +25,11 @@ export interface RunResult {
 export function killTree(child: ChildProcess): void {
   if (child.pid === undefined || child.exitCode !== null) return
   if (process.platform === 'win32') {
-    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true })
+    const result = spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, timeout: 2500 })
+    if (result.status !== 0 && child.exitCode === null) {
+      console.warn('Arrêt Windows incomplet, tentative directe', result.error?.message ?? result.status)
+      child.kill('SIGKILL')
+    }
   } else {
     child.kill('SIGKILL')
   }

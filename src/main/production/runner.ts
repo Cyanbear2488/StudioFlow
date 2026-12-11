@@ -86,7 +86,9 @@ export class ProductionRunner {
       if (!encoder)
         throw new AppError({ code: 'render.no_encoder', message: 'Aucun encodeur vidéo disponible.', kept: 'Les étapes précédentes sont conservées.', action: 'Vérifie FFmpeg dans Réglages › Diagnostic puis relance.' })
       const { skillId, skillStyleId } = video.settings
-      const skillScene = step === 'scenes' && skillId && skillStyleId && this.deps.skillScene ? await this.deps.skillScene(skillId, skillStyleId) : null
+      const skillScene = (step === 'scenes' || step === 'voice') && !video.settings.guidedRender && skillId && skillStyleId && this.deps.skillScene ? await this.deps.skillScene(skillId, skillStyleId) : null
+      if ((step === 'voice' || step === 'scenes') && skillId && !video.settings.guidedRender && !skillScene?.ok)
+        throw new AppError({ code: 'skill.unavailable', message: skillScene?.reason ?? 'Ce Skill nécessite le rendu externe guidé.', kept: 'Le script est conservé. Aucun style de remplacement.', action: 'Vérifie le style et Claude ou duplique en mode guidé.' })
       const report = await runStep(step, {
         skillScene,
         video,

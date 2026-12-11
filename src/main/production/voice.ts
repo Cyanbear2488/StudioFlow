@@ -1,3 +1,4 @@
+import { cleanSpeech, expressive } from '@shared/emotions'
 import { writeFileSync, renameSync } from 'node:fs'
 import type { Quota, VoiceInfo } from '@shared/production'
 import { joinedText } from '@shared/production'
@@ -40,9 +41,9 @@ export function sentenceBounds(sentences: string[], alignment: { characters: str
   const n = alignment.characters.length
   for (const s of sentences) {
     const first = Math.min(offset, n - 1)
-    const last = Math.min(offset + s.length - 1, n - 1)
+    const last = Math.min(offset + Array.from(s).length - 1, n - 1)
     bounds.push({ start: alignment.character_start_times_seconds[first] ?? 0, end: alignment.character_end_times_seconds[last] ?? 0 })
-    offset += s.length + 1
+    offset += Array.from(s).length + 1
   }
   return bounds
 }
@@ -168,7 +169,7 @@ export class ElevenLabsClient implements VoiceProvider {
     const text = joinedText(req.sentences)
     const res = await this.request(`/v1/text-to-speech/${encodeURIComponent(req.voiceId)}/with-timestamps?output_format=mp3_44100_128`, {
       method: 'POST',
-      body: JSON.stringify({ text, model_id: req.modelId ?? DEFAULT_MODEL }),
+      body: JSON.stringify({ text, model_id: expressive(req.sentences) ? 'eleven_v3' : req.modelId ?? DEFAULT_MODEL }),
       signal: req.signal
     }, true)
     const j = (await res.json()) as {
@@ -180,8 +181,13 @@ export class ElevenLabsClient implements VoiceProvider {
     const tmp = `${req.outFile}.partiel`
     writeFileSync(tmp, Buffer.from(j.audio_base64, 'base64'))
     renameSync(tmp, req.outFile)
-    const bounds = sentenceBounds(req.sentences, j.alignment)
+    const spoken = req.sentences.map(cleanSpeech)
+    const aligned = j.alignment.characters.join('')
+    const lines = aligned === text ? req.sentences : spoken
+    if (aligned !== joinedText(lines) || !aligned.length)
+      throw new AppError({ code: 'voice.uncertain', message: 'Alignement inattendu après synthèse.', kept: 'Audio conservé sur disque.', action: 'Contrôle la piste avant toute nouvelle facturation.' })
+    const bounds = sentenceBounds(lines, j.alignment)
     const audioEnd = j.alignment.character_end_times_seconds.at(-1) ?? 0
-    return { timeline: voiceTimeline(req.sentences, bounds, audioEnd), characters: text.length }
+    return { timeline: voiceTimeline(spoken, bounds, audioEnd), characters: text.length }
   }
 }
