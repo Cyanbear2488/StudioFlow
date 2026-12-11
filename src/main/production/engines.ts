@@ -32,7 +32,7 @@ export interface EngineCheck {
  * Vérifie, AVANT la voix (donc avant toute dépense), que le moteur choisi peut produire la vidéo.
  * Les moteurs qui dépendent de Claude (page-claude) sont vérifiés par l'accès Skill / style du runner.
  */
-export function checkEngine(engine: Engine, opts: { root?: string; env?: NodeJS.ProcessEnv; exists?: (p: string) => boolean } = {}): EngineCheck {
+export function checkEngine(engine: Engine, opts: { root?: string; env?: NodeJS.ProcessEnv; exists?: (p: string) => boolean; skillDir?: string | null; profileProblem?: string | null } = {}): EngineCheck {
   const exists = opts.exists ?? existsSync
   const missing: string[] = []
   if (engine === 'scene-3d') {
@@ -42,7 +42,12 @@ export function checkEngine(engine: Engine, opts: { root?: string; env?: NodeJS.
       if (!exists(join(root, 'node_modules', m, 'package.json'))) missing.push(`module ${m} (npm ci --prefix cinema)`)
     if (!findBrowser(opts.env, exists)) missing.push('Google Chrome ou Microsoft Edge')
   }
-  if (engine === 'natif') missing.push('adaptateur natif du Skill (pas encore disponible dans cette version)')
+  if (engine === 'natif') {
+    // Tout Skill importé s'exécute : profil personnel, livré ou générique. Seul un profil invalide bloque.
+    if (!opts.skillDir) missing.push('Skill importé (choisis un Skill pour cette vidéo)')
+    else if (!exists(join(opts.skillDir, 'SKILL.md'))) missing.push(`SKILL.md dans ${opts.skillDir}`)
+    else if (opts.profileProblem) missing.push(opts.profileProblem)
+  }
   return { ok: missing.length === 0, missing }
 }
 
@@ -51,6 +56,6 @@ export function engineUnavailable(engine: Engine, check: EngineCheck): AppError 
     code: 'engine.unavailable',
     message: `${ENGINE_LABELS[engine]} indisponible : ${check.missing.join(', ')}.`,
     kept: 'Le script est conservé. Aucune voix n’a été synthétisée, rien n’a été facturé.',
-    action: engine === 'natif' ? 'Choisis un autre moteur (fichier guidé ou page animée).' : 'Installe l’élément manquant ou choisis un autre moteur puis relance.'
+    action: engine === 'natif' ? 'Importe le Skill ou corrige son profil d’exécution (Skills › profil), puis relance.' : 'Installe l’élément manquant ou choisis un autre moteur puis relance.'
   })
 }

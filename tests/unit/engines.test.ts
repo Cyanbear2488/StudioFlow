@@ -50,7 +50,7 @@ describe('choix explicite du moteur', () => {
     const v = createVideo(ws, { channelId: ch.id, title: 'T', script: ['Une phrase.'], settings: { engine: 'scene-3d' } })
     expect(v.settings).toMatchObject({ engine: 'scene-3d', engineVersion: 1, cinema: true, guidedRender: false })
     expect(() => createVideo(ws, { channelId: ch.id, title: 'T', script: ['Une phrase.'], settings: { engine: 'guide' } })).toThrow(/Skill/)
-    expect(() => createVideo(ws, { channelId: ch.id, title: 'T', script: ['Une phrase.'], settings: { engine: 'natif' } })).toThrow(/pas encore disponible/)
+    expect(() => createVideo(ws, { channelId: ch.id, title: 'T', script: ['Une phrase.'], settings: { engine: 'natif' } })).toThrow(/Skill/)
   })
 
   it('nomme les dépendances manquantes de la scène 3D', () => {

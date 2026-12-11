@@ -10,7 +10,28 @@ Electron + React + TypeScript + Vite, Tailwind, shadcn/ui, Lucide et Motion. SQL
 - preload/ expose des méthodes IPC explicites et typées. Valider entrées, origine et chemins dans le processus principal. Activer contextIsolation et sandbox. Désactiver nodeIntegration.
 - main/ gère fenêtres, zone de notification, coffre Windows, SQLite et cycle de vie.
 - workers/ lance les outils dans des processus séparés. Arguments structurés, répertoire borné, temporisation, annulation de l’arbre de processus et journaux expurgés. Aucun texte utilisateur interpolé dans une commande shell.
-- adapters/ sépare Claude Code, Skills, ElevenLabs, FFmpeg et publication. Chaque adaptateur expose diagnostic, capacités, exécution et erreurs récupérables.
+- adapters/ sépare Claude Code, Skills, ElevenLabs, FFmpeg et publication. Un Skill n’a pas d’adaptateur en code : son profil d’exécution est une donnée. Chaque adaptateur expose diagnostic, capacités, exécution et erreurs récupérables.
+
+## Couches fonctionnelles (vision 2026-12-11)
+
+| Couche | Rôle | État 0.3.1 |
+|---|---|---|
+| Intelligence éditoriale | niches, tendances, idées, concurrence, mémoire par chaîne | idées classées, assistant ; tendances à faire (P1) |
+| Intelligence narrative | Scénariste, Hook Specialist, Script Reviewer (critique indépendant), Retention Specialist | scripteurs par niche (Markdown) ; agents critique et rétention à faire (P0) |
+| Direction vocale | ElevenLabs, balises d’émotion dans le script, eleven_v3 imposé si balise | fait (`src/shared/emotions.ts`, `production/voice.ts`) |
+| Skill Manager | import inspecté, profil d’exécution, atelier par révision, brief par vidéo, exécution par Claude Code, vérification | `skills/registry.ts`, `skills/profiles.ts`, `production/skillRun.ts` |
+| Contrôle qualité | format, noir, débordement, images de contrôle, corrections bornées | existant ; QA visuelle intelligente à faire (P1) |
+| Automatisation | Autopilot, budget, reprise | existant ; réservation de budget à faire |
+| Intelligence analytique | statistiques, apprentissage | à faire (P2) |
+
+### Exécution universelle d’un Skill (moteur `natif`, « Skill complet »)
+
+1. Profil d’exécution (`src/shared/skillProfile.ts`) : personnel `<données>/skills/profils/*.json` > livré `src/main/skills/profiles/*.json` > générique. Il décrit l’atelier (package.json, fichiers du Skill copiés, jamais exécutés par StudioFlow), les entrées fournies (voix WAV 48 kHz ou MP3, mots minutés `[{w,s,e}]`), le livrable (fichier, format, audio muet ou mixage du Skill), les étapes propres au Skill, les règles imposées par StudioFlow, les outils Claude autorisés et la durée maximale. Ajouter un Skill = ajouter un profil, pas du code.
+2. Atelier par révision du Skill (`<données>/ateliers/<skill>-<révision>`), brief par vidéo (`briefs/<slug>/SCRIPT.md`, `voice/`, `rendu.json`, `CONSIGNE.md`). Les données de chaîne sont dans un bloc de données isolé, jamais des instructions.
+3. Lancement : par défaut StudioFlow affiche la commande `claude` à lancer dans l’atelier. Automatique seulement si le propriétaire l’a autorisé dans Réglages › Claude **et** coché pour cette vidéo (long, consomme l’abonnement).
+4. Vérification : H.264 1080 × 1920 30 i/s, durée calée sur la voix si le profil l’exige ; voix posée par StudioFlow (rendu muet) ou mixage du Skill gardé. Manifeste `rendu-skill.json` (profil, révision, empreinte des fichiers du Skill, dépendances).
+
+Le moteur est vérifié avant la voix : Skill choisi, SKILL.md présent, profil valide. Aucun moteur de remplacement.
 
 ## Données
 

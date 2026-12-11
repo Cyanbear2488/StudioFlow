@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "skill": "*",
+  "title": "Profil générique",
+  "summary": "Pour tout Skill sans profil dédié : Claude Code lit SKILL.md et applique son pipeline à la vidéo décrite dans le brief.",
+  "workspace": {
+    "package": null,
+    "copy": [],
+    "videoDir": null
+  },
+  "inputs": {
+    "voice": "wav48k",
+    "words": "wse"
+  },
+  "output": {
+    "file": "out/{slug}/video.mp4",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "audio": "muette",
+    "matchVoice": true
+  },
+  "instructions": "1. Lis {skillDir}/SKILL.md en entier et suis son pipeline pour produire CETTE vidéo, dans ce dossier.\n2. Le texte, la voix et les mots minutés sont fournis par StudioFlow (voir le brief) : ne les réécris pas, saute les étapes du Skill qui les produisent.\n3. Installe les dépendances que le Skill demande dans ce dossier uniquement.\n4. Rends le fichier {output} ({seconds} s, {frames} images).",
+  "overrides": [
+    "Texte, voix et minutage viennent de StudioFlow : le Skill ne les réécrit pas.",
+    "Rien n’est publié ni envoyé en ligne ; aucun fichier hors de l’atelier n’est modifié."
+  ],
+  "requirements": [],
+  "allowedTools": [
+    "Read",
+    "Write",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Bash(npm install)",
+    "Bash(npm ci)",
+    "Bash(npx:*)",
+    "Bash(node:*)",
+    "Bash(ffprobe:*)",
+    "Bash(ffmpeg:*)"
+  ],
+  "timeoutMinutes": 180
+}

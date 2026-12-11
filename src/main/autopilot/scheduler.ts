@@ -198,7 +198,8 @@ export class AutopilotScheduler {
           voiceMode,
           voiceId: billable ? settings.voiceId : null,
           voiceName: billable ? settings.voiceName : null,
-          engine: channel.settings.skillId ? 'page-claude' : settings.cinema ? 'scene-3d' : 'essentiel',
+          // Avec un Skill : exécution complète, brief prêt et commande donnée (pas de lancement de plusieurs heures sans accord par vidéo).
+          engine: channel.settings.skillId ? 'natif' : 'essentiel',
           skillId: channel.settings.skillId,
           skillStyleId: channel.settings.styleId,
           writerId: this.deps.resolveWriter?.(channel.settings.writerId)?.id ?? null,

@@ -1,7 +1,7 @@
 import { emotions, expressive, suggestTone, cleanSpeech } from '@shared/emotions'
 import { useState, type FormEvent } from 'react'
 import type { Channel, Idea } from '@shared/contracts'
-import { ENGINE_LABELS, resolveEngine, splitScript, type Engine, type Video } from '@shared/production'
+import { ENGINE_LABELS, FROZEN_ENGINES, resolveEngine, splitScript, type Engine, type Video } from '@shared/production'
 import { alignShots, BEAT_LABELS, billableCharacters, type Shot, type WriterExtras } from '@shared/writers'
 import type { AppErrorInfo } from '@shared/result'
 import { call, errorInfo } from '../api'
@@ -11,11 +11,11 @@ import { ClaudeWriter, type SkillChoice } from '../components/ClaudeWriter'
 import { IdeaSuggestions } from '../components/IdeaSuggestions'
 
 const ENGINE_HINTS: Record<Engine, string> = {
-  essentiel: 'Page simple intégrée : aucun Claude, aucune dépendance.',
-  'page-claude': 'Claude écrit une page animée d’après le style du Skill ou le guide visuel du scripteur (vérifié avant la voix).',
-  'scene-3d': 'Décors, personnages et actions en 3D propres à cette histoire. Chrome ou Edge requis ; vérifié avant la voix.',
-  guide: 'Après la voix, produis le MP4 muet avec ton Skill puis relance Scènes. StudioFlow vérifie et assemble.',
-  natif: 'Pas encore disponible.'
+  essentiel: 'Aperçu technique (texte sur fond) pour tester script et voix. Ce n’est pas une vidéo à publier.',
+  'page-claude': 'Figé : simplification d’un style de Skill. Gardé pour les anciennes vidéos ; préfère « Skill complet ».',
+  'scene-3d': 'Figé : moteur 3D maison. Gardé pour les anciennes vidéos ; préfère « Skill complet ».',
+  guide: 'Après la voix, tu produis le MP4 muet avec ton Skill puis relances Scènes. StudioFlow vérifie et assemble.',
+  natif: 'StudioFlow prépare un atelier et un brief (script, voix, mots minutés), puis Claude Code applique ton Skill en entier. StudioFlow vérifie le format et assemble.'
 }
 
 export function NewVideoView({
@@ -52,8 +52,16 @@ export function NewVideoView({
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<AppErrorInfo | null>(null)
 
-  // Moteurs proposés : la page animée et le fichier guidé exigent un Skill (ou un guide visuel de scripteur pour la page).
-  const engineOptions: Engine[] = skill.skillId ? ['page-claude', 'guide', 'scene-3d', 'essentiel'] : ['scene-3d', 'page-claude', 'essentiel']
+  // Le Skill est le moteur créatif. Les moteurs maison figés ne restent proposés que pour reprendre une ancienne vidéo
+  // ou, pour la page animée, en aperçu explicite d'un style de Skill.
+  const legacy = template ? resolveEngine(template.settings) : null
+  const engineOptions: Engine[] = [
+    ...(skill.skillId ? (['natif', 'guide'] as Engine[]) : []),
+    'essentiel',
+    ...(skill.skillId && skill.styleId ? (['page-claude'] as Engine[]) : []),
+    ...(legacy && FROZEN_ENGINES.includes(legacy) && !(skill.skillId && skill.styleId && legacy === 'page-claude') ? [legacy] : [])
+  ]
+  const [autoSkillRun, setAutoSkillRun] = useState(template?.settings.autoSkillRun === true)
   const engine: Engine = engineChoice && engineOptions.includes(engineChoice) ? engineChoice : engineOptions[0]!
   const sentences = splitScript(scriptText)
   const shots = written.shots ? alignShots(sentences, written.shots) : null
@@ -86,6 +94,7 @@ export function NewVideoView({
         script: sentences,
         settings: {
           engine,
+          autoSkillRun: engine === 'natif' && autoSkillRun,
           voiceMode: voice.mode,
           voiceId: voice.voiceId,
           voiceName: voice.voiceName,
@@ -169,6 +178,13 @@ export function NewVideoView({
                 {engineOptions.map((id) => <option key={id} value={id}>{ENGINE_LABELS[id]}</option>)}
               </select>
             </Field>
+            {!skill.skillId && <p className="text-xs text-muted">Choisis un Skill pour produire une vraie vidéo : c’est lui qui fait la direction artistique.</p>}
+            {engine === 'natif' && (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" data-testid="auto-skill-run" checked={autoSkillRun} onChange={(e) => setAutoSkillRun(e.target.checked)} />
+                <span>Lancer Claude Code automatiquement pour cette vidéo (long, souvent 30 à 90 min, consomme ton abonnement ; exige aussi l’autorisation dans Réglages › Claude). Sinon, StudioFlow te donne la commande à lancer.</span>
+              </label>
+            )}
             {shots && shots.some(Boolean) && (
               <details className="rounded-[9px] border border-line bg-bg p-3 text-sm" data-testid="script-breakdown">
                 <summary className="cursor-pointer font-medium">Découpage du scripteur ({shots.filter(Boolean).length} phrase(s))</summary>

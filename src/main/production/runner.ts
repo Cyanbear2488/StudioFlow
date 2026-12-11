@@ -1,5 +1,6 @@
 import { resolveEngine, STEP_LABELS, type StepId } from '@shared/production'
 import { checkEngine, engineUnavailable } from './engines'
+import { profileFor } from '../skills/profiles'
 import { AppError } from '@shared/result'
 import type { EncoderStatus } from '@shared/contracts'
 import type { ArtifactRepository } from '../db/artifacts'
@@ -35,6 +36,12 @@ export interface RunnerDeps {
   styleScene?: (style: ResolvedSkillStyle) => Promise<SkillSceneAccess>
   /** Scripteur d'une vidéo (format de scène, rythme des plans, guide visuel). */
   writer?: (writerId: string | null) => WriterProfile | null
+  /** Skill importé (adaptateur natif) : dossier, révision et empreinte. */
+  skillInfo?: (skillId: string) => { id: string; dir: string; revision: string | null; digest: string } | null
+  /** Lancement automatique de Claude autorisé par le propriétaire (Réglages › Claude). */
+  claudeUnattended?: () => boolean
+  /** Contexte de chaîne pour les briefs natifs. */
+  channelBrief?: (channelId: string) => { name: string; tone: string; characters: string; rules: string } | undefined
 }
 
 /**
@@ -98,10 +105,20 @@ export class ProductionRunner {
       const dirs = videoDirs(this.deps.paths, video.channelId, video.rootId, video.version)
       const writer = this.deps.writer?.(video.settings.writerId) ?? null
       let skillScene: SkillSceneAccess | null = null
+      let nativeSkill: ReturnType<NonNullable<RunnerDeps['skillInfo']>> = null
       // Le moteur est vérifié avant la voix : aucune narration facturée pour rien, aucun moteur de remplacement.
       const engine = resolveEngine(video.settings)
       if (step === 'voice' || step === 'scenes') {
-        const check = checkEngine(engine)
+        nativeSkill = engine === 'natif' && skillId ? (this.deps.skillInfo?.(skillId) ?? null) : null
+        let profileProblem: string | null = null
+        if (nativeSkill) {
+          try {
+            profileFor(nativeSkill.dir, join(this.deps.paths.skills, 'profils'))
+          } catch (e) {
+            profileProblem = (e as Error).message
+          }
+        }
+        const check = checkEngine(engine, { skillDir: nativeSkill?.dir ?? null, profileProblem })
         if (!check.ok) throw engineUnavailable(engine, check)
         if (engine === 'page-claude') {
           if (skillId) skillScene = skillStyleId && this.deps.skillScene ? await this.deps.skillScene(skillId, skillStyleId) : null
@@ -115,6 +132,11 @@ export class ProductionRunner {
         skillScene,
         writer,
         channelImages: channelImagesDir(this.deps.paths, video.channelId),
+        skill: nativeSkill,
+        ateliers: join(this.deps.paths.root, 'ateliers'),
+        skillProfiles: join(this.deps.paths.skills, 'profils'),
+        autoSkillRun: video.settings.autoSkillRun === true && (this.deps.claudeUnattended?.() ?? false),
+        channelBrief: this.deps.channelBrief?.(video.channelId),
         video,
         snapshot: videos.getSnapshot(videoId),
         dir: dirs,

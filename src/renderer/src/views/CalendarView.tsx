@@ -118,7 +118,6 @@ export function CalendarView({ channel, onOpenVideo }: { channel: Channel; onOpe
           Demander trois idées à Claude quand la réserve est vide (consomme du quota)
         </label>
         <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.expressiveVoice ?? false} onChange={e => set({ expressiveVoice: e.target.checked })} />Émotions automatiques · Eleven v3 (balises comprises dans le budget)</label>
-        <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.cinema ?? false} onChange={e => set({ cinema: e.target.checked })} />Scène 3D intégrée (mise en scène propre à chaque histoire) pour les chaînes sans Skill</label>
         {claude && !claude.unattendedEnabled && (
           <p className="mt-2 text-sm text-warn">
             Le lancement automatique de Claude est désactivé (Réglages › Claude) : chaque créneau s’arrêtera sur « Action requise » sans rien produire.

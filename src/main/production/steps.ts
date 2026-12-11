@@ -8,7 +8,10 @@ import { FFMPEG, firstLine, verifyVideo, probe } from '../adapters/ffmpeg'
 import type { ArtifactRepository } from '../db/artifacts'
 import { hashInputs } from '../db/artifacts'
 import type { Snapshot, VideoRepository } from '../db/videos'
-import { run } from '../process/run'
+import { run, type RunOptions, type RunResult } from '../process/run'
+import { CLAUDE } from '../adapters/claude'
+import { autoRunArgs, handoffError, prepareAtelier, prepareBrief, RUNNER_VERSION, skillDigest, videoSlug } from './skillRun'
+import { profileFor, skillName } from '../skills/profiles'
 import { renderPage } from '../render/offscreen'
 import type { EncoderStatus } from '@shared/contracts'
 import { essentielHtml } from './styles/essentiel'
@@ -73,11 +76,25 @@ export interface StepContext {
   writer?: WriterProfile | null
   /** Dossier des images de la chaîne (mascotte, objets), injectées dans les pages écrites par Claude. */
   channelImages?: string
+  /** Skill de la vidéo (adaptateur natif) : dossier, révision et empreinte épinglées. */
+  skill?: { id: string; dir: string; revision: string | null; digest: string } | null
+  /** Dossier des ateliers des Skills (un par révision). */
+  ateliers?: string
+  /** Profils d'exécution personnels (<données>/skills/profils). */
+  skillProfiles?: string
+  /** Accord explicite pour que StudioFlow lance lui-même Claude Code sur le Skill (sinon commande à lancer). */
+  autoSkillRun?: boolean
+  /** Lanceur de Claude Code (doublure dans les tests). */
+  claudeRun?: (args: string[], opts: RunOptions) => Promise<RunResult>
+  /** Contexte de la chaîne transmis comme données au brief. */
+  channelBrief?: { name: string; tone: string; characters: string; rules: string }
 }
 
 interface SceneMeta {
   kind: 'essentiel' | 'skill' | 'external'
   inputsHash: string | null
+  /** Rendu de Skill : muette (voix posée par StudioFlow) ou incluse (mixage du Skill gardé). */
+  audio?: 'muette' | 'incluse'
 }
 
 const report = (files: string[], observations: string[], next: string, extra: Partial<StepReport> = {}): StepReport => ({
@@ -98,6 +115,71 @@ function writeAtomic(path: string, content: string): void {
 }
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T
+
+/**
+ * Exécution complète d'un Skill, pilotée par son profil (données) : aucun code propre à un Skill.
+ * Le Skill décide de la direction artistique et du pipeline ; StudioFlow prépare, lance sur accord, vérifie.
+ */
+async function nativeScenes(ctx: StepContext, voice: VoiceFile, srt: string, metaFile: string): Promise<StepReport> {
+  const skill = ctx.skill ?? null
+  if (!skill)
+    throw new AppError({ code: 'engine.unavailable', message: 'Aucun Skill choisi pour cette vidéo.', kept: 'Script et narration conservés.', action: 'Choisis un Skill, ou le moteur Essentiel pour un aperçu technique.' })
+  const { profile, origin } = profileFor(skill.dir, ctx.skillProfiles ?? null)
+  const pin = (skill.revision ?? skill.digest).slice(0, 12)
+  const safeName = (skillName(skill.dir) ?? skill.id).replace(/[^a-z0-9-]/gi, '-').slice(0, 40)
+  const atelier = prepareAtelier(join(ctx.ateliers ?? join(ctx.dir.base, 'atelier'), `${safeName}-${pin}`), skill.dir, profile)
+  let voiceFile: string | null = null
+  if (profile.inputs.voice !== 'aucune' && voice.audioFile && existsSync(voice.audioFile)) {
+    if (profile.inputs.voice === 'mp3') voiceFile = voice.audioFile
+    else {
+      voiceFile = join(ctx.dir.sources, 'voix-48k.wav')
+      if (!existsSync(voiceFile)) {
+        const r = await run(FFMPEG, ['-y', '-loglevel', 'error', '-i', voice.audioFile, '-ar', '48000', '-ac', '1', voiceFile], { signal: ctx.signal, timeoutMs: 120_000 })
+        if (r.code !== 0) throw new AppError({ code: 'skill.voice', message: `Conversion de la voix en WAV impossible : ${firstLine(r.stderr)}`, kept: 'Narration MP3 conservée.', action: 'Vérifie FFmpeg puis relance Scènes.' })
+      }
+    }
+  }
+  const slug = videoSlug(ctx.video.rootId, ctx.video.version)
+  const extras = ctx.video.settings.extras
+  const brief = prepareBrief({
+    atelierDir: atelier.dir, skillDir: skill.dir, profile, slug, title: ctx.video.title, language: ctx.video.settings.language,
+    script: ctx.video.script, shots: alignShots(ctx.video.script, ctx.video.settings.shots), timeline: voice.timeline, voiceFile,
+    channel: ctx.channelBrief ?? { name: ctx.snapshot.channel.name, tone: '', characters: '', rules: '' }, factNotes: extras?.factNotes ?? []
+  })
+  const label = `Skill ${profile.skill === '*' ? skill.id : profile.skill}`
+  if (!existsSync(brief.expectedFile)) {
+    if (!ctx.autoSkillRun) throw handoffError(brief, atelier.dir, `Brief prêt pour le ${label}.`)
+    ctx.progress(`Claude Code exécute le ${label} (long : souvent 30 à 90 min, sur ton abonnement)`)
+    const claude = ctx.claudeRun ?? ((args, opts) => run(CLAUDE, args, opts))
+    const r = await claude(autoRunArgs(profile, skill.dir, slug), { cwd: atelier.dir, timeoutMs: profile.timeoutMinutes * 60_000, signal: ctx.signal, group: true, env: { ...process.env, REMOTION_TMP: join(atelier.dir, 'remotion-tmp') } })
+    writeFileSync(join(brief.dir, 'journal-claude.txt'), `${r.stdout}\n--- erreurs ---\n${r.stderr}`, 'utf8')
+    if (r.notFound) throw handoffError(brief, atelier.dir, 'Claude Code est introuvable sur ce poste.')
+    if (r.cancelled || r.timedOut || r.code !== 0 || !existsSync(brief.expectedFile))
+      throw handoffError(brief, atelier.dir, r.cancelled ? 'Exécution du Skill annulée.' : r.timedOut ? `Le Skill n’a pas fini en ${profile.timeoutMinutes} min.` : `Le Skill n’a pas produit ${brief.expectedFile} (journal : journal-claude.txt).`)
+  }
+  // Rendu muet : piste audio éventuelle retirée, StudioFlow pose la voix. Mixage inclus : gardé tel quel.
+  const out = profile.output
+  const source = join(ctx.dir.sources, 'scene-skill.mp4')
+  const copyArgs = out.audio === 'muette' ? ['-map', '0:v:0', '-c', 'copy', '-an'] : ['-c', 'copy']
+  const copy = await run(FFMPEG, ['-y', '-loglevel', 'error', '-i', brief.expectedFile, ...copyArgs, source], { signal: ctx.signal, timeoutMs: 300_000 })
+  const info = copy.code === 0 && existsSync(source) ? await probe(source) : null
+  const durationOk = !out.matchVoice || (info !== null && Number.isFinite(info.durationS) && Math.abs(info.durationS - voice.timeline.duration) <= 0.15)
+  if (!info?.video || info.video.codec !== 'h264' || info.video.width !== WIDTH || info.video.height !== HEIGHT || info.video.fps !== 30 || !durationOk || (out.audio === 'incluse' && !info.audio))
+    throw new AppError({
+      code: 'skill.format',
+      message: `Le rendu du Skill ne respecte pas le format : ${info?.video ? `${info.video.codec} ${info.video.width}×${info.video.height} ${info.video.fps} i/s, ${info.durationS.toFixed(2)} s${out.audio === 'incluse' && !info.audio ? ', sans audio' : ''}` : 'fichier illisible'} (attendu H.264 1080×1920 30 i/s${out.matchVoice ? `, ${voice.timeline.duration.toFixed(2)} s` : ''}).`,
+      kept: `Rendu du Skill conservé : ${brief.expectedFile}.`,
+      action: `Corrige le rendu (consigne : ${brief.consigne}) puis relance Scènes.`
+    })
+  copyFileSync(source, join(ctx.dir.temp, 'guided.mp4'))
+  writeAtomic(metaFile, JSON.stringify({ kind: 'external', inputsHash: null, audio: out.audio }))
+  const digest = skillDigest(skill.dir)
+  const pkg = profile.workspace.package as { dependencies?: Record<string, string> } | null
+  const manifest = { engine: 'natif', runner: RUNNER_VERSION, profile: { skill: profile.skill, origin, version: profile.version }, skill: { id: skill.id, revision: skill.revision, digest: skill.digest, filesDigest: digest }, atelier: atelier.dir, brief: brief.dir, composition: brief.composition, frames: brief.frames, dependencies: pkg?.dependencies ?? null }
+  const manifestFile = join(ctx.dir.sources, 'rendu-skill.json')
+  writeAtomic(manifestFile, JSON.stringify(manifest, null, 2))
+  return report([source, srt, manifestFile], [`Rendu du ${label} vérifié (révision ${pin}, profil ${origin}).`, 'Contrôle visuel recommandé : regarde les images de contrôle.'], 'Montage')
+}
 
 interface VoiceFile {
   mode: 'silent' | 'elevenlabs'
@@ -187,6 +269,7 @@ async function scenesStep(ctx: StepContext): Promise<StepReport> {
   const access = ctx.skillScene ?? null
 
   const engine = resolveEngine(ctx.video.settings)
+  if (engine === 'natif') return nativeScenes(ctx, voice, srt, metaFile)
   const cinema = engine === 'scene-3d'
   if (cinema || engine === 'guide') {
     const source = join(ctx.dir.sources, 'scene-skill.mp4')
@@ -335,7 +418,7 @@ async function renderStep(ctx: StepContext): Promise<StepReport> {
   writeAtomic(join(ctx.dir.renders, 'sondes.json'), JSON.stringify(stats.probes, null, 2))
 
   rmSync(partial, { force: true })
-  if (voice.audioFile) {
+  if (voice.audioFile && meta.audio !== 'incluse') {
     ctx.progress('Assemblage image et voix')
     const r = await run(
       FFMPEG,
@@ -353,7 +436,7 @@ async function renderStep(ctx: StepContext): Promise<StepReport> {
     renameSync(silent, partial)
   }
   renameSync(partial, final)
-  return report([final], [meta.kind === 'external' ? 'Rendu externe assemblé.' : `${stats.frames} images en ${(stats.captureMs / 1000).toFixed(1)} s, encodeur ${ctx.encoder}.`], 'Vérification')
+  return report([final], [meta.audio === 'incluse' ? 'Rendu du Skill gardé avec son propre mixage.' : meta.kind === 'external' ? 'Rendu externe assemblé.' : `${stats.frames} images en ${(stats.captureMs / 1000).toFixed(1)} s, encodeur ${ctx.encoder}.`], 'Vérification')
 }
 
 async function checkStep(ctx: StepContext): Promise<StepReport> {

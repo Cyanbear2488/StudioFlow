@@ -2,7 +2,13 @@
 
 Lire REVUE_CLAUDE.md pour le mode d’emploi, les contrôles et les tâches ouvertes. Les notes ci-dessous concernent les versions antérieures. Installer les dépendances des deux dossiers avec npm ci puis npm ci --prefix cinema. FFmpeg, ffprobe et Chrome ou Edge sont nécessaires pour le parcours 3D. Dans Nouvelle vidéo, choisir le moteur de rendu (Essentiel, Page animée par Claude, Scène 3D intégrée, Fichier guidé). La Scène 3D construit une mise en scène propre à chaque histoire (storyboard.json dans les sources de la vidéo). Dans Direction de voix, sélectionner les émotions par phrase. Les indications reconnues activent Eleven v3 pour la synthèse. Tester en muet avant d’autoriser une dépense.
 
-## Moteur Scène 3D (0.3.1)
+## Skill complet (0.3.1)
+
+StudioFlow orchestre les Skills : le Skill choisi fait la vidéo selon sa propre méthode. Nouvelle vidéo → choisis un Skill → moteur « Skill complet ». Après la voix, l’étape Scènes prépare `<données>/ateliers/<skill>-<révision>/briefs/<vidéo>/` et affiche la commande à lancer dans l’atelier (`claude "Lis briefs/…/CONSIGNE.md et fais ce qui est demandé."`). Quand le fichier rendu existe, relance Scènes : StudioFlow vérifie le format et assemble la voix. Lancement automatique : Réglages › Claude + case cochée pour la vidéo.
+
+Adapter un Skill sans toucher au code : copie `src/main/skills/profiles/generique.json` dans `<données>/skills/profils/`, mets le nom du Skill (en-tête `name:` de SKILL.md) dans `skill` et décris son livrable.
+
+## Moteur Scène 3D (0.3.1, figé)
 
 - Installer : `npm ci --prefix cinema`. Navigateur : Chrome ou Edge, détectés automatiquement ; sinon variable `STUDIOFLOW_BROWSER` (chemin complet de l’exécutable).
 - Essai hors interface : `node cinema/render.cjs brief.json sortie.mp4`, où brief.json contient `timeline` (phrases, et mots minutés si disponibles) et `storyboard` (voir `src/shared/storyboard.ts`). Sans storyboard, le moteur reprend la ville de nuit de la 0.3.

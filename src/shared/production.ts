@@ -47,19 +47,25 @@ export type VoiceMode = z.infer<typeof VoiceModeSchema>
  * - page-claude : page animée écrite par Claude d'après le STYLE.md d'un Skill ou le guide visuel du scripteur.
  * - scene-3d : moteur intégré Remotion + Three.js, mise en scène propre à l'histoire (storyboard).
  * - guide : MP4 muet produit hors de StudioFlow avec le Skill puis vérifié (fichier guidé).
- * - natif : adaptateur dédié à un Skill (non disponible dans cette version : refusé avant toute dépense).
+ * - natif : adaptateur dédié à un Skill (cartoon-3d-short) : atelier Remotion + brief, Claude Code exécute le Skill.
  * Les vidéos antérieures (booléens cinema / guidedRender) sont lues sans réécriture de la base : voir resolveEngine.
  */
 export const ENGINES = ['essentiel', 'page-claude', 'scene-3d', 'guide', 'natif'] as const
 export const EngineSchema = z.enum(ENGINES)
 export type Engine = z.infer<typeof EngineSchema>
 export const ENGINE_VERSION = 1
+/**
+ * Moteurs maison figés (vision 0.3.1 : StudioFlow orchestre les Skills, il ne fabrique pas ses propres rendus).
+ * Ils restent lisibles et relançables pour les vidéos existantes, mais ne sont plus proposés par défaut.
+ */
+export const FROZEN_ENGINES: readonly Engine[] = ['scene-3d', 'page-claude']
+
 export const ENGINE_LABELS: Record<Engine, string> = {
-  essentiel: 'Essentiel (intégré)',
-  'page-claude': 'Page animée par Claude',
-  'scene-3d': 'Scène 3D intégrée (Remotion + Three.js)',
-  guide: 'Fichier guidé (rendu externe)',
-  natif: 'Adaptateur natif du Skill'
+  essentiel: 'Essentiel (aperçu technique)',
+  'page-claude': 'Page animée par Claude (figé)',
+  'scene-3d': 'Scène 3D intégrée (figée)',
+  guide: 'Fichier guidé (tu lances le Skill toi-même)',
+  natif: 'Skill complet (Claude Code exécute le Skill)'
 }
 
 /** Moteur d'une vidéo, y compris pour les vidéos enregistrées avant le choix explicite. */
@@ -81,6 +87,8 @@ export const VideoSettingsSchema = z.object({
   /** Moteur choisi ; absent sur les vidéos antérieures (déduit par resolveEngine). */
   engine: EngineSchema.optional(),
   engineVersion: z.number().int().min(1).optional(),
+  /** Moteur natif : accord explicite pour que StudioFlow lance lui-même Claude Code sur le Skill (abonnement, long). */
+  autoSkillRun: z.boolean().optional(),
   /** Anciens indicateurs (0.3), conservés en lecture et tenus cohérents avec engine. */
   cinema: z.boolean().optional(),
   guidedRender: z.boolean().optional(),

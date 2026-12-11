@@ -1,4 +1,30 @@
-# StudioFlow 0.3.1 · Reprise par Claude (2026-12-11)
+# StudioFlow 0.3.1 · Orchestrateur de Skills (2026-12-11, suite)
+
+**Vision fixée par le propriétaire** (voir CLAUDE.md, PRD.md, ARCHITECTURE.md, ROADMAP.md) : StudioFlow orchestre les Skills, il ne fabrique pas ses propres rendus. Les moteurs maison sont figés.
+
+## Fait
+
+- [x] **Exécution universelle des Skills (moteur « Skill complet »).** Profil d’exécution en données (`src/shared/skillProfile.ts`, `src/main/skills/profiles/*.json`, `profiles.ts`) ; runner générique `src/main/production/skillRun.ts` : atelier par révision, brief par vidéo (script, plans, voix, mots minutés, consigne = étapes du profil + règles imposées + données de chaîne isolées), commande `claude` affichée par défaut, lancement automatique seulement avec l’autorisation globale ET l’accord coché pour la vidéo, vérification du format, voix posée ou mixage du Skill gardé, manifeste `rendu-skill.json`. Tout Skill importé avec un SKILL.md est accepté (profil générique) ; un profil personnel invalide est nommé avant la voix. Chemins de profil hors atelier refusés.
+- [x] **Moteurs maison figés.** Nouvelle vidéo : « Skill complet » d’abord, puis Fichier guidé, Essentiel (aperçu technique) ; Page animée seulement en aperçu explicite d’un style ; Scène 3D seulement pour reprendre une ancienne vidéo. Case d’accord « Lancer Claude Code automatiquement ». Consignes de mise en scène 3D (`stage`) retirées du prompt et du schéma du scripteur (lues encore dans les anciennes données). Option Scène 3D retirée du Calendrier ; l’Autopilot d’une chaîne avec Skill prépare un « Skill complet » (brief + commande, pas de lancement de plusieurs heures sans accord).
+- [x] Documents mis à jour : CLAUDE.md (vision), PRD.md (positionnement), ARCHITECTURE.md (couches, exécution d’un Skill), ROADMAP.md (P0/P1/P2), SKILLS_SYSTEM.md (profils).
+
+## Preuves
+
+- `npm run typecheck`, `npm run lint` : OK. `npx vitest run` : 125 réussis, 6 ignorés, 0 échec. Nouveau `tests/unit/skillRun.test.ts` (6) : profils (ordre, invalide), atelier (copie, traversée refusée), consigne (règles, bloc de données non refermable), runner réel sans accord → commande donnée, puis MP4 déposé → vérifié et assemblé, aucune synthèse.
+- E2E Linux (xvfb, sans « reprise » déjà connu) : 10 réussis, 1 échec propre à cet environnement (« assistant » : la case Réglages › Claude est grisée car Claude Code n’est pas connecté dans le conteneur).
+
+## Non vérifié
+
+- Exécution réelle d’un Skill par Claude Code (manuelle ou automatique) : aucune, ni ici ni sur le PC du propriétaire. Le profil cartoon-3d-short vient de la lecture du Skill de son PC, pas d’un essai.
+- Le lancement automatique (`claude -p … --permission-mode acceptEdits`) n’a qu’un test de construction des arguments.
+
+## Prochaine action
+
+1. Sur le PC du propriétaire : importer claude-animated-shorts, Nouvelle vidéo → Skill complet → test muet → lancer la commande affichée dans l’atelier, puis relancer Scènes. Mesurer durée et quota consommés.
+2. Tranche P0 suivante : scénariste multiniche (codes narratifs par niche, plusieurs hooks puis choix, 3 premières secondes, relances, anti-tournures IA, durée cible, balises, chiffres, contraintes du Skill) + agent critique indépendant avant toute génération coûteuse.
+3. Profil lemo-opuscar, écran Skills qui montre le profil et les règles imposées.
+
+# StudioFlow 0.3.1 · Reprise par Claude (2026-12-11, première partie : moteur 3D, désormais figé)
 
 Base : sources 0.3.0 de Codex (commit « Import StudioFlow 0.3.0 »), branche `claude/project-thread-mgpkbu`. Rien de Codex n'est retiré : Remotion/Three.js, émotions ElevenLabs, garde-fous de dépense, fichier guidé, tests.
 

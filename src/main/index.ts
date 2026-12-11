@@ -107,7 +107,14 @@ function start(): void {
         status: e2eScene !== undefined ? async () => ({ installed: true, version: 'doublure', loggedIn: true, authMethod: null, plan: null }) : claudeStatus,
         writer: e2eScene !== undefined ? async () => readFileSync(e2eScene, 'utf8') : claudeSceneWriter(runClaudeJson)
       }),
-      writer: (id) => (id ? new WriterRegistry(ws.paths.writers).get(id) : null)
+      writer: (id) => (id ? new WriterRegistry(ws.paths.writers).get(id) : null),
+      skillInfo: (id) => (skills ? skills.info(id) : null),
+      // Lancement automatique d'un Skill complet : réglage global ET accord par vidéo (vérifié par le runner).
+      claudeUnattended: () => ctx.config.get().claudeUnattended,
+      channelBrief: (channelId) => {
+        const c = ws.channels.get(channelId)
+        return { name: c.name, tone: c.settings.tone, characters: c.settings.characters, rules: c.settings.rules }
+      }
     })
     runner.start()
 

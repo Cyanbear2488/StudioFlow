@@ -15,6 +15,12 @@ Ces descriptions sont des points de départ. Lire les versions réellement impor
 4. Exécuter un diagnostic puis un court essai si le Skill le permet. Afficher « Inspecté », « Configuration requise », « Testé » ou « Bloqué » avec cause et solution.
 5. Épingler la version pour chaque production. Tester une mise à jour à part avant de changer le défaut. Conserver l’ancienne version et les styles personnalisés.
 
+## Profil d’exécution (0.3.1, remplace le contrat proposé ci-dessous)
+
+Un Skill n’a pas d’adaptateur codé. `src/shared/skillProfile.ts` décrit, en données, l’interface entre StudioFlow et le Skill : atelier, entrées fournies, livrable, étapes, règles imposées, outils autorisés, durée maximale. Ordre : profil personnel `<données>/skills/profils/*.json` (champ `skill` = nom dans SKILL.md) > profil livré > profil générique `*`. Profils livrés : `generique`, `cartoon-3d-short` (claude-animated-shorts : bridge Remotion + three.js, voix WAV 48 kHz et `words.json`, rendu muet 1080 × 1920 ; règles imposées : langue de la chaîne, pas de son Python ni de musique, pas de 2K, pas de vérificateur Opus max). Les règles imposées sont listées dans CONSIGNE.md et doivent être montrées au propriétaire : elles s’écartent du Skill d’origine.
+
+À faire : profil lemo-opuscar (vérifier Git Bash/WSL), écran Skills qui affiche et édite le profil, analyse automatique des capacités d’un Skill importé pour proposer un profil.
+
 ## Contrat interne proposé
 
 Exemple à compléter après inspection, indépendant des formats des dépôts.

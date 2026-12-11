@@ -2,7 +2,6 @@ import { ENGINE_VERSION, resolveEngine, STEPS, VideoCreateSchema, type RevisionP
 import { AppError } from '@shared/result'
 import type { Workspace } from '../app/context'
 import { videoDirs } from '../services/paths'
-import { checkEngine, engineUnavailable } from './engines'
 import { alignShots, billableCharacters, type Shot } from '@shared/writers'
 import type { JobDetail } from '../db/videos'
 
@@ -29,8 +28,9 @@ export function createVideo(ws: Workspace, raw: VideoCreateInput & { approvedCha
   // Choix explicite et versionné du moteur ; les anciens indicateurs restent cohérents pour la lecture.
   const engine = resolveEngine(settings)
   if (engine === 'guide' && !settings.skillId)
-    throw new AppError({ code: 'engine.needs_skill', message: 'Le fichier guidé suit les consignes d’un Skill : choisis un Skill ou un autre moteur.', kept: 'Ton texte est conservé dans le formulaire.', action: 'Sélectionne un Skill, ou choisis Scène 3D ou Essentiel.' })
-  if (engine === 'natif') throw engineUnavailable(engine, checkEngine(engine))
+    throw new AppError({ code: 'engine.needs_skill', message: 'Le fichier guidé suit les consignes d’un Skill : choisis un Skill ou un autre moteur.', kept: 'Ton texte est conservé dans le formulaire.', action: 'Sélectionne un Skill, ou choisis Essentiel pour un aperçu technique.' })
+  if (engine === 'natif' && !settings.skillId)
+    throw new AppError({ code: 'engine.needs_skill', message: 'Le moteur « Skill complet » exécute un Skill : choisis le Skill de cette vidéo.', kept: 'Ton texte est conservé dans le formulaire.', action: 'Sélectionne le Skill, ou choisis un autre moteur.' })
   Object.assign(settings, { engine, engineVersion: ENGINE_VERSION, cinema: engine === 'scene-3d', guidedRender: engine === 'guide' })
   assertApproved(settings.voiceMode, billableCharacters(input.script), raw.approvedCharacters, false)
   return ws.videos.create({
