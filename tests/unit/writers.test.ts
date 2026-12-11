@@ -112,7 +112,7 @@ describe('texte écrit par un scripteur', () => {
   it('consigne : méthode du scripteur, format détaillé, personnages, données toujours délimitées', () => {
     const p = buildScriptPrompt({ ...base, writer: parseWriterMarkdown(ABSURDE_MD) }, 'headless')
     expect(p).toMatch(/Scripteur : « Absurde des machines géantes »/)
-    expect(p).toMatch(/<methode>[\s\S]*Retombée absurde[\s\S]*<\/methode>/)
+    expect(p).toMatch(/<methode>[\s\S]*retombée absurde visible[\s\S]*<\/methode>/)
     expect(p).toMatch(/shots : exactement un élément par phrase/)
     expect(p).toMatch(/balises d’émotion ElevenLabs/)
     expect(p).toMatch(/environ 30 secondes, soit à peu près 75 mots/)

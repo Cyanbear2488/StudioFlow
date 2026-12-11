@@ -208,7 +208,7 @@ export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual')
         '- sentences : les phrases dites, SANS aucune balise entre crochets (ce sont les sous-titres).',
         `- shots : exactement un élément par phrase, dans le même ordre, avec beat (${BEATS.join(', ')}), voice et visual.`,
         w?.voiceTags || r.niche
-          ? `- voice : la même phrase, mot pour mot, avec les balises d’émotion ElevenLabs entre crochets, choisies uniquement parmi : ${KNOWN_TAGS.map((t) => `[${t}]`).join(', ')}. Ne change aucun autre mot. Direction vocale : balise juste avant le segment qu’elle colore, une phrase sur trois au plus, aux moments qui comptent (hook, bascule, chute) ; points de suspension pour une pause ; un mot en MAJUSCULES pour l’emphase, une ou deux fois par script au plus.`
+          ? `- voice : la même phrase, mot pour mot, avec les balises d’émotion ElevenLabs entre crochets, choisies uniquement parmi : ${KNOWN_TAGS.map((t) => `[${t}]`).join(', ')}. Ne change aucun autre mot. Direction vocale : balise juste avant le segment qu’elle colore (jamais seule ni en fin de phrase), une phrase sur trois au plus, aux moments qui comptent (hook, bascule, chute) ; points de suspension pour une pause ; un mot en MAJUSCULES pour l’emphase, une ou deux fois par script au plus.`
           : '- voice : la même phrase, mot pour mot, sans balise.',
         '- visual : ce qu’on voit pendant la phrase, concret et dessinable.',
         '- hooks, caption, factNotes : si la méthode les demande. caption : légende de publication qui prolonge la curiosité sans révéler la chute.',
@@ -223,14 +223,14 @@ export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual')
     ? [
         'Tu révises la narration existante d’une courte vidéo verticale pour StudioFlow.',
         `Consigne du propriétaire : ${JSON.stringify(r.revision.instruction)}`,
-        'Applique uniquement cette consigne. Garde inchangées les phrases qu’elle ne vise pas, dans le même ordre, mot pour mot (et leurs détails).'
+        'Applique cette consigne : réécris franchement les phrases qu’elle vise (tu peux en ajouter, en retirer ou en fusionner si elle le demande). Garde inchangées les autres phrases, dans le même ordre, mot pour mot (et leurs détails). Le script final doit rester une seule logique où chaque phrase découle de la précédente.'
       ]
     : [
         'Tu écris la narration d’une courte vidéo verticale pour StudioFlow.',
         `Langue : ${r.language}. Longueur visée : environ ${r.targetSeconds} secondes, soit à peu près ${words} mots.`
       ]
   const craft = r.revision
-    ? []
+    ? [...(r.niche ? [nicheBrief(r.niche)] : []), ...recipePrompt(recipeFor(w), r.series ?? null)]
     : [
         ...(r.niche ? [nicheBrief(r.niche)] : []),
         'Exigences de rétention :',

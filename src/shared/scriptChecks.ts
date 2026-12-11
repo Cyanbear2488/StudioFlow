@@ -9,7 +9,7 @@ import { RECIPE, recipeFor, type RecipeOverrides } from './recipe'
  */
 
 export interface ScriptIssue {
-  code: 'duree' | 'hook_long' | 'cliche' | 'balise' | 'balises_trop' | 'structure' | 'chiffre_non_source' | 'phrase_longue' | 'contre_pied' | 'phrases_moyennes' | 'fin' | 'chiffre_retour' | 'appat'
+  code: 'duree' | 'hook_long' | 'cliche' | 'balise' | 'balises_trop' | 'structure' | 'chiffre_non_source' | 'phrase_longue' | 'contre_pied' | 'phrases_moyennes' | 'fin' | 'fin_coupee' | 'chiffre_retour' | 'appat'
   severity: 'bloquant' | 'conseil'
   message: string
   /** Index de phrase concerné (0 = première), null si global. */
@@ -105,6 +105,10 @@ export function checkScript(script: { sentences: string[]; shots: (Shot | null)[
     if (!beats.has('hook')) issues.push({ code: 'structure', severity: 'conseil', sentence: 0, message: 'Aucune phrase marquée comme hook.' })
     if (!beats.has('chute')) issues.push({ code: 'structure', severity: 'conseil', sentence: null, message: 'Aucune chute marquée.' })
   }
+
+  const lastSentence = cleanSpeech(sentences.at(-1) ?? '').trim()
+  if (lastSentence && /(…|\.\.\.|:|,)$/.test(lastSentence))
+    issues.push({ code: 'fin_coupee', severity: 'bloquant', sentence: sentences.length - 1, message: 'La dernière phrase est coupée : termine-la (question complète ou phrase finie).' })
 
   if (recipe.enabled && sentences.length >= 4) {
     // Contre-pied avant 4 s : une relance (ou à défaut la 2e phrase) doit commencer avant.

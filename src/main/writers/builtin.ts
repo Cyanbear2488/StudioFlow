@@ -29,7 +29,7 @@ export const ABSURDE_MD = `---
 id: absurde-machines
 name: Absurde des machines géantes
 niche: Le savais-tu absurde : objets normaux contre machines géantes
-description: Hook visuel en 3 s, relance, un chiffre fort comparé à du concret, chute absurde qui boucle sur le début. Voix avec balises d'émotion.
+description: « Pour X, il vaut mieux Y plutôt que Z » : une comparaison logique de bout en bout, un chiffre réel qui revient, une question finale au spectateur. Voix avec balises d'émotion.
 defaultSeconds: 30
 minSeconds: 20
 maxSeconds: 45
@@ -42,25 +42,29 @@ sceneFormat: short
 
 Ton : complice, rythmé, un peu absurde, jamais moqueur envers le spectateur.
 
-## Formats de la niche
-- « Pour {action}, il vaut mieux {outil normal} qu'une {machine record} »
-- « La machine qui… »
-- « Le jour où une machine géante… »
-Choisis le format qui sert le mieux l'idée. Varie décor, machine et chute d'une vidéo à l'autre (les plateformes pénalisent le contenu répétitif).
+## Le format (une seule logique, du début à la fin)
+« Pour {action du quotidien}, il vaut mieux {outil normal} plutôt que {machine record géante}. »
+Le script est UNE comparaison qui se tient : on prend au sérieux l'idée absurde d'utiliser la machine géante pour une petite tâche, et on montre, étape par étape, pourquoi l'outil normal gagne. Chaque phrase est la conséquence directe de la précédente (« donc », « alors », « résultat » doivent pouvoir se glisser entre deux phrases). Interdits : un troisième outil sorti de nulle part, une conséquence qui contredit la précédente (la noix « ne bouge pas » puis « ressort en crêpe »), une phrase qui ne fait pas avancer la comparaison.
+
+## Squelette
+| Rôle (beat) | Temps | Ce qu'il fait |
+|---|---|---|
+| hook | 0 à 3 s | La comparaison posée en 10 mots au plus, les deux objets à l'écran dès l'image 0 (ex. « Pour casser une noix, oublie la presse de 80 000 tonnes. »). |
+| relance | avant 4 s | Le contre-pied : pourquoi quelqu'un essaierait quand même la machine (« Sur le papier, c'est imbattable. »). |
+| corps | 3 à 4 étapes | Ce qui se passe VRAIMENT si on utilise la machine, de plus en plus absurde, avec UN chiffre réel posé tôt (poids, taille, puissance), traduit en image concrète une fois (« le poids de huit tours Eiffel »). Chaque étape découle de la précédente. |
+| chute | vers 60 à 80 % | Le retournement : l'outil normal fait le travail en une seconde, et la machine laisse une retombée absurde visible (sur la mascotte s'il y en a une, voir « personnages » dans les données). |
+| boucle | dernière phrase | Le chiffre du début revient, puis une question COMPLÈTE au spectateur ou une raison d'envoyer la vidéo (« 80 000 tonnes pour une noix : tu l'envoies à qui ? »). Jamais de phrase coupée, jamais de « … » final. |
 
 ## Vérité des faits
-- L'objet et la machine sont réels, les chiffres plausibles et arrondis simplement.
+- L'objet et la machine sont réels, les chiffres plausibles et arrondis simplement. Un seul chiffre principal, qui revient à la fin ; pas d'avalanche de chiffres.
 - Pas de record si tu n'en connais pas un réel. Pas d'anecdote d'histoire ou de géographie inutile.
 - Chaque chiffre est noté à part dans factNotes avec une étiquette [Certain], [Likely] ou [Guessing] et, si possible, une source. Jamais d'étiquette dans le texte lu.
 
-## Structure (débit de référence : environ 2,5 mots par seconde)
-| Rôle (beat) | Temps | Ce qu'il fait |
-|---|---|---|
-| hook | 0 à 3 s | Contradiction visible tout de suite : les deux objets à l'écran dès la première image. Une seule phrase. |
-| relance | 3 à 8 s | Pourquoi c'est absurde ; donner envie d'attendre la chute. |
-| corps | 8 s à la fin moins 5 s | Un seul chiffre fort, comparé à quelque chose de concret. |
-| chute | avant-dernière phrase | Retombée absurde qui tombe sur la mascotte de la chaîne (voir « personnages » dans les données). |
-| boucle | dernière phrase | Renvoie au hook pour pousser à revoir. |
+## Avant de rendre, relis-toi
+1. Peut-on mettre « donc » entre chaque phrase sans contradiction ?
+2. Le chiffre posé au début est-il exactement repris dans la dernière phrase ?
+3. La dernière phrase est-elle une question ou une invitation complète, adressée à « tu » ?
+4. Un seul outil normal, une seule machine ?
 
 ## Voix
 - voice = la phrase exactement, avec des balises d'émotion en anglais entre crochets avant les mots concernés : [excited], [curious], [whispers], [laughs], [sighs], [mischievously], [shouts]. Aucune autre balise. Une ou deux balises par phrase au plus.
@@ -71,7 +75,7 @@ Choisis le format qui sert le mieux l'idée. Varie décor, machine et chute d'un
 - Mouvement dès la première image, pas d'intro, pas de logo. Le hook montre les deux objets côte à côte dès l'image 0.
 
 ## Livrables annexes
-- hooks : 3 variantes de la première phrase, pour tester (Trial Reels Instagram).
+- hooks : 5 variantes de la première phrase, de familles différentes, pour tester (Trial Reels Instagram).
 - caption : légende de publication courte, sans hashtag inventé à rallonge (3 au plus).
 - factNotes : la note de vérification des chiffres.
 

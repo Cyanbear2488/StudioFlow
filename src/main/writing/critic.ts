@@ -151,8 +151,25 @@ export function buildCriticPrompt(c: CriticInput): string {
 }
 
 /** Consigne de révision transmise au scénariste, construite à partir du rapport (bornée). */
+/** Ce qu'il faut changer quand un critère est sous le seuil (le critique ne donne pas toujours de correction pour chacun). */
+export const CRITERIA_FIX: Record<Criterion, string> = {
+  hook: 'réécris la première phrase : 10 mots au plus, une question folle, une règle du monde ou un miroir, avec un enjeu qu’on voit',
+  premieres_secondes: 'l’enjeu doit être compris avant 3 s : pose les deux éléments de la comparaison dans la première phrase',
+  curiosite: 'chaque phrase doit ouvrir une question ou ajouter un détail nouveau ; supprime celles qui répètent',
+  clarte: 'phrases de 6 à 8 mots, une idée par phrase, chaque phrase est la conséquence de la précédente',
+  chute: 'la chute doit découler logiquement de ce qui précède et surprendre',
+  structure: 'contre-pied avant 4 s, montée en 3 à 4 étapes enchaînées, retournement vers 60 %, le chiffre du début repris à la fin',
+  fin_spectateur: 'réécris la DERNIÈRE phrase : une question complète adressée à « tu » ou une raison d’envoyer la vidéo à quelqu’un, sans phrase coupée ni « … » final',
+  naturel: 'remplace les tournures génériques par des mots qu’on dirait à un ami',
+  exactitude: 'garde seulement des chiffres réels, arrondis simplement, notés dans factNotes',
+  niche: 'respecte les codes de la niche décrits plus haut',
+  contraintes_skill: 'respecte les contraintes narratives du Skill visuel'
+}
+
 export function revisionInstruction(report: CriticReport, issues: ScriptIssue[], hooks: string[]): string {
+  const low = CRITERIA.filter((c) => report.scores[c] !== undefined && (report.scores[c] as number) < MIN_SCORE + 1)
   const lines = [
+    ...low.map((c) => `Critère « ${CRITERIA_LABELS[c]} » noté ${report.scores[c]}/10 (à remonter au-dessus de ${MIN_SCORE + 1}) : ${CRITERIA_FIX[c]}.`),
     ...(report.bestHook > 0 && hooks[report.bestHook - 1] ? [`Remplace la première phrase par ce hook (ou une version encore plus forte du même angle) : « ${hooks[report.bestHook - 1]} ».`] : []),
     ...issues.filter((i) => i.severity === 'bloquant').map((i) => `${i.sentence !== null ? `Phrase ${i.sentence + 1} : ` : ''}${i.message} Corrige.`),
     ...report.corrections.map((c) => `${c.sentence >= 0 ? `Phrase ${c.sentence + 1} : ` : ''}${c.problem} → ${c.request}`),

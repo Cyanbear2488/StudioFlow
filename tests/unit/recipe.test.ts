@@ -53,3 +53,15 @@ describe('recette de rétention (valeurs par défaut)', () => {
     expect(RETENTION_HINTS.join(' ')).toMatch(/1 à 4 mots/)
   })
 })
+
+describe('révision ciblée', () => {
+  it('un critère faible reçoit une consigne précise, une fin coupée bloque', async () => {
+    const { revisionInstruction, CRITERIA } = await import('../../src/main/writing/critic')
+    const scores = Object.fromEntries(CRITERIA.map((c) => [c, 8])) as Record<string, number>
+    scores.fin_spectateur = 4
+    const t = revisionInstruction({ scores, bestHook: 0, bestHookWhy: '', corrections: [], factRisks: [], summary: '' }, [], [])
+    expect(t).toMatch(/Fin tournée vers le spectateur.*4\/10.*DERNIÈRE phrase/)
+    const cut = check(['Pour une noix, oublie la presse.', 'Sur le papier, imbattable.', 'Elle pèse 80 000 tonnes.', 'Et ton pote, lui, choisirait…'])
+    expect(cut.find((i) => i.code === 'fin_coupee')?.severity).toBe('bloquant')
+  })
+})

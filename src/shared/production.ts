@@ -213,7 +213,20 @@ export interface VoiceStatus {
 /** Découpe un texte libre en phrases (une ligne = une phrase, sinon ponctuation forte). */
 export function splitScript(text: string): string[] {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
-  return lines.flatMap((l) => l.match(/[^.!?…]+[.!?…]+["»”)]*|[^.!?…]+$/g)?.map((s) => s.trim()).filter(Boolean) ?? [])
+  const out: string[] = []
+  for (const line of lines) {
+    // Fin de phrase : . ! ? ou … suivis d'une majuscule, d'une balise ou de la fin de ligne.
+    // « 80 000 tonnes… et c'est » reste une seule phrase (pause dite, pas une fin).
+    const parts = line.split(/(?<=[.!?…]["»”)]*)\s+(?=[\p{Lu}«"\[(¿¡\d])/u).map((x) => x.trim()).filter(Boolean)
+    for (const part of parts) {
+      // Une balise seule (« [laughs] ») se rattache à la phrase précédente : jamais de phrase sans texte.
+      if (!cleanSpeech(part) && out.length) out[out.length - 1] = `${out[out.length - 1]} ${part}`
+      else out.push(part)
+    }
+  }
+  // Balise seule en tête de script : rattachée à la phrase suivante.
+  while (out.length > 1 && !cleanSpeech(out[0]!)) out.splice(0, 2, `${out[0]} ${out[1]}`)
+  return out
 }
 
 /** Caractères facturés par ElevenLabs : phrases jointes par une espace. */
