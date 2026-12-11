@@ -226,6 +226,11 @@ export function CalendarView({ channel, onOpenVideo }: { channel: Channel; onOpe
                     Ouvrir la vidéo
                   </Button>
                 )}
+                {['waiting_user', 'failed', 'stopped', 'missed'].includes(r.state) && (
+                  <Button className="mt-1" variant="ghost" onClick={() => call('autopilot:retryRun', { channelId: channel.id, runId: r.id }).then(setView).catch((e) => setError(errorInfo(e)))}>
+                    Relancer ce créneau
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

@@ -28,13 +28,14 @@ export const AutopilotSettingsSchema = z.object({
 })
 export type AutopilotSettings = z.infer<typeof AutopilotSettingsSchema>
 
-export const RUN_STATES = ['queued', 'writing', 'retry', 'started', 'waiting_user', 'failed', 'missed', 'stopped'] as const
+export const RUN_STATES = ['queued', 'writing', 'retry', 'reserved', 'started', 'waiting_user', 'failed', 'missed', 'stopped'] as const
 export type RunState = (typeof RUN_STATES)[number]
 
 export const RUN_STATE_LABELS: Record<RunState, string> = {
   queued: 'En attente',
   writing: 'Écriture du texte',
   retry: 'Nouvelle tentative prévue',
+  reserved: 'Budget voix réservé',
   started: 'Vidéo lancée',
   waiting_user: 'Action requise',
   failed: 'Échec',

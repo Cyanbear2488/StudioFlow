@@ -192,12 +192,14 @@ export class AutopilotScheduler {
         const used = repo.charactersThisMonth(run.channelId)
         if (!settings.voiceId) {
           return finish('waiting_user', 'Choisis une voix ElevenLabs avant le prochain créneau.', { state: 'waiting_user', ideaId: pick.idea.id })
-        } else if (used + chars > settings.monthlyCharacterBudget) {
+        } else if (used + chars > settings.monthlyCharacterBudget || !repo.reserveCharacters(run.id, run.channelId, chars, settings.monthlyCharacterBudget)) {
           return finish('waiting_user', 'Budget mensuel ElevenLabs atteint. Idée conservée, aucun rendu muet.', { state: 'waiting_user', ideaId: pick.idea.id })
         }
       }
       const billable = voiceMode === 'elevenlabs'
-      const video = createVideo(ws, {
+      let video
+      try {
+        video = createVideo(ws, {
         channelId: channel.id,
         ideaId: pick.idea.id,
         title: script.title,
@@ -217,6 +219,10 @@ export class AutopilotScheduler {
         // Accord donné à l'avance par le budget que le propriétaire a configuré pour l'Autopilot.
         approvedCharacters: billable ? chars : undefined
       })
+      } catch (e) {
+        repo.releaseCharacters(run.id)
+        throw e
+      }
       this.deps.wakeProduction()
       finish('started', `Vidéo « ${script.title} » lancée (${billable ? `voix ${settings.voiceName ?? ''}, ${chars} caractères dans le budget` : 'test muet'}). Elle restera dans la bibliothèque : rien n’est publié.`, {
         state: 'started',

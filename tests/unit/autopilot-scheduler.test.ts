@@ -207,3 +207,28 @@ describe('Autopilot (horloge simulée, doublure de Claude, aucun appel réel)', 
     expect(s.state.writes).toBe(1)
   })
 })
+
+describe('budget réservé et relance d’un créneau', () => {
+  it('deux réservations ne dépassent jamais le budget ; relance seulement des créneaux arrêtés', () => {
+    const t = tempDir()
+    const { db } = openDatabase(join(t.dir, 'db.sqlite'), { backupDir: t.dir })
+    cleanups.push(() => {
+      db.close()
+      t.cleanup()
+    })
+    const channels = new ChannelRepository(db)
+    const ch = channels.create({ name: 'Budget' })
+    const repo = new AutopilotRepository(db, () => new Date('2026-12-11T16:55:00Z'))
+    const a = repo.reserve(ch.id, '2026-12-11 18:00', '2026-12-11T17:00:00.000Z', 'queued')!
+    const b = repo.reserve(ch.id, '2026-12-11 19:00', '2026-12-11T18:00:00.000Z', 'queued')!
+    expect(repo.reserveCharacters(a.id, ch.id, 700, 1000)).toBe(true)
+    expect(repo.reserveCharacters(b.id, ch.id, 400, 1000)).toBe(false)
+    expect(repo.charactersThisMonth(ch.id)).toBe(700)
+    repo.releaseCharacters(a.id)
+    expect(repo.charactersThisMonth(ch.id)).toBe(0)
+    expect(repo.retryNow(b.id)).toBe(false) // encore en attente : rien à relancer
+    repo.update(b.id, { state: 'waiting_user', message: 'Action requise' })
+    expect(repo.retryNow(b.id)).toBe(true)
+    expect(repo.dueRetries('2026-12-11T17:00:00Z').map((r) => r.id)).toEqual([b.id])
+  })
+})

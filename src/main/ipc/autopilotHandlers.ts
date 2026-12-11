@@ -51,6 +51,14 @@ export function registerAutopilotIpc(ctx: AppContext, handle: Handle, deps: Auto
     return { paused: true, stopped }
   })
 
+  handle('autopilot:retryRun', z.object({ channelId: z.string().regex(/^[a-z0-9-]{8,64}$/), runId: z.string().uuid() }), ({ channelId, runId }) => {
+    if (!deps.repo().retryNow(runId))
+      throw new AppError({ code: 'autopilot.not_retryable', message: 'Ce créneau ne peut pas être relancé (déjà lancé ou en cours).', kept: 'Rien n’a changé.', action: 'Recharge le calendrier.' })
+    log('info', `Créneau Autopilot ${runId} relancé par le propriétaire`)
+    if (!ctx.config.get().automationPaused) void deps.scheduler().tick()
+    return view(channelId)
+  })
+
   handle('autopilot:resumeAll', null, () => {
     ctx.config.update({ automationPaused: false })
     log('info', 'Automatisation globale réactivée par le propriétaire')

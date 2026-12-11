@@ -55,6 +55,7 @@ export interface IpcApi {
   'autopilot:save': { input: AutopilotSaveInput; output: AutopilotView }
   'autopilot:stopAll': { input: void; output: { paused: boolean; stopped: number } }
   'autopilot:resumeAll': { input: void; output: { paused: boolean; stopped: number } }
+  'autopilot:retryRun': { input: { channelId: string; runId: string }; output: AutopilotView }
   'videos:versions': { input: { id: string }; output: Video[] }
   'videos:create': { input: VideoCreateInput & { approvedCharacters?: number }; output: Video }
   'videos:planRevision': { input: { id: string; script: string[]; shots?: (Shot | null)[] | null }; output: RevisionPlan }
@@ -115,6 +116,7 @@ export const IPC_CHANNELS = [
   'autopilot:save',
   'autopilot:stopAll',
   'autopilot:resumeAll',
+  'autopilot:retryRun',
   'videos:versions',
   'videos:create',
   'videos:planRevision',
