@@ -43,6 +43,10 @@ describe('archives', () => {
   it('lit le format de liste de bsdtar', () => {
     expect(parseListing('-rw-rw-r--  0 0      0        1063 Nov 01 06:56 depot/LICENSE')).toEqual({ path: 'depot/LICENSE', size: 1063, type: 'file' })
     expect(parseListing('lrwxrwxrwx  0 0      0           0 Nov 01  2025 depot/lien -> /etc/passwd')?.type).toBe('link')
+    // Windows en français : mois localisé, ordre différent, nom avec espaces.
+    expect(parseListing('-rw-rw-r--  0 0      0        1063 déc. 10 15:02 depot/mon fichier.md')).toEqual({ path: 'depot/mon fichier.md', size: 1063, type: 'file' })
+    expect(parseListing('drwxrwxr-x  0 0      0           0 10 déc.  2025 depot/src/')).toEqual({ path: 'depot/src/', size: 0, type: 'dir' })
+    expect(parseListing('n’importe quoi')).toBeNull()
   })
   it('refuse traversée, chemin absolu, lien et taille excessive', () => {
     const f = (path: string, type: 'file' | 'link' = 'file', size = 1) => [{ path, size, type }]
