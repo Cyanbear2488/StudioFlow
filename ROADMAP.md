@@ -14,6 +14,8 @@ StudioFlow orchestre les Skills ; il ne développe plus de moteur de rendu maiso
 | P1 | Tendances et idées ; mémoire éditoriale par chaîne ; QA intelligente ; automatisation complète | Une série produite sans intervention hors validations choisies |
 | P2 | Publication multiplateforme ; analyse et amélioration continue | Performances relues et réinjectées dans le scénariste |
 
+État au 2026-12-11 soir : tout est construit et testé avec des doublures (voir TASKS.md). Restent les conditions de sortie réelles : deux Skills sur le PC du propriétaire, comparaison à l’aveugle des scripts, essai voix eleven_v3, comptes de publication.
+
 ## Phases d’origine (socle, conservées pour référence)
 
 Chaque phase produit une démonstration vérifiable. Construire tôt un parcours vertical minimal, puis l’enrichir. Ne pas attendre la fin pour essayer le rendu réel.

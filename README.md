@@ -8,6 +8,13 @@ StudioFlow orchestre les Skills : le Skill choisi fait la vidéo selon sa propre
 
 Choisir le modèle (moins de quota avec Sonnet) : champ `"model": "sonnet"` du profil. Adapter un Skill sans toucher au code : copie `src/main/skills/profiles/generique.json` dans `<données>/skills/profils/`, mets le nom du Skill (en-tête `name:` de SKILL.md) dans `skill` et décris son livrable.
 
+## Écriture, contrôle et publication (0.4)
+
+- Chaîne → **Niche** (8 niches), **Pays des tendances**, **Dossier Viral Hunter**. Idées → « Voir les tendances ».
+- Écrire avec Claude : le scénariste écrit, le critique note (9 critères) et fait corriger 2 fois au plus. Rapport `rapport-critique.md` dans le dossier de travail. Un script rejeté bloque la voix et le Skill complet sauf « Produire quand même ».
+- Vérification : avertissements « À regarder » (rythme, image figée, niveau sonore, silences) ; nécessitent un FFmpeg complet, sinon « Non mesuré ».
+- Export : dossier `publication/` avec un fichier par plateforme. Rien n’est publié. Statistiques → « Noter la publication / la mesure » (lien, vues, rétention) : nourrit la mémoire et le rapport de performance.
+
 ## Moteur Scène 3D (0.3.1, figé)
 
 - Installer : `npm ci --prefix cinema`. Navigateur : Chrome ou Edge, détectés automatiquement ; sinon variable `STUDIOFLOW_BROWSER` (chemin complet de l’exécutable).

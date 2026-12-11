@@ -25,7 +25,7 @@ Hors périmètre : moteurs 3D, personnages ou styles maison, et « version simpl
 | Idées | Classer par sujet, nouveauté et adéquation à la chaîne. Expliquer chaque recommandation. Marquer les sujets déjà traités. |
 | Calendrier | Distinguer production et publication. Déplacer un créneau, suspendre une série, vérifier plateforme, compte et fuseau. |
 | Assistant | Comprendre des demandes contextualisées. Montrer le périmètre et le coût avant toute action sensible. |
-| Statistiques | Vues, rétention disponible, résultats par style, dates de collecte et recommandations. Afficher « indisponible » si une donnée manque. |
+| Statistiques | Vues, rétention disponible, résultats par niche, Skill, scripteur et type de hook, dates de collecte et recommandations. Saisie manuelle du lien et des chiffres tant qu’aucun compte n’est connecté. Afficher « indisponible » si une donnée manque. |
 | Réglages | Comptes, quotas connus, voix, disque, ressources, journaux, démarrage Windows et zone de notification. |
 
 ## Modes par chaîne
@@ -38,7 +38,7 @@ Hors périmètre : moteurs 3D, personnages ou styles maison, et « version simpl
 
 Une chaîne conserve ses préférences et performances séparément. Une vidéo garde une copie de ses paramètres d’origine. Changer de style ne modifie jamais les anciennes vidéos. Une correction crée une nouvelle version et signale les étapes à refaire avant consommation de crédits.
 
-L’export comprend MP4, miniature, titre, description, hashtags, sous-titres si disponibles et manifeste de production. Utiliser les médias fournis et autorisés. Pour la bande-son musicale, accepter uniquement les pistes que l’utilisateur fournit pour ce projet. Sans piste, conserver voix et effets seuls.
+L’export comprend MP4, miniature, titre, description, hashtags, un paquet par plateforme (`publication/`), sous-titres si disponibles et manifeste de production. Utiliser les médias fournis et autorisés. Pour la bande-son musicale, accepter uniquement les pistes que l’utilisateur fournit pour ce projet. Sans piste, conserver voix et effets seuls.
 
 ## Critères de réussite
 

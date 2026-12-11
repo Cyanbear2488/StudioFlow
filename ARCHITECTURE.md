@@ -16,13 +16,14 @@ Electron + React + TypeScript + Vite, Tailwind, shadcn/ui, Lucide et Motion. SQL
 
 | Couche | Rôle | État 0.3.1 |
 |---|---|---|
-| Intelligence éditoriale | niches, tendances, idées, concurrence, mémoire par chaîne | idées classées, assistant ; tendances à faire (P1) |
-| Intelligence narrative | Scénariste, Hook Specialist, Script Reviewer (critique indépendant), Retention Specialist | scripteurs par niche (Markdown) ; agents critique et rétention à faire (P0) |
-| Direction vocale | ElevenLabs, balises d’émotion dans le script, eleven_v3 imposé si balise | fait (`src/shared/emotions.ts`, `production/voice.ts`) |
-| Skill Manager | import inspecté, profil d’exécution, atelier par révision, brief par vidéo, exécution par Claude Code, vérification | `skills/registry.ts`, `skills/profiles.ts`, `production/skillRun.ts` |
-| Contrôle qualité | format, noir, débordement, images de contrôle, corrections bornées | existant ; QA visuelle intelligente à faire (P1) |
-| Automatisation | Autopilot, budget, reprise | existant ; réservation de budget à faire |
-| Intelligence analytique | statistiques, apprentissage | à faire (P2) |
+| Intelligence éditoriale | niches, tendances, idées, concurrence, mémoire par chaîne | `shared/niches.ts`, `editorial/trends.ts` (Google Trends RSS, Viral Hunter), `editorial/memory.ts` |
+| Intelligence narrative | Scénariste, Hook Specialist, Script Reviewer (critique indépendant), Retention Specialist | `adapters/claude.ts` (scénariste : niche, 5 hooks, 3 s, anti-clichés), `shared/scriptChecks.ts`, `writing/critic.ts`, `writing/pipeline.ts` (2 réécritures max, porte avant dépense) |
+| Direction vocale | ElevenLabs, balises d’émotion dans le script, eleven_v3 imposé si balise | `shared/emotions.ts`, `production/voice.ts`, règles de placement dans le prompt |
+| Skill Manager | import inspecté, analyse, profil d’exécution, atelier par révision, brief par vidéo, exécution par Claude Code, vérification | `skills/registry.ts`, `skills/analyze.ts`, `skills/profiles.ts`, `production/skillRun.ts` |
+| Contrôle qualité | format, noir, débordement, rythme, gel, LUFS, silences, verdict narratif | `production/steps.ts`, `production/qa.ts` (avertissements non bloquants) |
+| Automatisation | Autopilot, budget réservé en transaction, reprise de créneau | `db/autopilot.ts`, `autopilot/scheduler` |
+| Publication | paquet par plateforme, adaptateurs non connectés | `shared/publication.ts`, `publishing/adapters.ts` ; aucun envoi |
+| Intelligence analytique | mesures saisies, rétention, rapport par niche/Skill/scripteur/hook | `editorial/analytics.ts`, `editorial/memory.ts` |
 
 ### Exécution universelle d’un Skill (moteur `natif`, « Skill complet »)
 

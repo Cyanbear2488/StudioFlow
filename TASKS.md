@@ -1,3 +1,37 @@
+# StudioFlow 0.4 · Plan du propriétaire terminé dans le code (2026-12-11, fin de journée)
+
+Toutes les étapes P0, P1 et P2 de la vision sont construites et testées avec des doublures. Ce qui demande un compte, une clé ou un accord du propriétaire est construit jusqu'au branchement et signalé.
+
+## Fait
+
+- [x] **P0 · Scénariste multiniche** (`src/main/adapters/claude.ts`, `src/shared/niches.ts`) : 8 niches (horreur, histoire, storytelling, science, divertissement, motivation, mystères, business) avec promesse, hooks, relances, structure, pièges, rigueur des chiffres et émotions. Règle des 3 premières secondes (première phrase bornée au débit de la voix), 5 hooks puis choix, liste anti-tournures IA, contraintes narratives du Skill (`narrative` du profil), mémoire de la chaîne en données. Niche par chaîne, modifiable par vidéo. Le scénariste propose aussi légende et 3 à 5 hashtags.
+- [x] **P0 · Critique indépendant** (`src/main/writing/critic.ts`, `pipeline.ts`) : contrôles locaux gratuits (`src/shared/scriptChecks.ts` : durée, hook long, 30 clichés, phrases longues, balises, chiffres non sourcés en niche stricte), puis second appel Claude qui note 9 critères sur 10, choisit le meilleur hook, demande des corrections. Verdict : chaque critère ≥ 6, moyenne ≥ 7,5, aucun contrôle bloquant. Au plus 2 réécritures ciblées. Rapport `rapport-critique.md/.json`. Voix ElevenLabs et Skill complet refusés si le critique rejette, sauf case « Produire quand même » ; l’Autopilot s’arrête et attend.
+- [x] **P0 · Direction vocale** : règles de placement des balises dans le prompt (une phrase sur trois au plus, points de suspension, majuscules rares), émotions par niche, balises connues seulement, eleven_v3 imposé si balise.
+- [x] **P0 · Analyse d’un Skill importé** (`src/main/skills/analyze.ts`, écran Skills) : technologies, livrable, conflits avec StudioFlow (problème, solution, règle imposée), profil proposé à enregistrer comme profil personnel. Lecture seule, aucun code du Skill exécuté.
+- [x] **P1 · Mémoire éditoriale par chaîne** (`src/main/editorial/memory.ts`) : sujets et hooks déjà traités, hooks qui retiennent / décrochent (mesures réelles), reproches récurrents du critique, comparaisons mesurées. Donnée au scénariste comme données.
+- [x] **P1 · Tendances** (`src/main/editorial/trends.ts`) : flux RSS Google Trends par pays (réglage de chaîne), données Viral Hunter (`videos.json`), cache 1 h, bouton « Voir les tendances » dans Idées, tendances passées aux suggestions d’idées.
+- [x] **P1 · QA intelligente** (`src/main/production/qa.ts`) : rythme des plans, image figée, niveau sonore (−14 LUFS ±3, crête ≤ −0,5 dB), silences, verdict narratif du critique. Avertissements « À regarder » qui ne bloquent pas ; filtre FFmpeg absent → « Non mesuré ».
+- [x] **P1 · Automatisation** : budget voix réservé dans une transaction avant la synthèse (plus de double dépense entre deux créneaux), libéré si la création échoue ; bouton « Relancer ce créneau » ; chaîne avec Skill → Skill complet.
+- [x] **P2 · Publication** (`src/shared/publication.ts`, `src/main/publishing/adapters.ts`) : chaque export contient `publication/youtube.md`, `tiktok.md`, `instagram.md` (titre, légende avec hashtags, limites de la plateforme, liste de contrôle). Adaptateurs YouTube, TikTok, Instagram déclarés **non connectés**, avec ce qu’il faut pour les brancher. Statistiques › « Noter la publication » enregistre le lien et les chiffres.
+- [x] **P2 · Analyse et amélioration continue** : rapport de performance (rétention moyenne par niche, Skill, scripteur, famille de hook, groupes de 2 vidéos mesurées ou plus) affiché dans Statistiques et donné au scénariste.
+
+## Preuves
+
+- `npm run typecheck`, `npm run lint` (1 avertissement ancien) : OK. `npx vitest run` : 152 réussis, 7 ignorés (tests réels sur accord), 0 échec. Nouveaux fichiers : writing-team (9), skill-analyze (2), editorial (2), trends (3), qa (2), publication (4).
+- Aucun appel payant, aucune publication, aucune installation système.
+
+## Bloqué ou non vérifié
+
+- **Publication automatique** : il faut tes comptes et une application OAuth par plateforme (YouTube Data API, TikTok Content Posting API avec audit, Instagram Graph API avec compte pro). Sans audit, TikTok et YouTube gardent les envois privés [Likely]. Rien n’est envoyé.
+- **Relevé automatique des statistiques** : mêmes comptes ; en attendant, saisie à la main.
+- Flux Google Trends : format lu d’après la documentation, pas essayé en réel depuis le conteneur.
+- Limites des plateformes (hashtags Instagram 5, légende TikTok 4000) : guides publics du 2026-12-11, à revérifier.
+- Scénariste + critique avec un vrai Claude, voix eleven_v3 réelle, interface complète : **jamais essayés en réel**. Le critique double les appels Claude par script (2 à 6 appels).
+
+## Prochaine action
+
+Sur le PC du propriétaire : mettre à jour le dossier d’essai, créer une chaîne avec niche, écrire un script (scénariste + critique, mesurer le quota), test muet en Skill complet, puis voix eleven_v3 courte sur accord.
+
 # StudioFlow 0.3.1 · Orchestrateur de Skills (2026-12-11, suite)
 
 **Vision fixée par le propriétaire** (voir CLAUDE.md, PRD.md, ARCHITECTURE.md, ROADMAP.md) : StudioFlow orchestre les Skills, il ne fabrique pas ses propres rendus. Les moteurs maison sont figés.
