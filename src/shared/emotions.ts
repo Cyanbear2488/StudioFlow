@@ -36,3 +36,16 @@ export function suggestTone(text: string, index: number) {
     /hélas|malheureusement|épuisé/i.test(text) ? 'sighs' : index === 0 ? 'curious' : ''
   return tag ? '[' + tag + '] ' + text : text
 }
+
+/** Plages [début, fin[ des balises reconnues dans une phrase (en points de code). */
+export function tagRanges(line: string): [number, number][] {
+  const chars = Array.from(line)
+  const text = chars.join('')
+  const out: [number, number][] = []
+  for (const m of text.matchAll(new RegExp(TAG_SOURCE, 'gi'))) {
+    if (!isTag(m[1]!)) continue
+    const start = Array.from(text.slice(0, m.index)).length
+    out.push([start, start + Array.from(m[0]).length])
+  }
+  return out
+}

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { cleanSpeech, expressive, voiceModel } from './emotions'
+import { StageSchema } from './storyboard'
 
 /**
  * Scripteurs : profils d'écriture par niche (méthode, structure, voix, rendu visuel).
@@ -64,7 +65,9 @@ export const ShotSchema = z.object({
   text: z.string().trim().min(1).max(400),
   beat: z.enum(BEATS).catch('corps'),
   voice: z.string().trim().min(1).max(600),
-  visual: z.string().trim().max(600).default('')
+  visual: z.string().trim().max(600).default(''),
+  /** Mise en scène proposée pour le moteur intégré (décor, caméra, action, objet, effet). */
+  stage: StageSchema.nullable().default(null)
 })
 export type Shot = z.infer<typeof ShotSchema>
 

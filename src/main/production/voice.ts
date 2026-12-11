@@ -1,9 +1,9 @@
-import { cleanSpeech, voiceModel } from '@shared/emotions'
+import { cleanSpeech, tagRanges, voiceModel } from '@shared/emotions'
 import { writeFileSync, renameSync } from 'node:fs'
 import type { Quota, VoiceInfo } from '@shared/production'
 import { joinedText } from '@shared/production'
 import { AppError } from '@shared/result'
-import { voiceTimeline, type Timeline } from './timeline'
+import { voiceTimeline, type Timeline, type WordTime } from './timeline'
 
 export interface SynthesisRequest {
   /** Phrases dites, balises d'émotion comprises (retirées des sous-titres). */
@@ -66,6 +66,31 @@ export function proportionalBounds(lines: string[], alignment: { characters: str
     acc += len
     const last = Math.min(n - 1, Math.max(first, Math.ceil((acc / total) * n) - 2))
     return { start: alignment.character_start_times_seconds[first] ?? 0, end: alignment.character_end_times_seconds[last] ?? 0 }
+  })
+}
+
+/**
+ * Mots minutés à partir de l'alignement caractère par caractère, balises reconnues exclues.
+ * `lines` doit reproduire exactement le texte aligné (phrases jointes par une espace).
+ */
+export function wordTimes(lines: string[], alignment: { characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[] }): WordTime[][] {
+  let offset = 0
+  return lines.map((line) => {
+    const chars = Array.from(line)
+    const masked = tagRanges(line)
+    const words: WordTime[] = []
+    let i = 0
+    while (i < chars.length) {
+      if (/\s/.test(chars[i]!) || masked.some(([a, b]) => i >= a && i < b)) { i++; continue }
+      let j = i
+      while (j < chars.length && !/\s/.test(chars[j]!) && !masked.some(([a, b]) => j >= a && j < b)) j++
+      const start = alignment.character_start_times_seconds[offset + i]
+      const end = alignment.character_end_times_seconds[offset + j - 1]
+      if (start !== undefined && end !== undefined) words.push({ text: chars.slice(i, j).join(''), start, end })
+      i = j
+    }
+    offset += chars.length + 1
+    return words
   })
 }
 
@@ -211,6 +236,6 @@ export class ElevenLabsClient implements VoiceProvider {
     // Texte normalisé par le fournisseur (nombres, apostrophes…) : minutage proportionnel, audio conservé.
     const exact = aligned === joinedText(lines)
     const bounds = exact ? sentenceBounds(lines, j.alignment) : proportionalBounds(spoken, j.alignment)
-    return { timeline: voiceTimeline(spoken, bounds, audioEnd), characters: text.length, approximateTiming: !exact }
+    return { timeline: voiceTimeline(spoken, bounds, audioEnd, exact ? wordTimes(lines, j.alignment) : undefined), characters: text.length, approximateTiming: !exact }
   }
 }

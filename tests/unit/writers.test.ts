@@ -48,7 +48,7 @@ function workspace(): Workspace {
   return { paths, db, channels: new ChannelRepository(db), ideas: new IdeaRepository(db), videos: new VideoRepository(db), artifacts: new ArtifactRepository(db) }
 }
 
-const shot = (text: string, beat: Shot['beat'], voice = text, visual = ''): Shot => ({ text, beat, voice, visual })
+const shot = (text: string, beat: Shot['beat'], voice = text, visual = ''): Shot => ({ text, beat, voice, visual, stage: null })
 
 describe('profils de scripteurs', () => {
   it('lit les profils intégrés, dont la méthode et le style visuel de la niche absurde', () => {

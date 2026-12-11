@@ -1,8 +1,16 @@
+export interface WordTime {
+  text: string
+  start: number
+  end: number
+}
+
 export interface Segment {
   index: number
   text: string
   start: number
   end: number
+  /** Mots minutés sur l'alignement réel de la voix ; absent : répartition proportionnelle à l'affichage. */
+  words?: WordTime[]
 }
 
 export interface Timeline {
@@ -32,8 +40,11 @@ export function estimateTimeline(sentences: string[]): Timeline {
 }
 
 /** Durées issues de la voix : débuts et fins de phrases mesurés, plus une courte respiration finale. */
-export function voiceTimeline(sentences: string[], bounds: { start: number; end: number }[], audioDuration: number): Timeline {
-  const segments = sentences.map((text, index) => ({ index, text, start: round(bounds[index]?.start ?? 0), end: round(bounds[index]?.end ?? 0) }))
+export function voiceTimeline(sentences: string[], bounds: { start: number; end: number }[], audioDuration: number, words?: (WordTime[] | null)[]): Timeline {
+  const segments = sentences.map((text, index) => {
+    const w = words?.[index]
+    return { index, text, start: round(bounds[index]?.start ?? 0), end: round(bounds[index]?.end ?? 0), ...(w?.length ? { words: w.map((x) => ({ text: x.text, start: round(x.start), end: round(x.end) })) } : {}) }
+  })
   return { segments, duration: round(Math.max(audioDuration, segments.at(-1)?.end ?? 0) + 0.5), source: 'voice' }
 }
 

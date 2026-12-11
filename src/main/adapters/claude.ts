@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { ScriptSchema } from '@shared/production'
 import { cleanSpeech, KNOWN_TAGS } from '@shared/emotions'
+import { ACTIONS, CAMERAS, EFFECTS, PROP_KINDS, SETS, StageSchema } from '@shared/storyboard'
 import { BEATS, narrationFromShots, ShotSchema, WriterExtrasSchema, type Shot, type WriterExtras, type WriterProfile } from '@shared/writers'
 import { AppError } from '@shared/result'
 import { firstLine } from './ffmpeg'
@@ -60,7 +61,7 @@ export interface ScriptRequest {
   revision?: { instruction: string; title: string; sentences: string[]; shots?: (Shot | null)[] }
 }
 
-const RawShot = z.object({ beat: z.string().optional(), voice: z.string().optional(), visual: z.string().optional() }).passthrough()
+const RawShot = z.object({ beat: z.string().optional(), voice: z.string().optional(), visual: z.string().optional(), stage: z.unknown().optional() }).passthrough()
 const RawScriptSchema = z.object({
   title: z.string().trim().min(1).max(120),
   sentences: ScriptSchema,
@@ -87,7 +88,7 @@ export function normalizeScript(raw: z.infer<typeof RawScriptSchema>): ScriptRes
   let shots: Shot[] | null = null
   if (raw.shots && raw.shots.length === raw.sentences.length && sentences.length === raw.sentences.length) {
     const parsed = raw.shots.map((s, i) =>
-      ShotSchema.safeParse({ text: sentences[i], beat: s.beat ?? 'corps', voice: (s.voice ?? '').trim() || sentences[i], visual: s.visual ?? '' })
+      ShotSchema.safeParse({ text: sentences[i], beat: s.beat ?? 'corps', voice: (s.voice ?? '').trim() || sentences[i], visual: s.visual ?? '', stage: StageSchema.safeParse(s.stage ?? {}).data ?? null })
     )
     if (parsed.every((p) => p.success)) shots = parsed.map((p) => p.data!)
   }
@@ -108,7 +109,18 @@ const SHOT_ITEM = {
   properties: {
     beat: { type: 'string', enum: [...BEATS], description: 'Rôle de la phrase dans la structure' },
     voice: { type: 'string', description: 'Phrase telle qu’elle est dite, avec balises d’émotion si demandé' },
-    visual: { type: 'string', description: 'Ce qu’on voit pendant la phrase, plan par plan' }
+    visual: { type: 'string', description: 'Ce qu’on voit pendant la phrase, plan par plan' },
+    stage: {
+      type: 'object',
+      description: 'Mise en scène pour le moteur 3D intégré',
+      properties: {
+        set: { type: 'string', enum: [...SETS] },
+        camera: { type: 'string', enum: [...CAMERAS] },
+        action: { type: 'string', enum: [...ACTIONS] },
+        prop: { type: 'string', enum: [...PROP_KINDS] },
+        effect: { type: 'string', enum: [...EFFECTS] }
+      }
+    }
   },
   required: ['beat', 'voice', 'visual']
 }
@@ -158,7 +170,7 @@ export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual')
         ? {
             titre_actuel: r.revision.title,
             phrases_actuelles: r.revision.sentences,
-            ...(r.revision.shots?.some(Boolean) ? { details_actuels: r.revision.shots.map((s) => (s ? { beat: s.beat, voice: s.voice, visual: s.visual } : null)) } : {})
+            ...(r.revision.shots?.some(Boolean) ? { details_actuels: r.revision.shots.map((s) => (s ? { beat: s.beat, voice: s.voice, visual: s.visual, ...(s.stage ? { stage: s.stage } : {}) } : null)) } : {})
           }
         : {})
     },
@@ -186,13 +198,14 @@ export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual')
           ? `- voice : la même phrase, mot pour mot, avec les balises d’émotion ElevenLabs entre crochets, choisies uniquement parmi : ${KNOWN_TAGS.map((t) => `[${t}]`).join(', ')}. Ne change aucun autre mot.`
           : '- voice : la même phrase, mot pour mot, sans balise.',
         '- visual : ce qu’on voit pendant la phrase, concret et dessinable.',
+        `- stage (mise en scène du moteur 3D, facultatif mais recommandé) : set parmi ${SETS.join(', ')} ; camera parmi ${CAMERAS.join(', ')} ; action du personnage ou de l’objet parmi ${ACTIONS.join(', ')} ; prop (objet principal) parmi ${PROP_KINDS.join(', ')} ; effect parmi ${EFFECTS.join(', ')}. L’action doit montrer ce que dit la phrase ; change d’angle à chaque phrase ; la chute a une action visible (tombe, explose, grandit…) et un effet.`,
         '- hooks, caption, factNotes : si la méthode les demande.'
       ]
     : []
   const output =
     mode === 'headless'
       ? 'Réponds uniquement avec les données structurées demandées.'
-      : `Écris le résultat dans le fichier script.json de ce dossier, au format ${detailed ? '{"title": "...", "sentences": ["..."], "shots": [{"beat": "hook", "voice": "...", "visual": "..."}], "hooks": ["..."], "caption": "...", "factNotes": ["..."]}' : '{"title": "...", "sentences": ["...", "..."]}'}, puis arrête-toi.`
+      : `Écris le résultat dans le fichier script.json de ce dossier, au format ${detailed ? '{"title": "...", "sentences": ["..."], "shots": [{"beat": "hook", "voice": "...", "visual": "...", "stage": {"set": "...", "camera": "...", "action": "...", "prop": "...", "effect": "..."}}], "hooks": ["..."], "caption": "...", "factNotes": ["..."]}' : '{"title": "...", "sentences": ["...", "..."]}'}, puis arrête-toi.`
   const task = r.revision
     ? [
         'Tu révises la narration existante d’une courte vidéo verticale pour StudioFlow.',

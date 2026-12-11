@@ -15,7 +15,36 @@ import { estimateTimeline, toSrt, type Timeline } from './timeline'
 import type { VoiceProvider } from './voice'
 import { alignShots, voiceInput, type WriterProfile } from '@shared/writers'
 import { loadSceneImages } from './sceneImages'
+import { buildStoryboard, storyboardVariety, type Storyboard } from '@shared/storyboard'
 import { composeSceneHtml, SCENE_PROMPT_VERSION, validateSceneHtml, type SceneRequest, type SkillSceneAccess } from './skillScene'
+
+/** Storyboard du moteur intégré pour cette vidéo (texte nettoyé, plans du scripteur, rythme des coupes). */
+export function cinemaStoryboard(ctx: Pick<StepContext, 'video' | 'writer'>): Storyboard {
+  const shots = alignShots(ctx.video.script, ctx.video.settings.shots)
+  return buildStoryboard(ctx.video.title, ctx.video.script.map((t, i) => ({ text: cleanSpeech(t), beat: shots[i]?.beat ?? null, visual: shots[i]?.visual ?? null, stage: shots[i]?.stage ?? null })), { cutSeconds: ctx.writer?.shotSeconds ?? 1.5 })
+}
+
+export function describeBoard(b: Storyboard): string {
+  const v = storyboardVariety(b)
+  const own = b.shots.filter((s) => s.source === 'scripteur').length
+  return `${b.shots.length} plan(s), ${v.sets} décor(s), ${v.cameras} angle(s), ${v.actions} action(s)${own ? `, ${own} proposé(s) par le scripteur` : ''}`
+}
+
+export function parseCinemaLine(line: string): { progress: number; etaS: number | null; done?: false } | { done: true; gl?: string; elapsedS?: number } | null {
+  try {
+    const j = JSON.parse(line) as Record<string, unknown>
+    if (j.done === true) return { done: true, gl: typeof j.gl === 'string' ? j.gl : undefined, elapsedS: typeof j.elapsedS === 'number' ? j.elapsedS : undefined }
+    if (typeof j.progress === 'number') return { progress: Math.min(1, Math.max(0, j.progress)), etaS: typeof j.etaS === 'number' ? j.etaS : null }
+  } catch {
+    /* ligne de journal ordinaire */
+  }
+  return null
+}
+
+export function cinemaProgressText(progress: number, etaS: number | null): string {
+  const eta = etaS === null ? '' : etaS >= 60 ? ` · environ ${Math.round(etaS / 60)} min restantes` : ` · environ ${Math.max(1, etaS)} s restantes`
+  return `Remotion · animation 3D ${Math.round(progress * 100)} %${eta}`
+}
 
 /** Contrôle bloquant : porte la liste des contrôles en échec pour décider d'une correction. */
 export class CheckFailure extends AppError {
@@ -117,6 +146,7 @@ async function voiceStep(ctx: StepContext): Promise<StepReport> {
   const cached = await ctx.artifacts.findReusable(ctx.video.channelId, 'voice', inputsHash)
   let timeline: Timeline
   let reused = false
+  let approximate = false
   let cost: StepReport['knownCost'] = null
   if (cached) {
     // Mêmes texte, voix et modèle : on réutilise la narration sans seconde facturation.
@@ -128,6 +158,7 @@ async function voiceStep(ctx: StepContext): Promise<StepReport> {
     ctx.progress(`Synthèse vocale ElevenLabs${vi.tagged ? ` (${vi.modelId}, balises d’émotion)` : ''}`)
     const result = await ctx.voice.synthesize({ sentences: ctx.video.script, voiceId: settings.voiceId, modelId: vi.modelId, language: settings.language, outFile: audioFile, signal: ctx.signal })
     timeline = result.timeline
+    approximate = Boolean(result.approximateTiming)
     cost = { provider: 'ElevenLabs', units: result.characters, unit: 'caractères' }
   }
   writeAtomic(file, JSON.stringify({ mode: 'elevenlabs', timeline, audioFile, voiceName: settings.voiceName } satisfies VoiceFile, null, 2))
@@ -135,7 +166,10 @@ async function voiceStep(ctx: StepContext): Promise<StepReport> {
   ctx.videos.setOutputs(ctx.video.id, { audio: audioFile })
   return report(
     [audioFile, file],
-    [reused ? 'Narration identique déjà produite : réutilisée, aucun nouveau coût.' : `Narration synthétisée (${timeline.duration.toFixed(1)} s).`],
+    [
+      reused ? 'Narration identique déjà produite : réutilisée, aucun nouveau coût.' : `Narration synthétisée (${timeline.duration.toFixed(1)} s, modèle ${vi.modelId ?? 'par défaut'}).`,
+      ...(approximate ? ['Minutage approximatif : ElevenLabs a renvoyé un texte normalisé. Audio conservé ; sous-titres à contrôler.'] : [])
+    ],
     'Scènes',
     { reused, knownCost: cost }
   )
@@ -155,22 +189,32 @@ async function scenesStep(ctx: StepContext): Promise<StepReport> {
   if (cinema || (ctx.video.settings.guidedRender && ctx.video.settings.skillId)) {
     const source = join(ctx.dir.sources, 'scene-skill.mp4')
     const brief = join(ctx.dir.sources, 'rendu-skill.json')
+    // Storyboard propre à l'histoire : propositions du scripteur, complétées par déduction locale (sans coût).
+    const board = cinema ? cinemaStoryboard(ctx) : null
+    if (board) writeAtomic(join(ctx.dir.sources, 'storyboard.json'), JSON.stringify(board, null, 2))
     writeAtomic(brief, JSON.stringify({
       skill: ctx.video.settings.skillId, style: ctx.video.settings.skillStyleId,
       title: ctx.video.title, timeline: voice.timeline, width: WIDTH, height: HEIGHT,
       fps: 30, output: 'scene-skill.mp4',
+      ...(board ? { storyboard: board } : {}),
       instructions: 'Rendu vertical H.264 sans audio avec les sous-titres du fichier SRT. Respecter les temps du script.'
     }, null, 2))
+    let renderInfo: { gl?: string; elapsedS?: number } = {}
     if (cinema) {
       const root = process.resourcesPath && existsSync(join(process.resourcesPath, 'cinema', 'render.cjs'))
         ? join(process.resourcesPath, 'cinema') : join(__dirname, '..', '..', 'cinema')
-      ctx.progress('Remotion · animation Three.js en cours')
+      ctx.progress('Remotion · préparation de la scène 3D')
       const result = await run(process.execPath, [join(root, 'render.cjs'), brief, source], {
-        cwd: root, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, timeoutMs: 3600000, signal: ctx.signal
+        cwd: root, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, timeoutMs: 3600000, signal: ctx.signal, group: true,
+        onLine: (line) => {
+          const msg = parseCinemaLine(line)
+          if (msg?.done) renderInfo = msg
+          else if (msg) ctx.progress(cinemaProgressText(msg.progress, msg.etaS))
+        }
       })
       if (result.code !== 0 || result.cancelled || result.timedOut)
-        throw new AppError({ code: 'cinema.failed', message: 'Rendu 3D interrompu. ' + result.stderr.slice(-500),
-          kept: 'Script et narration conservés.', action: 'Vérifie Chrome ou Edge, la mémoire et le disque puis relance Scènes.' })
+        throw new AppError({ code: 'cinema.failed', message: (result.cancelled ? 'Rendu 3D annulé. ' : result.timedOut ? 'Rendu 3D trop long (plus d’une heure). ' : 'Rendu 3D interrompu. ') + result.stderr.slice(-500),
+          kept: 'Script, narration et storyboard conservés.', action: 'Vérifie Chrome ou Edge, la mémoire et le disque puis relance Scènes.' })
     }
     const info = existsSync(source) ? await probe(source) : null
     if (!info?.video || info.audio || info.video.codec !== 'h264' || info.video.width !== WIDTH ||
@@ -180,7 +224,10 @@ async function scenesStep(ctx: StepContext): Promise<StepReport> {
         kept: 'Texte et narration conservés.', action: 'Dépose le MP4 H.264 muet 1080 × 1920 à 30 i/s puis relance Scènes.' })
     copyFileSync(source, join(ctx.dir.temp, 'guided.mp4'))
     writeAtomic(metaFile, JSON.stringify({ kind: 'external', inputsHash: null }))
-    return report([source, brief, srt], [cinema ? 'Animation Remotion 3D vérifiée.' : 'Rendu externe vérifié. Contrôle visuel manuel requis.'], 'Montage')
+    const notes = cinema && board
+      ? [`Animation 3D vérifiée : ${describeBoard(board)}.`, renderInfo.gl ? `Rendu ${renderInfo.gl === 'angle' ? 'avec accélération graphique (ANGLE)' : `logiciel (${renderInfo.gl})`} en ${renderInfo.elapsedS ?? '?'} s.` : '', 'Contrôle visuel recommandé : regarde les images de contrôle.'].filter(Boolean)
+      : ['Rendu externe vérifié. Contrôle visuel manuel requis.']
+    return report([source, brief, srt, ...(board ? [join(ctx.dir.sources, 'storyboard.json')] : [])], notes, 'Montage')
   }
   if (ctx.video.settings.skillId && !access?.ok)
     throw new AppError({ code: 'skill.unavailable', message: 'Style demandé indisponible.', kept: 'Sources conservées.', action: 'Vérifie le Skill.' })

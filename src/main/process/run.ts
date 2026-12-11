@@ -9,6 +9,10 @@ export interface RunOptions {
   stdin?: string | Buffer
   maxOutputBytes?: number
   env?: NodeJS.ProcessEnv
+  /** Lignes de la sortie standard, au fil de l'eau (progression). */
+  onLine?: (line: string) => void
+  /** Hors Windows : groupe de processus propre, pour arrêter aussi les enfants (Chromium). */
+  group?: boolean
 }
 
 export interface RunResult {
@@ -30,10 +34,18 @@ export function killTree(child: ChildProcess): void {
       console.warn('Arrêt Windows incomplet, tentative directe', result.error?.message ?? result.status)
       child.kill('SIGKILL')
     }
+  } else if (groups.has(child)) {
+    try {
+      process.kill(-child.pid, 'SIGKILL')
+    } catch {
+      child.kill('SIGKILL')
+    }
   } else {
     child.kill('SIGKILL')
   }
 }
+
+const groups = new WeakSet<ChildProcess>()
 
 /**
  * Lance un exécutable avec des arguments structurés. Jamais de shell :
@@ -53,8 +65,11 @@ export function run(command: string, args: readonly string[], options: RunOption
       env: options.env ?? process.env,
       shell: false,
       windowsHide: true,
-      stdio: ['pipe', 'pipe', 'pipe']
+      stdio: ['pipe', 'pipe', 'pipe'],
+      detached: Boolean(options.group) && process.platform !== 'win32'
     })
+    if (options.group && process.platform !== 'win32') groups.add(child)
+    let pending = ''
     const finish = (code: number | null, notFound = false) => {
       if (settled) return
       settled = true
@@ -84,7 +99,14 @@ export function run(command: string, args: readonly string[], options: RunOption
     else options.signal?.addEventListener('abort', onAbort)
 
     child.stdout.on('data', (d: Buffer) => {
-      if (stdout.length < max) stdout += d.toString('utf8')
+      const text = d.toString('utf8')
+      if (stdout.length < max) stdout += text
+      if (options.onLine) {
+        pending += text
+        const lines = pending.split(/\r?\n/)
+        pending = lines.pop() ?? ''
+        for (const l of lines) if (l.trim()) options.onLine(l)
+      }
     })
     child.stderr.on('data', (d: Buffer) => {
       if (stderr.length < max) stderr += d.toString('utf8')

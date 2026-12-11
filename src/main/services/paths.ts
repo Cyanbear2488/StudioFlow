@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve, win32 } from 'node:path'
 
 /** Arborescence de StudioFlow dans le dossier de données choisi. */
 export function dataPaths(dataDir: string) {
@@ -25,8 +25,10 @@ export function ensureDataDirs(paths: DataPaths): void {
 
 /** Vrai si target est base ou se trouve dans base (après résolution, sans traversée). */
 export function isInside(base: string, target: string): boolean {
-  const rel = relative(resolve(base), resolve(target))
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+  // Chemins Windows (« C:\… ») : règles Windows, même quand les tests tournent ailleurs.
+  const p = /^[A-Za-z]:[\\/]/.test(base) ? win32 : { relative, resolve, isAbsolute }
+  const rel = p.relative(p.resolve(base), p.resolve(target))
+  return rel === '' || (!rel.startsWith('..') && !p.isAbsolute(rel))
 }
 
 /** Médias rangés par chaîne, vidéo et version ; sources, temporaires, rendus et exports séparés. */
