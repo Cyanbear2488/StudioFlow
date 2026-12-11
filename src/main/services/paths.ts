@@ -12,7 +12,9 @@ export function dataPaths(dataDir: string) {
     diagnostics: join(dataDir, 'diagnostics'),
     channels: join(dataDir, 'chaines'),
     skills: join(dataDir, 'skills'),
-    claude: join(dataDir, 'claude')
+    claude: join(dataDir, 'claude'),
+    /** Scripteurs personnels (profils Markdown modifiables). */
+    writers: join(dataDir, 'scripteurs')
   }
 }
 export type DataPaths = ReturnType<typeof dataPaths>
@@ -31,4 +33,9 @@ export function isInside(base: string, target: string): boolean {
 export function videoDirs(paths: DataPaths, channelId: string, videoId: string, version: number) {
   const base = join(paths.channels, channelId, 'videos', videoId, `v${version}`)
   return { base, sources: join(base, 'sources'), temp: join(base, 'temporaire'), renders: join(base, 'rendus'), exports: join(base, 'exports') }
+}
+
+/** Images de la chaîne (mascotte, objets) injectées dans les pages de scène écrites par Claude. */
+export function channelImagesDir(paths: DataPaths, channelId: string): string {
+  return join(paths.channels, channelId, 'images')
 }

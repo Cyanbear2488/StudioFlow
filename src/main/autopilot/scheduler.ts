@@ -1,8 +1,8 @@
-import { suggestTone } from '@shared/emotions'
+import { expressive, suggestTone } from '@shared/emotions'
 import type { ChannelContext } from '../adapters/claudeAssist'
 import { slotsBetween, type AutopilotSettings, type AutopilotRun } from '@shared/autopilot'
 import { rankIdeas, type PastTopic } from '@shared/ideaRanking'
-import { joinedText } from '@shared/production'
+import { billableCharacters, type WriterProfile } from '@shared/writers'
 import { AppError } from '@shared/result'
 import type { Workspace } from '../app/context'
 import type { AutopilotRepository } from '../db/autopilot'
@@ -24,6 +24,8 @@ export interface SchedulerDeps {
   suggest?: (context: ChannelContext, signal: AbortSignal) => Promise<string[]>
   writeScript: (request: ScriptRequest, signal: AbortSignal) => Promise<ScriptResponse>
   resolveSkill: (skillId: string | null, styleId: string | null) => ScriptRequest['skill']
+  /** Scripteur de la chaîne ; absent ou null : récit simple. */
+  resolveWriter?: (writerId: string | null) => WriterProfile | null
   wakeProduction: () => void
   onChange: (channelId: string) => void
 }
@@ -160,8 +162,10 @@ export class AutopilotScheduler {
           tone: channel.settings.tone,
           audience: channel.settings.audience,
           rules: channel.settings.rules,
+          characters: channel.settings.characters,
           excludedTopics: channel.settings.excludedTopics,
           idea: pick.idea.topic,
+          writer: this.deps.resolveWriter?.(channel.settings.writerId) ?? null,
           targetSeconds: settings.targetSeconds,
           skill: this.deps.resolveSkill(channel.settings.skillId, channel.settings.styleId)
         },
@@ -170,10 +174,11 @@ export class AutopilotScheduler {
       this.abort = null
       if (this.deps.globallyPaused()) return finish('stopped', 'Automatisation coupée pendant l’écriture : texte non utilisé.')
 
-      // 3. Voix : payante seulement dans le budget mensuel configuré.
-      const narration = settings.expressiveVoice && settings.voiceMode === 'elevenlabs'
+      // 3. Voix : payante seulement dans le budget mensuel configuré. Un texte déjà balisé par le scripteur est gardé tel quel.
+      const shots = script.shots ?? null
+      const narration = settings.expressiveVoice && settings.voiceMode === 'elevenlabs' && !expressive(script.sentences)
         ? script.sentences.map((s, i) => { const tagged = suggestTone(s, i); return tagged.length <= 400 ? tagged : s }) : script.sentences
-      const chars = joinedText(narration).length
+      const chars = billableCharacters(narration)
       const voiceMode = settings.voiceMode
       if (voiceMode === 'elevenlabs') {
         const used = repo.charactersThisMonth(run.channelId)
@@ -195,7 +200,10 @@ export class AutopilotScheduler {
           voiceName: billable ? settings.voiceName : null,
           cinema: settings.cinema && !channel.settings.skillId,
           skillId: channel.settings.skillId,
-          skillStyleId: channel.settings.styleId
+          skillStyleId: channel.settings.styleId,
+          writerId: this.deps.resolveWriter?.(channel.settings.writerId)?.id ?? null,
+          shots,
+          extras: script.extras ?? null
         },
         // Accord donné à l'avance par le budget que le propriétaire a configuré pour l'Autopilot.
         approvedCharacters: billable ? chars : undefined

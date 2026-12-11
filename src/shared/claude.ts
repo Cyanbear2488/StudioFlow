@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Shot, WriterExtras } from './writers'
 
 export interface ClaudeInfo {
   installed: boolean
@@ -12,9 +13,11 @@ export interface ClaudeInfo {
 export const WriteScriptSchema = z.object({
   channelId: z.string().regex(/^[a-z0-9-]{8,64}$/),
   idea: z.string().trim().min(3, 'Décris ton idée en quelques mots.').max(500),
-  targetSeconds: z.number().int().min(10).max(120).default(45),
+  targetSeconds: z.number().int().min(10).max(120).optional(),
   skillId: z.string().max(120).nullable().default(null),
-  styleId: z.string().max(120).nullable().default(null)
+  styleId: z.string().max(120).nullable().default(null),
+  /** Scripteur choisi ; null = celui de la chaîne, sinon le récit simple. */
+  writerId: z.string().max(60).nullable().default(null)
 })
 export type WriteScriptInput = z.input<typeof WriteScriptSchema>
 
@@ -25,6 +28,14 @@ export const ReviseScriptSchema = z.object({
 })
 export type ReviseScriptInput = z.input<typeof ReviseScriptSchema>
 
+/** Texte écrit par Claude, avec le découpage détaillé du scripteur s'il existe. */
+export interface WrittenScript {
+  title: string
+  sentences: string[]
+  shots: Shot[] | null
+  extras: WriterExtras | null
+}
+
 export type WriteScriptResult =
-  | { mode: 'done'; title: string; sentences: string[] }
-  | { mode: 'handoff'; dir: string; instructions: string; command: string }
+  | ({ mode: 'done'; writerId: string | null } & WrittenScript)
+  | { mode: 'handoff'; writerId: string | null; dir: string; instructions: string; command: string }

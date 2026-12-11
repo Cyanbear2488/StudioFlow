@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { LANGUAGES, type Channel, type ChannelInput, type Language } from '@shared/contracts'
 import type { AppErrorInfo } from '@shared/result'
-import { errorInfo } from '../api'
+import { call, errorInfo } from '../api'
 import { Button, ErrorBox, Field, TextArea, TextInput } from './ui'
+import { WriterSelect } from './WriterSelect'
+import { FolderOpen } from 'lucide-react'
 
 interface Props {
   initial?: Channel
@@ -19,6 +21,8 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
   const [characters, setCharacters] = useState(initial?.settings.characters ?? '')
   const [rules, setRules] = useState(initial?.settings.rules ?? '')
   const [excluded, setExcluded] = useState((initial?.settings.excludedTopics ?? []).join(', '))
+  const [writerId, setWriterId] = useState<string | null>(initial?.settings.writerId ?? null)
+  const [images, setImages] = useState<string[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<AppErrorInfo | null>(null)
 
@@ -32,6 +36,7 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
         language,
         settings: {
           ...(initial?.settings ?? { skillId: null, styleId: null, voiceId: null }),
+          writerId,
           audience,
           tone,
           characters,
@@ -53,7 +58,7 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
           <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Histoires du soir" required maxLength={80} />
         </Field>
         <Field label="Langue des vidéos">
-          <select className="rounded-[9px] border border-line bg-bg px-3 py-2 text-sm" value={language} onChange={(e) => setLanguage(e.target.value as Language)}>
+          <select aria-label="Langue des vidéos" className="rounded-[9px] border border-line bg-bg px-3 py-2 text-sm" value={language} onChange={(e) => setLanguage(e.target.value as Language)}>
             {Object.entries(LANGUAGES).map(([code, label]) => (
               <option key={code} value={code}>
                 {label}
@@ -81,6 +86,29 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
           <Field label="Sujets exclus" hint="Séparés par des virgules.">
             <TextInput value={excluded} onChange={(e) => setExcluded(e.target.value)} />
           </Field>
+          <WriterSelect value={writerId} onChange={setWriterId} emptyLabel="Récit simple (par défaut)" onError={setError} manage />
+          {initial && (
+            <Field label="Images de la chaîne" hint="Mascotte, objets récurrents : PNG, JPEG ou WebP (12 au plus, 2 Mo chacune). Le nom du fichier décrit l’image, par exemple « mascotte-surprise.png ». Claude les utilise dans les pages de scène.">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={async () => {
+                    try {
+                      const r = await call('channels:imagesFolder', { id: initial.id })
+                      setImages(r.images)
+                      await call('app:openPath', { path: r.folder })
+                    } catch (err) {
+                      setError(errorInfo(err))
+                    }
+                  }}
+                >
+                  <FolderOpen size={16} aria-hidden /> Ouvrir le dossier d’images
+                </Button>
+                {images && <span className="text-xs text-muted">{images.length ? images.join(', ') : 'Aucune image pour l’instant.'}</span>}
+              </div>
+            </Field>
+          )}
         </>
       )}
       <ErrorBox error={error} />

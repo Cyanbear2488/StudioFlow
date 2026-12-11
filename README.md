@@ -62,7 +62,11 @@ $env:STUDIOFLOW_REAL_VOICE='1'; $env:STUDIOFLOW_REAL_PROFILE="$env:APPDATA\Studi
 
 - Bienvenue : dossier de données, diagnostic des outils et encodeurs, première chaîne.
 - Chaînes isolées : réglages éditoriaux, duplication sans secrets ni automatisation.
-- Nouvelle vidéo : idée, Skill et style, texte écrit par Claude (transfert manuel par défaut, lancement automatique sur autorisation), voix ElevenLabs avec accord de coût, ou test muet.
+- Scripteurs (méthode d’écriture par niche) : profils Markdown intégrés (« Récit simple », « Absurde des machines géantes ») ou personnels dans `<dossier de données>/scripteurs/*.md`, choisis par chaîne (Chaînes) ou par vidéo (Nouvelle vidéo). « Créer une copie modifiable » duplique un profil à éditer dans n’importe quel éditeur. Un scripteur produit, en plus du texte, un découpage par phrase (rôle hook / relance / corps / chute / boucle, voix balisée, ce qu’on voit), des hooks à tester, une légende et une note de vérification des chiffres, exportés avec la vidéo (`decoupage.md`, `hooks-a-tester.txt`, `verification-chiffres.md`, `description.txt`). Format : voir « Écrire un scripteur » plus bas.
+- Voix avec balises d’émotion : si le découpage contient des balises (« [excited] »), la synthèse utilise `eleven_v3` et le texte balisé ; le coût affiché et approuvé compte les balises. Avec un autre modèle imposé, aucune balise n’est envoyée.
+- Format de scène « short » (scripteurs qui le demandent) : plein écran, pas de fondu depuis le noir, un plan toutes les ~1,5 s, très gros sous-titres, rôles et plans du découpage transmis à la page. Un scripteur avec une section « Style visuel » est rendu par Claude même sans Skill installé (lancement automatique requis).
+- Images de la chaîne : `chaines/<chaîne>/images/` (bouton dans Chaînes ; PNG, JPEG ou WebP, 12 au plus, 2 Mo chacune). Elles sont injectées en `data:` dans les pages de scène écrites par Claude (`window.SF.images`, décodées dans `window.SF_IMG`), toujours sans réseau.
+- Nouvelle vidéo : idée, scripteur, Skill et style, texte écrit par Claude (transfert manuel par défaut, lancement automatique sur autorisation), voix ElevenLabs avec accord de coût, ou test muet.
 - Production durable : texte → voix → scènes (style intégré « Essentiel ») → montage → vérification → export. Reprise après fermeture ou arrêt, annulation, reprise après échec.
 - Contrôles : format 1080×1920, durée, flux audio, décodage complet, écran noir, texte coupé, images début/milieu/fin. Deux corrections automatiques au plus (réduction du texte), puis décision demandée. Aucun export d’une vidéo défectueuse.
 - Versions : « Que veux-tu modifier ? » crée une nouvelle version, annonce les étapes à refaire et le coût, compare côte à côte.
@@ -90,8 +94,38 @@ $env:STUDIOFLOW_REAL_VOICE='1'; $env:STUDIOFLOW_REAL_PROFILE="$env:APPDATA\Studi
   - Les chaînes complètes des Skills ne sont pas exécutées par sécurité : scripts bash, npm et Python, modèles 3D, musique générée. Le rendu reste donc plus simple que les films de démonstration.
   - Ce mode exige le lancement automatique de Claude (Réglages › Claude). Sinon, le style « Essentiel » est utilisé et l’étape le signale.
 - Voix ElevenLabs testée en réel le 2026-12-11 (compte gratuit, `eleven_multilingual_v2`). Un compte gratuit ne peut pas utiliser via l’API les voix ajoutées depuis la bibliothèque (refus 402, non facturé) : elles sont grisées. Une révision refacture tout le texte.
+- Scripteurs : voix balisée `eleven_v3` et format short testés avec des doublures seulement (2026-12-11) ; pas encore d’essai réel. Le minutage lit l’alignement avec ou sans balises selon ce que renvoie ElevenLabs (non vérifié en réel). Les images ne sont pas générées par StudioFlow : tu les déposes dans le dossier de la chaîne.
 - Researcher et Critic inactifs. Pas de publication (aucun adaptateur) ni de mesures d’audience. L’Autopilot ne tourne que si StudioFlow est ouvert (fenêtre ou zone de notification) : PC éteint = rien produit.
 - FFmpeg doit être dans le PATH. L’installateur n’est pas signé.
+
+## Écrire un scripteur
+
+Un fichier `.md` dans `<dossier de données>/scripteurs/`, relu à chaque utilisation (pas besoin de redémarrer) :
+
+```markdown
+---
+id: cuisine-express
+name: Cuisine express
+niche: Recettes en 30 secondes
+description: Une recette, trois gestes, une astuce finale.
+defaultSeconds: 30
+minSeconds: 20
+maxSeconds: 45
+wordsPerSecond: 2.5
+shotSeconds: 1.5
+voiceTags: true
+voiceModel: eleven_v3
+sceneFormat: short
+---
+
+Méthode d’écriture : structure, ton, règles, livrables (hooks, caption, factNotes)…
+
+## Style visuel
+
+Facultatif : guide visuel donné à Claude pour la page de scène quand aucun Skill n’est choisi.
+```
+
+Le plus simple : « Créer une copie modifiable » depuis un profil existant. Un fichier invalide est ignoré et signalé avec sa raison. Un scripteur est une consigne d’écriture : il ne change ni budget, ni autorisation, ni destination.
 
 ## Organisation
 

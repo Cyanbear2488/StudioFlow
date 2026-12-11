@@ -5,6 +5,8 @@ import type { AppErrorInfo } from '@shared/result'
 import { call, errorInfo } from '../api'
 import { Button, ErrorBox } from './ui'
 import { HandoffBox, type Handoff } from './HandoffBox'
+import { WriterSelect } from './WriterSelect'
+import type { WrittenScript } from '@shared/claude'
 
 export interface SkillChoice {
   skillId: string | null
@@ -16,13 +18,18 @@ interface Props {
   idea: string
   choice: SkillChoice
   onChoice: (c: SkillChoice) => void
-  onScript: (title: string, sentences: string[]) => void
+  /** Scripteur choisi pour cette vidéo (null : celui de la chaîne). */
+  writerId: string | null
+  onWriter: (id: string | null) => void
+  /** Texte écrit, avec le scripteur réellement utilisé. */
+  onScript: (script: WrittenScript, writerId: string | null) => void
 }
 
 /** Choix du Skill et du style, puis écriture du texte par Claude (automatique si autorisé, sinon transfert). */
-export function ClaudeWriter({ channelId, idea, choice, onChoice, onScript }: Props) {
+export function ClaudeWriter({ channelId, idea, choice, onChoice, writerId, onWriter, onScript }: Props) {
   const [skills, setSkills] = useState<Skill[]>([])
   const [handoff, setHandoff] = useState<Handoff | null>(null)
+  const [handoffWriter, setHandoffWriter] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<AppErrorInfo | null>(null)
 
@@ -38,9 +45,12 @@ export function ClaudeWriter({ channelId, idea, choice, onChoice, onScript }: Pr
     setBusy(true)
     setError(null)
     try {
-      const r = await call('claude:writeScript', { channelId, idea, targetSeconds: 45, skillId: choice.skillId, styleId: choice.styleId })
-      if (r.mode === 'done') onScript(r.title, r.sentences)
-      else setHandoff(r)
+      const r = await call('claude:writeScript', { channelId, idea, skillId: choice.skillId, styleId: choice.styleId, writerId })
+      if (r.mode === 'done') onScript(r, r.writerId)
+      else {
+        setHandoff(r)
+        setHandoffWriter(r.writerId)
+      }
     } catch (e) {
       setError(errorInfo(e))
     } finally {
@@ -50,6 +60,7 @@ export function ClaudeWriter({ channelId, idea, choice, onChoice, onScript }: Pr
 
   return (
     <div className="flex flex-col gap-3">
+      <WriterSelect value={writerId} onChange={onWriter} emptyLabel="Celui de la chaîne" onError={setError} />
       <div className="flex flex-wrap gap-3">
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Skill</span>
@@ -91,8 +102,8 @@ export function ClaudeWriter({ channelId, idea, choice, onChoice, onScript }: Pr
         <HandoffBox
           handoff={handoff}
           onError={setError}
-          onScript={(t, s) => {
-            onScript(t, s)
+          onScript={(script) => {
+            onScript(script, handoffWriter)
             setHandoff(null)
           }}
         />

@@ -1,7 +1,8 @@
 import { emotions, expressive, suggestTone, cleanSpeech } from '@shared/emotions'
 import { useState, type FormEvent } from 'react'
 import type { Channel, Idea } from '@shared/contracts'
-import { joinedText, splitScript, type Video } from '@shared/production'
+import { splitScript, type Video } from '@shared/production'
+import { alignShots, BEAT_LABELS, billableCharacters, type Shot, type WriterExtras } from '@shared/writers'
 import type { AppErrorInfo } from '@shared/result'
 import { call, errorInfo } from '../api'
 import { Button, Card, ErrorBox, Field, PageTitle, TextArea, TextInput } from '../components/ui'
@@ -33,12 +34,21 @@ export function NewVideoView({
   const [cinema, setCinema] = useState(template?.settings.cinema ?? false)
   const [guided, setGuided] = useState(template?.settings.guidedRender ?? false)
   const [skill, setSkill] = useState<SkillChoice>({ skillId: template?.settings.skillId ?? null, styleId: template?.settings.skillStyleId ?? null })
+  const [writerChoice, setWriterChoice] = useState<string | null>(template?.settings.writerId ?? null)
+  /** Découpage du scripteur pour le texte écrit par Claude (conservé pour les phrases non modifiées). */
+  const [written, setWritten] = useState<{ writerId: string | null; shots: (Shot | null)[] | null; extras: WriterExtras | null }>({
+    writerId: template?.settings.writerId ?? null,
+    shots: template?.settings.shots ?? null,
+    extras: template?.settings.extras ?? null
+  })
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<AppErrorInfo | null>(null)
 
   const sentences = splitScript(scriptText)
-  const chars = joinedText(sentences).length
+  const shots = written.shots ? alignShots(sentences, written.shots) : null
+  const chars = billableCharacters(sentences)
+  const tagged = expressive(sentences)
   const billable = voice.mode === 'elevenlabs'
 
   const saveIdea = async () => {
@@ -64,7 +74,18 @@ export function NewVideoView({
         ideaId: idea?.id ?? null,
         title: title.trim() || topic.trim(),
         script: sentences,
-        settings: { cinema: cinema && !skill.skillId, guidedRender: guided && !!skill.skillId, voiceMode: voice.mode, voiceId: voice.voiceId, voiceName: voice.voiceName, skillId: skill.skillId, skillStyleId: skill.styleId },
+        settings: {
+          cinema: cinema && !skill.skillId,
+          guidedRender: guided && !!skill.skillId,
+          voiceMode: voice.mode,
+          voiceId: voice.voiceId,
+          voiceName: voice.voiceName,
+          skillId: skill.skillId,
+          skillStyleId: skill.styleId,
+          writerId: written.writerId,
+          shots: shots && shots.some(Boolean) ? shots : null,
+          extras: written.extras
+        },
         approvedCharacters: billable && approved ? chars : undefined
       })
       onStarted(video.id)
@@ -104,10 +125,13 @@ export function NewVideoView({
               idea={topic}
               choice={skill}
               onChoice={setSkill}
-              onScript={(t, s) => {
-                setTitle(t)
+              writerId={writerChoice}
+              onWriter={setWriterChoice}
+              onScript={(r, usedWriter) => {
+                setTitle(r.title)
                 setApproved(false)
-                setScriptText(s.join('\n'))
+                setScriptText(r.sentences.join('\n'))
+                setWritten({ writerId: usedWriter, shots: r.shots, extras: r.extras })
               }}
             />
             <Field label="Titre de la vidéo">
@@ -137,12 +161,35 @@ export function NewVideoView({
               <span>Rendu externe guidé · Remotion ou Three.js<br />
               <small>Après la voix, produis le MP4 muet avec ton Skill puis relance Scènes. StudioFlow vérifie et assemble le résultat.</small></span>
             </label>}
+            {shots && shots.some(Boolean) && (
+              <details className="rounded-[9px] border border-line bg-bg p-3 text-sm" data-testid="script-breakdown">
+                <summary className="cursor-pointer font-medium">Découpage du scripteur ({shots.filter(Boolean).length} phrase(s))</summary>
+                <ol className="mt-2 flex flex-col gap-2">
+                  {sentences.map((t, i) => (
+                    <li key={i} className="text-xs">
+                      <span className="font-semibold">{shots[i] ? BEAT_LABELS[shots[i].beat] : 'Modifiée'}</span> · {cleanSpeech(t)}
+                      {shots[i]?.visual && <span className="block text-muted">À l’écran : {shots[i].visual}</span>}
+                    </li>
+                  ))}
+                </ol>
+                {written.extras?.hooks.length ? (
+                  <p className="mt-2 text-xs">
+                    <span className="font-semibold">Hooks à tester :</span> {written.extras.hooks.join(' · ')}
+                  </p>
+                ) : null}
+                {written.extras?.factNotes.length ? (
+                  <p className="mt-2 text-xs text-warn">
+                    <span className="font-semibold">Chiffres à vérifier :</span> {written.extras.factNotes.join(' · ')}
+                  </p>
+                ) : null}
+              </details>
+            )}
             <VoicePicker value={voice} onChange={(v) => { setVoice(v); setApproved(false) }} />
             {billable && (
               <label className="flex items-start gap-2 rounded-[9px] border border-warn/40 bg-warn/10 p-3 text-sm">
                 <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} className="mt-1" />
                 <span>
-                  J’accepte une synthèse ElevenLabs {expressive(sentences) ? 'v3 avec émotions' : 'Multilingual v2'} facturée sur mon compte : <strong>{chars} caractères</strong> (coût connu, débité de mon quota). Une narration identique déjà produite sera réutilisée sans nouveau coût.
+                  J’accepte une synthèse ElevenLabs {tagged ? 'Eleven v3 avec émotions (balises comprises)' : 'Multilingual v2'} facturée sur mon compte : <strong>{chars} caractères</strong> (coût connu, débité de mon quota). Une narration identique déjà produite sera réutilisée sans nouveau coût.
                 </span>
               </label>
             )}

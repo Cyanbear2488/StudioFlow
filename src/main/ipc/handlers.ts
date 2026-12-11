@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import { z, ZodError } from 'zod'
 import {
@@ -18,7 +18,8 @@ import { AppError, type Result } from '@shared/result'
 import type { AppContext } from '../app/context'
 import { log } from '../log/logger'
 import { runDiagnostics } from '../services/diagnostics'
-import { isInside } from '../services/paths'
+import { channelImagesDir, isInside } from '../services/paths'
+import { loadSceneImages } from '../production/sceneImages'
 import { runRenderTest } from '../services/renderTest'
 
 type Handler<C extends IpcChannel> = (input: IpcApi[C]['input'], event: IpcMainInvokeEvent) => Promise<IpcApi[C]['output']> | IpcApi[C]['output']
@@ -116,6 +117,14 @@ export function registerIpc(ctx: AppContext, handle: Handle): void {
   handle('channels:create', ChannelInputSchema, (input) => ctx.requireWorkspace().channels.create(input))
   handle('channels:update', ChannelUpdateSchema, ({ id, patch }) => ctx.requireWorkspace().channels.update(id, patch))
   handle('channels:duplicate', ChannelRefSchema, ({ id }) => ctx.requireWorkspace().channels.duplicate(id))
+  /** Dossier des images de la chaîne (créé au besoin) et images retenues pour les pages de scène. */
+  handle('channels:imagesFolder', ChannelRefSchema, ({ id }) => {
+    const ws = ctx.requireWorkspace()
+    ws.channels.get(id)
+    const folder = channelImagesDir(ws.paths, id)
+    mkdirSync(folder, { recursive: true })
+    return { folder, images: loadSceneImages(folder).images.map((i) => i.name) }
+  })
 
   handle('ideas:list', IdeaListSchema, ({ channelId }) => ctx.requireWorkspace().ideas.listByChannel(channelId))
   handle('ideas:create', IdeaInputSchema, (input) => {

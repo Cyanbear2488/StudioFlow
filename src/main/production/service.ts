@@ -2,13 +2,12 @@ import { STEPS, VideoCreateSchema, type RevisionPlan, VideoReviseSchema, VideoSe
 import { AppError } from '@shared/result'
 import type { Workspace } from '../app/context'
 import { videoDirs } from '../services/paths'
-import { joinedText } from './voice'
+import { alignShots, billableCharacters, type Shot } from '@shared/writers'
 import type { JobDetail } from '../db/videos'
 
 /** Vérifie l'accord explicite sur le coût connu avant toute synthèse facturée. */
-function assertApproved(voiceMode: string, script: string[], approvedCharacters: number | undefined, reusable: boolean) {
+function assertApproved(voiceMode: string, chars: number, approvedCharacters: number | undefined, reusable: boolean) {
   if (voiceMode !== 'elevenlabs' || reusable) return
-  const chars = joinedText(script).length
   if (approvedCharacters !== chars)
     throw new AppError({
       code: 'cost.not_approved',
@@ -24,7 +23,9 @@ export function createVideo(ws: Workspace, raw: VideoCreateInput & { approvedCha
   const settings = VideoSettingsSchema.parse({ ...input.settings, language: channel.language })
   if (settings.voiceMode === 'elevenlabs' && !settings.voiceId)
     throw new AppError({ code: 'voice.no_voice', message: 'Choisis une voix ElevenLabs, ou passe en test muet.', kept: 'Ton texte est conservé dans le formulaire.', action: 'Sélectionne une voix.' })
-  assertApproved(settings.voiceMode, input.script, raw.approvedCharacters, false)
+  const shots = settings.shots ? alignShots(input.script, settings.shots) : null
+  settings.shots = shots
+  assertApproved(settings.voiceMode, billableCharacters(input.script), raw.approvedCharacters, false)
   return ws.videos.create({
     channelId: channel.id,
     ideaId: input.ideaId,
@@ -41,21 +42,28 @@ export function createVideo(ws: Workspace, raw: VideoCreateInput & { approvedCha
   })
 }
 
+/** Détails du nouveau texte : ceux proposés, sinon ceux du parent pour les phrases inchangées. */
+function revisedShots(parentShots: readonly (Shot | null)[] | null, script: string[], proposed?: readonly (Shot | null)[] | null): (Shot | null)[] | null {
+  const shots = alignShots(script, proposed ?? parentShots)
+  return shots.some(Boolean) ? shots : null
+}
+
 export function planRevision(ws: Workspace, id: string, script: string[]): RevisionPlan {
   const parent = ws.videos.get(id)
   const sameText = JSON.stringify(parent.script) === JSON.stringify(script)
   // Le texte détermine la voix ; la voix détermine scènes, montage, vérification et export.
   const redo: StepId[] = sameText ? ['scenes', 'render', 'check', 'export'] : ['script', 'voice', 'scenes', 'render', 'check', 'export']
   const voiceBillable = !sameText && parent.settings.voiceMode === 'elevenlabs'
-  return { redo, reuse: STEPS.filter((s) => !redo.includes(s)), billableCharacters: voiceBillable ? joinedText(script).length : 0 }
+  return { redo, reuse: STEPS.filter((s) => !redo.includes(s)), billableCharacters: voiceBillable ? billableCharacters(script) : 0 }
 }
 
 export function reviseVideo(ws: Workspace, raw: VideoReviseInput & { approvedCharacters?: number }): Video {
   const input = VideoReviseSchema.parse(raw)
   const parent = ws.videos.get(input.id)
   const plan = planRevision(ws, parent.id, input.script)
-  assertApproved(parent.settings.voiceMode, input.script, raw.approvedCharacters, plan.billableCharacters === 0)
+  assertApproved(parent.settings.voiceMode, plan.billableCharacters, raw.approvedCharacters, plan.billableCharacters === 0)
   const snap = ws.videos.getSnapshot(parent.id)
+  const settings = { ...snap.settings, shots: revisedShots(parent.settings.shots, input.script, input.shots) }
   const version = ws.videos.nextVersion(parent.rootId)
   return ws.videos.create({
     channelId: parent.channelId,
@@ -66,7 +74,7 @@ export function reviseVideo(ws: Workspace, raw: VideoReviseInput & { approvedCha
     title: parent.title,
     script: input.script,
     changeNote: input.changeNote || 'Texte modifié',
-    snapshot: { settings: snap.settings, channel: snap.channel },
+    snapshot: { settings, channel: snap.channel },
     folderFor: () => videoDirs(ws.paths, parent.channelId, parent.rootId, version).base
   })
 }

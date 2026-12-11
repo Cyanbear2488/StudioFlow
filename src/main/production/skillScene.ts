@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { safeJson } from '../render/titleCard'
 import type { Timeline } from './timeline'
+import type { SceneFormat, Shot } from '@shared/writers'
 
 /** Version du contrat de page demandé à Claude (entre dans l'empreinte du cache). */
-export const SCENE_PROMPT_VERSION = 1
+export const SCENE_PROMPT_VERSION = 2
 export const MAX_SCENE_BYTES = 400_000
 
 export interface ResolvedSkillStyle {
@@ -28,6 +29,22 @@ export interface SceneRequest {
   style: ResolvedSkillStyle
   /** Défaut constaté sur la page précédente, à corriger. */
   previousIssue: string | null
+  /** Format de mise en scène : « short » (plein écran, rythme rapide) ou « libre » (le style décide). */
+  format?: SceneFormat
+  /** En format short : un nouveau plan toutes les N secondes. */
+  shotSeconds?: number
+  /** Détail par phrase (rôle et plans décrits par le scripteur), aligné sur les segments. */
+  shots?: (Pick<Shot, 'beat' | 'visual'> | null)[]
+  /** Images de la chaîne (mascotte, objets), injectées en data: URL ; jamais lues sur le réseau. */
+  images?: SceneImage[]
+}
+
+export interface SceneImage {
+  /** Nom de fichier sans extension : il décrit l'image (« mascotte-surprise »). */
+  name: string
+  width: number
+  height: number
+  dataUrl: string
 }
 
 /** Écrit le HTML brut d'une page de scène (Claude en production, doublure en test). */
@@ -51,12 +68,43 @@ export function sceneData(req: SceneRequest) {
     title: req.title,
     language: req.language,
     fontScale: req.fontScale,
-    segments: req.timeline.segments.map((s) => ({ index: s.index, text: s.text, start: s.start, end: s.end }))
+    format: req.format ?? 'libre',
+    segments: req.timeline.segments.map((s) => {
+      const shot = req.shots?.[s.index] ?? null
+      return { index: s.index, text: s.text, start: s.start, end: s.end, beat: shot?.beat ?? null, visual: shot?.visual ?? '' }
+    }),
+    images: (req.images ?? []).map((i) => ({ name: i.name, width: i.width, height: i.height, src: i.dataUrl }))
   }
 }
 
+/** Données montrées à Claude : les images sont décrites, pas incluses (trop volumineuses). */
+function promptData(req: SceneRequest) {
+  const d = sceneData(req)
+  return { ...d, images: d.images.map((i) => ({ ...i, src: '(data: URL fournie par StudioFlow à l’exécution)' })) }
+}
+
+/** Règles de mise en scène du format short vertical (rétention dès la première image). */
+export function shortFormatRules(shotSeconds: number): string[] {
+  return [
+    'Format short vertical (Reels, TikTok, Shorts) : la vidéo doit retenir dès la première image et se comprendre sans le son.',
+    '- Plein écran : l’image occupe tout le cadre 9:16 ; pas de cadre, pas de marge décorative, pas de vignette au centre d’une page.',
+    '- L’image 0 montre déjà le sujet du hook en couleur et en mouvement : aucun fondu depuis le noir, aucun titre, aucun logo, aucune intro.',
+    `- Un changement visuel net (nouveau plan, cadrage, zoom fort ou nouvel élément) toutes les ${shotSeconds} s environ, y compris à l’intérieur d’une même phrase ; jamais d’image fixe plus de ${Math.max(2, shotSeconds * 1.5)} s.`,
+    '- Mouvement permanent : léger zoom ou travelling même dans les plans calmes ; à la chute, impact visible (secousse, éclat).',
+    '- Sous-titres très gros (au moins 6,5 % de la largeur × SF.fontScale), gras, clairs avec contour sombre épais, 2 lignes au plus, dans le tiers inférieur de la zone sûre ; mets en valeur le mot-clé de chaque phrase (chiffre, objet).',
+    '- SF.segments[i].beat donne le rôle de la phrase (hook, relance, corps, chute, boucle) et SF.segments[i].visual ce qu’il faut montrer : suis ces indications.',
+    '- La dernière image rappelle la première (boucle) pour donner envie de revoir.'
+  ]
+}
+
 export function buildScenePrompt(req: SceneRequest): string {
-  const sample = JSON.stringify(sceneData(req), null, 2).replace(/</g, '\\u003c')
+  const sample = JSON.stringify(promptData(req), null, 2).replace(/</g, '\\u003c')
+  const images = req.images?.length
+    ? [
+        `Images fournies (${req.images.length}) : SF.images[k] = { name, width, height, src }. Le nom décrit l’image. StudioFlow les décode avant le rendu dans window.SF_IMG[name] (HTMLImageElement prêt) : utilise-les avec ctx.drawImage ou en <img>/SVG <image> avec ce même src. Ne les modifie pas et ne charge aucune autre image.`
+      ]
+    : []
+  const short = req.format === 'short' ? shortFormatRules(req.shotSeconds ?? 1.5) : []
   return [
     'Tu écris la page de scène animée d’une courte vidéo verticale pour StudioFlow, dans un style visuel précis.',
     `Style : « ${req.style.styleId} » du Skill « ${req.style.skillName} ». Lis ${req.style.styleGuide} et respecte sa grammaire visuelle (matières, couleurs, typographie, mouvement), adaptée au format vertical ${req.width}×${req.height}.`,
@@ -75,6 +123,8 @@ export function buildScenePrompt(req: SceneRequest): string {
     '7. Définis window.QA() qui renvoie { overflow: true } si le texte affiché à l’instant courant dépasse sa zone ou est coupé, sinon { overflow: false }.',
     '8. Chaque phrase a sa propre image ou son propre mouvement qui illustre le récit ; pas d’écran noir de plus d’une seconde.',
     '9. L’initialisation est synchrone. Le document ne dépasse pas 300 Ko.',
+    ...short,
+    ...images,
     req.previousIssue
       ? `La version précédente de la page a échoué : ${JSON.stringify(req.previousIssue)}. Corrige ce défaut.`
       : '',
@@ -123,13 +173,20 @@ const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-i
  * durée imposée à la fin (le minutage vient de StudioFlow, pas de la page).
  */
 export function composeSceneHtml(html: string, req: SceneRequest): string {
-  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><script>window.SF = Object.freeze(${safeJson(sceneData(req))});</script>`
+  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><script>window.SF = Object.freeze(${safeJson(sceneData(req))});${IMAGE_PRELOAD}</script>`
   const tail = `<script>window.DUR = window.SF.duration;</script>`
   const body = html.replace(/<!doctype[^>]*>/i, '').replace(/<meta[^>]*charset[^>]*>/gi, '')
   const withHead = /<head[^>]*>/i.test(body) ? body.replace(/<head[^>]*>/i, (m) => `${m}${head}`) : `<head>${head}</head>${body}`
   const doc = /<\/body>/i.test(withHead) ? withHead.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${tail}</body>`) : `${withHead}${tail}`
   return `<!doctype html>\n${/<html[\s>]/i.test(doc) ? doc : `<html lang="${req.language}">${doc}</html>`}`
 }
+
+/**
+ * Images de la chaîne décodées avant la première image : window.READY reste faux jusqu'au décodage
+ * (le moteur de rendu attend READY, 30 s au plus).
+ */
+const IMAGE_PRELOAD =
+  'window.SF_IMG={};if(window.SF.images&&window.SF.images.length){window.READY=false;Promise.all(window.SF.images.map(function(i){var im=new Image();im.src=i.src;window.SF_IMG[i.name]=im;return im.decode().catch(function(){})})).then(function(){window.READY=true})}'
 
 /** Rédacteur de page de scène par Claude Code (mode sans surveillance, lecture seule du Skill). */
 export function claudeSceneWriter(call: typeof import('../adapters/claude').runClaudeJson): SceneWriter {

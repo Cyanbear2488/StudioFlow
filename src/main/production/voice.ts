@@ -1,4 +1,4 @@
-import { cleanSpeech, expressive } from '@shared/emotions'
+import { cleanSpeech, voiceModel } from '@shared/emotions'
 import { writeFileSync, renameSync } from 'node:fs'
 import type { Quota, VoiceInfo } from '@shared/production'
 import { joinedText } from '@shared/production'
@@ -6,6 +6,7 @@ import { AppError } from '@shared/result'
 import { voiceTimeline, type Timeline } from './timeline'
 
 export interface SynthesisRequest {
+  /** Phrases dites, balises d'émotion comprises (retirées des sous-titres). */
   sentences: string[]
   voiceId: string | null
   modelId: string | null
@@ -17,6 +18,8 @@ export interface SynthesisRequest {
 export interface SynthesisResult {
   timeline: Timeline
   characters: number
+  /** Vrai si l'alignement renvoyé ne correspondait pas au texte : minutage proportionnel. */
+  approximateTiming?: boolean
 }
 
 export interface VoiceProvider {
@@ -46,6 +49,24 @@ export function sentenceBounds(sentences: string[], alignment: { characters: str
     offset += Array.from(s).length + 1
   }
   return bounds
+}
+
+/**
+ * Minutage de secours quand l'alignement renvoyé ne reproduit pas exactement le texte envoyé
+ * (normalisation, balises retirées ou non) : chaque phrase reçoit la part de l'alignement
+ * proportionnelle à sa longueur. L'audio facturé est conservé ; le minutage est signalé approximatif.
+ */
+export function proportionalBounds(lines: string[], alignment: { characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[] }) {
+  const n = alignment.characters.length
+  const lengths = lines.map((l) => Array.from(l).length + 1)
+  const total = lengths.reduce((a, b) => a + b, 0) || 1
+  let acc = 0
+  return lengths.map((len) => {
+    const first = Math.min(n - 1, Math.floor((acc / total) * n))
+    acc += len
+    const last = Math.min(n - 1, Math.max(first, Math.ceil((acc / total) * n) - 2))
+    return { start: alignment.character_start_times_seconds[first] ?? 0, end: alignment.character_end_times_seconds[last] ?? 0 }
+  })
 }
 
 const missingKey = () =>
@@ -169,7 +190,7 @@ export class ElevenLabsClient implements VoiceProvider {
     const text = joinedText(req.sentences)
     const res = await this.request(`/v1/text-to-speech/${encodeURIComponent(req.voiceId)}/with-timestamps?output_format=mp3_44100_128`, {
       method: 'POST',
-      body: JSON.stringify({ text, model_id: expressive(req.sentences) ? 'eleven_v3' : req.modelId ?? DEFAULT_MODEL }),
+      body: JSON.stringify({ text, model_id: voiceModel(req.sentences, req.modelId ?? DEFAULT_MODEL) }),
       signal: req.signal
     }, true)
     const j = (await res.json()) as {
@@ -184,10 +205,12 @@ export class ElevenLabsClient implements VoiceProvider {
     const spoken = req.sentences.map(cleanSpeech)
     const aligned = j.alignment.characters.join('')
     const lines = aligned === text ? req.sentences : spoken
-    if (aligned !== joinedText(lines) || !aligned.length)
-      throw new AppError({ code: 'voice.uncertain', message: 'Alignement inattendu après synthèse.', kept: 'Audio conservé sur disque.', action: 'Contrôle la piste avant toute nouvelle facturation.' })
-    const bounds = sentenceBounds(lines, j.alignment)
     const audioEnd = j.alignment.character_end_times_seconds.at(-1) ?? 0
-    return { timeline: voiceTimeline(spoken, bounds, audioEnd), characters: text.length }
+    if (!aligned.length || !(audioEnd > 0))
+      throw new AppError({ code: 'voice.uncertain', message: 'Horodatage vide après synthèse.', kept: 'Audio conservé sur disque (déjà facturé).', action: 'Contrôle la piste avant toute nouvelle facturation.' })
+    // Texte normalisé par le fournisseur (nombres, apostrophes…) : minutage proportionnel, audio conservé.
+    const exact = aligned === joinedText(lines)
+    const bounds = exact ? sentenceBounds(lines, j.alignment) : proportionalBounds(spoken, j.alignment)
+    return { timeline: voiceTimeline(spoken, bounds, audioEnd), characters: text.length, approximateTiming: !exact }
   }
 }

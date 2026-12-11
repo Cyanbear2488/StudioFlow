@@ -5,6 +5,7 @@ import { call, errorInfo } from '../api'
 import { Button, Card, ErrorBox, Field, TextArea, TextInput } from '../components/ui'
 import { HandoffBox, type Handoff } from '../components/HandoffBox'
 import { Sparkles } from 'lucide-react'
+import { alignShots, type Shot } from '@shared/writers'
 
 /**
  * « Que veux-tu modifier ? » : la consigne peut être confiée à Claude (le texte proposé reste modifiable)
@@ -20,13 +21,17 @@ export function RevisionPanel({ video, onCreated }: { video: Video; onCreated: (
   const [error, setError] = useState<AppErrorInfo | null>(null)
   const [asking, setAsking] = useState(false)
   const [handoff, setHandoff] = useState<Handoff | null>(null)
+  /** Détails proposés par Claude avec le nouveau texte (alignés sur les phrases, perdus si la phrase change). */
+  const [proposed, setProposed] = useState<(Shot | null)[] | null>(null)
   const script = splitScript(text)
-  const key = JSON.stringify(script)
+  const shots = proposed ? alignShots(script, proposed) : null
+  const key = JSON.stringify([script, shots])
 
   useEffect(() => {
     if (script.length === 0) return
     const t = setTimeout(() => {
-      call('videos:planRevision', { id: video.id, script: JSON.parse(key) as string[] })
+      const [s, sh] = JSON.parse(key) as [string[], (Shot | null)[] | null]
+      call('videos:planRevision', { id: video.id, script: s, shots: sh })
         .then((p) => {
           setPlan(p)
           setApproved(false)
@@ -37,14 +42,17 @@ export function RevisionPanel({ video, onCreated }: { video: Video; onCreated: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, video.id])
 
-  const unchanged = key === JSON.stringify(video.script)
+  const unchanged = JSON.stringify(script) === JSON.stringify(video.script)
 
   const askClaude = async () => {
     setAsking(true)
     setError(null)
     try {
       const r = await call('claude:reviseScript', { videoId: video.id, instruction: note })
-      if (r.mode === 'done') setText(r.sentences.join('\n'))
+      if (r.mode === 'done') {
+        setText(r.sentences.join('\n'))
+        setProposed(r.shots)
+      }
       else setHandoff(r)
     } catch (e) {
       setError(errorInfo(e))
@@ -57,7 +65,7 @@ export function RevisionPanel({ video, onCreated }: { video: Video; onCreated: (
     setBusy(true)
     setError(null)
     try {
-      const v = await call('videos:revise', { id: video.id, script, changeNote: note, approvedCharacters: plan && plan.billableCharacters > 0 && approved ? plan.billableCharacters : undefined })
+      const v = await call('videos:revise', { id: video.id, script, shots, changeNote: note, approvedCharacters: plan && plan.billableCharacters > 0 && approved ? plan.billableCharacters : undefined })
       onCreated(v.id)
     } catch (e) {
       setError(errorInfo(e))
@@ -84,8 +92,9 @@ export function RevisionPanel({ video, onCreated }: { video: Video; onCreated: (
           <HandoffBox
             handoff={handoff}
             onError={setError}
-            onScript={(_t, s) => {
-              setText(s.join('\n'))
+            onScript={(r) => {
+              setText(r.sentences.join('\n'))
+              setProposed(r.shots)
               setHandoff(null)
             }}
           />

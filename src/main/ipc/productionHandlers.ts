@@ -3,6 +3,7 @@ import { ScriptSchema, VideoCreateSchema, VideoListSchema, VideoRefSchema, Video
 import { AppError } from '@shared/result'
 import type { AppContext } from '../app/context'
 import type { ProductionRunner } from '../production/runner'
+import { ShotSchema } from '@shared/writers'
 import { assertRetryAllowed, createVideo, planRevision, reviseVideo } from '../production/service'
 import type { ElevenLabsClient } from '../production/voice'
 import { readJournal } from '../production/journal'
@@ -43,7 +44,9 @@ export function registerProductionIpc(ctx: AppContext, handle: Handle, deps: Pro
     deps.runner().wake()
     return video
   })
-  handle('videos:planRevision', z.object({ id: VideoRefSchema.shape.id, script: ScriptSchema }), ({ id, script }) => planRevision(ws(), id, script))
+  handle('videos:planRevision', z.object({ id: VideoRefSchema.shape.id, script: ScriptSchema, shots: z.array(ShotSchema.nullable()).max(40).nullable().optional() }), ({ id, script }) =>
+    planRevision(ws(), id, script)
+  )
   handle('videos:revise', VideoReviseSchema.and(approved), (input) => {
     const video = reviseVideo(ws(), input)
     deps.runner().wake()

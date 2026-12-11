@@ -11,7 +11,8 @@ import { registerSkillIpc } from './ipc/skillHandlers'
 import { SkillRegistry } from './skills/registry'
 import { AppError } from '@shared/result'
 import { ProductionRunner } from './production/runner'
-import { makeSkillSceneAccess } from './production/skillAccess'
+import { makeSkillSceneAccess, makeStyleAccess } from './production/skillAccess'
+import { WriterRegistry } from './writers/registry'
 import { claudeSceneWriter } from './production/skillScene'
 import { claudeStatus, runClaudeJson, writeScriptHeadless } from './adapters/claude'
 import { AutopilotScheduler } from './autopilot/scheduler'
@@ -100,7 +101,13 @@ function start(): void {
         status: e2eScene !== undefined ? async () => ({ installed: true, version: 'doublure', loggedIn: true, authMethod: null, plan: null }) : claudeStatus,
         // Doublure de test (jamais dans l'application empaquetée) : la page vient d'un fichier, sans appel à Claude.
         writer: e2eScene !== undefined ? async () => readFileSync(e2eScene, 'utf8') : claudeSceneWriter(runClaudeJson)
-      })
+      }),
+      styleScene: makeStyleAccess({
+        unattended: () => e2eScene !== undefined || ctx.config.get().claudeUnattended,
+        status: e2eScene !== undefined ? async () => ({ installed: true, version: 'doublure', loggedIn: true, authMethod: null, plan: null }) : claudeStatus,
+        writer: e2eScene !== undefined ? async () => readFileSync(e2eScene, 'utf8') : claudeSceneWriter(runClaudeJson)
+      }),
+      writer: (id) => (id ? new WriterRegistry(ws.paths.writers).get(id) : null)
     })
     runner.start()
 
@@ -118,9 +125,10 @@ function start(): void {
       suggest: e2eAutopilot ? async () => [] : async (context, signal) =>
         (await suggestIdeas(join(ws.paths.claude, 'idees-' + Date.now()), context, '', undefined, signal)).map(i => i.topic),
       writeScript: e2eAutopilot
-        ? async (r) => ({ title: `Autopilot : ${r.idea}`.slice(0, 120), sentences: ['Ce texte vient d’une doublure de test.', 'Aucun appel à Claude n’a été fait.'] })
+        ? async (r) => ({ title: `Autopilot : ${r.idea}`.slice(0, 120), sentences: ['Ce texte vient d’une doublure de test.', 'Aucun appel à Claude n’a été fait.'], shots: null, extras: null })
         : (r, signal) => writeScriptHeadless(join(ws.paths.claude, `autopilot-${new Date().toISOString().replace(/[:.]/g, '-')}`), r, signal),
       resolveSkill: (id, style) => (id && skills ? skills.resolve(id, style) : null),
+      resolveWriter: (id) => (id ? new WriterRegistry(ws.paths.writers).get(id) : null),
       wakeProduction: () => runner?.wake(),
       onChange: (channelId) => {
         for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('autopilot:changed', { channelId })
