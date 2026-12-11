@@ -8,6 +8,9 @@ import { claudeStatus, collectHandoff, prepareHandoff, type ScriptRequest } from
 import { writeReviewedScript } from '../writing/pipeline'
 import { nicheById } from '@shared/niches'
 import { channelMemory, memoryForWriter } from '../editorial/memory'
+import { collectTrends } from '../editorial/trends'
+import type { TrendReport } from '@shared/trends'
+import type { Channel } from '@shared/contracts'
 import { askAssistant, suggestIdeas, type AssistantContext } from '../adapters/claudeAssist'
 import { AssistantAskSchema, SuggestIdeasSchema } from '@shared/assistant'
 import type { run } from '../process/run'
@@ -115,15 +118,30 @@ export function registerClaudeIpc(ctx: AppContext, handle: Handle, resolveSkill:
         audience: channel.settings.audience,
         rules: channel.settings.rules,
         excludedTopics: channel.settings.excludedTopics,
-        knownTopics: ws.ideas.listByChannel(channelId).map((i) => i.topic)
+        knownTopics: ws.ideas.listByChannel(channelId).map((i) => i.topic),
+        niche: nicheById(channel.settings.nicheId),
+        memory: memoryForWriter(channelMemory(ws.db, channelId))
       }
     }
   }
 
+  // Tendances : mises en cache 1 h par chaîne (aucune source payante, aucune clé).
+  const trendCache = new Map<string, { at: number; report: TrendReport }>()
+  const trendsFor = async (channel: Channel): Promise<TrendReport> => {
+    const key = `${channel.id}:${channel.settings.trendsGeo}:${channel.settings.hunterFolder}`
+    const hit = trendCache.get(key)
+    if (hit && Date.now() - hit.at < 3600_000) return hit.report
+    const report = options.assistRunner ? { trends: [], sources: [], fetchedAt: new Date().toISOString() } : await collectTrends({ geo: channel.settings.trendsGeo, hunterFolder: channel.settings.hunterFolder })
+    trendCache.set(key, { at: Date.now(), report })
+    return report
+  }
+  handle('trends:list', z.object({ channelId: z.string().regex(/^[a-z0-9-]{8,64}$/) }), async ({ channelId }) => trendsFor(ctx.requireWorkspace().channels.get(channelId)))
+
   handle('claude:suggestIdeas', SuggestIdeasSchema, async ({ channelId, hint }) => {
-    const { base } = channelContext(channelId)
+    const { base, channel } = channelContext(channelId)
     await requireDirect('Les idées existantes sont conservées ; rien n’a été ajouté.')
-    return suggestIdeas(workDir('suggestions'), base, hint ?? '', options.assistRunner)
+    const trends = (await trendsFor(channel)).trends
+    return suggestIdeas(workDir('suggestions'), { ...base, trends }, hint ?? '', options.assistRunner)
   })
 
   handle('assistant:ask', AssistantAskSchema, async ({ channelId, request }) => {

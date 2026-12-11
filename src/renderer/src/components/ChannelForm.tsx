@@ -24,6 +24,8 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
   const [excluded, setExcluded] = useState((initial?.settings.excludedTopics ?? []).join(', '))
   const [writerId, setWriterId] = useState<string | null>(initial?.settings.writerId ?? null)
   const [nicheId, setNicheId] = useState<string | null>(initial?.settings.nicheId ?? null)
+  const [trendsGeo, setTrendsGeo] = useState(initial?.settings.trendsGeo ?? '')
+  const [hunterFolder, setHunterFolder] = useState(initial?.settings.hunterFolder ?? '')
   const [images, setImages] = useState<string[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<AppErrorInfo | null>(null)
@@ -40,6 +42,8 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
           ...(initial?.settings ?? { skillId: null, styleId: null, voiceId: null }),
           writerId,
           nicheId,
+          trendsGeo: trendsGeo.trim().toUpperCase() || null,
+          hunterFolder: hunterFolder.trim() || null,
           audience,
           tone,
           characters,
@@ -96,6 +100,14 @@ export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) 
             </select>
           </Field>
           <WriterSelect value={writerId} onChange={setWriterId} emptyLabel="Récit simple (par défaut)" onError={setError} manage />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Tendances Google (pays)" hint="Code pays à 2 lettres, par exemple FR. Vide : source coupée. Gratuit, sans compte.">
+              <TextInput aria-label="Pays des tendances" value={trendsGeo} maxLength={2} onChange={(e) => setTrendsGeo(e.target.value)} placeholder="FR" />
+            </Field>
+            <Field label="Corpus Viral Hunter (vidéos concurrentes)" hint="Dossier contenant videos.json (module Viral Hunter). Vide : source coupée.">
+              <TextInput aria-label="Dossier Viral Hunter" value={hunterFolder} onChange={(e) => setHunterFolder(e.target.value)} placeholder="…/shorts-studio/out/hunter" />
+            </Field>
+          </div>
           {initial && (
             <Field label="Images de la chaîne" hint="Mascotte, objets récurrents : PNG, JPEG ou WebP (12 au plus, 2 Mo chacune). Le nom du fichier décrit l’image, par exemple « mascotte-surprise.png ». Claude les utilise dans les pages de scène.">
               <div className="flex flex-wrap items-center gap-2">

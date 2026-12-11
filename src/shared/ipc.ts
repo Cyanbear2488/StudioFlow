@@ -1,3 +1,4 @@
+import type { TrendReport } from './trends'
 import type { Metric, MetricInput, VideoPerformance } from './analytics'
 import type { EditorialMemory } from './memory'
 import type {
@@ -74,6 +75,7 @@ export interface IpcApi {
   'channels:imagesFolder': { input: { id: string }; output: { folder: string; images: string[] } }
   'claude:reviseScript': { input: ReviseScriptInput; output: WriteScriptResult }
   'claude:suggestIdeas': { input: SuggestIdeasInput; output: IdeaSuggestion[] }
+  'trends:list': { input: { channelId: string }; output: TrendReport }
   'assistant:ask': { input: AssistantAskInput; output: AssistantReply }
   'app:getStartup': { input: void; output: StartupInfo }
   'app:setStartup': { input: { enabled: boolean }; output: StartupInfo }
@@ -133,6 +135,7 @@ export const IPC_CHANNELS = [
   'channels:imagesFolder',
   'claude:reviseScript',
   'claude:suggestIdeas',
+  'trends:list',
   'assistant:ask',
   'app:getStartup',
   'app:setStartup',

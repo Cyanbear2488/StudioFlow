@@ -15,7 +15,11 @@ export const ChannelSettingsSchema = z.object({
   /** Scripteur par défaut de la chaîne (méthode de sa niche). */
   writerId: z.string().max(60).nullable().default(null),
   /** Niche de la chaîne (codes narratifs), indépendante du scripteur, de la voix et du Skill. */
-  nicheId: z.string().max(40).nullable().default(null)
+  nicheId: z.string().max(40).nullable().default(null),
+  /** Tendances : pays Google Trends (ex. FR), null = source coupée. */
+  trendsGeo: z.string().regex(/^[A-Z]{2}$/).nullable().default(null),
+  /** Dossier du corpus Viral Hunter (vidéos concurrentes), null = source coupée. */
+  hunterFolder: z.string().max(400).nullable().default(null)
 })
 export type ChannelSettings = z.infer<typeof ChannelSettingsSchema>
 
