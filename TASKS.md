@@ -17,7 +17,7 @@ Toutes les étapes P0, P1 et P2 de la vision sont construites et testées avec d
 
 ## Preuves
 
-- `npm run typecheck`, `npm run lint` (1 avertissement ancien) : OK. `npx vitest run` : 152 réussis, 7 ignorés (tests réels sur accord), 0 échec. Nouveaux fichiers : writing-team (9), skill-analyze (2), editorial (2), trends (3), qa (2), publication (4).
+- `npm run typecheck`, `npm run lint` (1 avertissement ancien) : OK. `npx vitest run` : 150 réussis, 7 ignorés (tests réels sur accord), 0 échec. Nouveaux fichiers : writing-team (9), skill-analyze (2), editorial (2), trends (3), qa (2), publication (4).
 - Aucun appel payant, aucune publication, aucune installation système.
 
 ## Bloqué ou non vérifié
