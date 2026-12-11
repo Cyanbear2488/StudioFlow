@@ -26,16 +26,45 @@ export const CRITERIA_LABELS: Record<Criterion, string> = {
   contraintes_skill: 'Contraintes du Skill'
 }
 
+/*
+ * Lecture tolérante : un critique bavard (texte trop long, une correction de trop, une note « 7/10 » en texte)
+ * ne doit pas faire perdre la relecture. On tronque et on borne au lieu de refuser ; seule une note absente
+ * reste absente (jamais inventée).
+ */
+const text = (max: number) => z.unknown().transform((v) => (v === null || v === undefined ? '' : String(v)).trim().slice(0, max))
+const score = z.unknown().transform((v) => {
+  const n = typeof v === 'number' ? v : Number.parseFloat(String(v ?? '').replace(',', '.'))
+  return Number.isFinite(n) ? Math.min(10, Math.max(0, n)) : undefined
+})
+const list = <T extends z.ZodType>(item: T, max: number) =>
+  z.unknown().transform((v) => (Array.isArray(v) ? v : []).flatMap((x) => {
+    const r = item.safeParse(x)
+    return r.success ? [r.data as z.output<T>] : []
+  }).slice(0, max))
+
 export const CriticSchema = z.object({
-  scores: z.object(Object.fromEntries(CRITERIA.map((c) => [c, z.number().min(0).max(10)])) as Record<Criterion, z.ZodNumber>),
+  scores: z
+    .record(z.string(), score)
+    .transform((s) => Object.fromEntries(CRITERIA.flatMap((c) => (s[c] === undefined ? [] : [[c, s[c] as number]]))) as Partial<Record<Criterion, number>>),
   /** Index du meilleur hook parmi [première phrase actuelle, ...hooks proposés]. */
-  bestHook: z.number().int().min(0).max(10),
-  bestHookWhy: z.string().max(400),
-  corrections: z
-    .array(z.object({ sentence: z.number().int().min(-1).max(60), problem: z.string().max(300), request: z.string().max(300) }))
-    .max(12),
-  factRisks: z.array(z.string().max(300)).max(10),
-  summary: z.string().max(600)
+  bestHook: z.unknown().transform((v) => {
+    const n = Math.round(Number(v))
+    return Number.isFinite(n) && n >= 0 && n <= 10 ? n : 0
+  }),
+  bestHookWhy: text(400),
+  corrections: list(
+    z.object({
+      sentence: z.unknown().transform((v) => {
+        const n = Math.round(Number(v))
+        return Number.isFinite(n) && n >= -1 && n <= 60 ? n : -1
+      }),
+      problem: text(300),
+      request: text(300)
+    }),
+    12
+  ),
+  factRisks: list(text(300), 10),
+  summary: text(600)
 })
 export type CriticReport = z.infer<typeof CriticSchema>
 
@@ -64,10 +93,14 @@ export const MIN_SCORE = 6
 export const MIN_MEAN = 7.5
 
 export function verdict(report: CriticReport, issues: ScriptIssue[], skillConstraints: boolean): { ok: boolean; mean: number; reasons: string[] } {
-  const used = CRITERIA.filter((c) => c !== 'contraintes_skill' || skillConstraints)
-  const mean = used.reduce((a, c) => a + report.scores[c], 0) / used.length
+  const wanted = CRITERIA.filter((c) => c !== 'contraintes_skill' || skillConstraints)
+  const used = wanted.filter((c) => report.scores[c] !== undefined)
+  const missing = wanted.filter((c) => report.scores[c] === undefined)
+  const score = (c: Criterion) => report.scores[c] as number
+  const mean = used.length ? used.reduce((a, c) => a + score(c), 0) / used.length : 0
   const reasons = [
-    ...used.filter((c) => report.scores[c] < MIN_SCORE).map((c) => `${c} ${report.scores[c]}/10`),
+    ...(missing.length > wanted.length / 2 ? [`le critique n’a pas noté ${missing.length} critère(s) sur ${wanted.length}`] : []),
+    ...used.filter((c) => score(c) < MIN_SCORE).map((c) => `${c} ${score(c)}/10`),
     ...(mean < MIN_MEAN ? [`moyenne ${mean.toFixed(1)}/10`] : []),
     ...issues.filter((i) => i.severity === 'bloquant').map((i) => i.message),
     ...(report.bestHook !== 0 ? ['un autre hook est meilleur que la première phrase'] : [])

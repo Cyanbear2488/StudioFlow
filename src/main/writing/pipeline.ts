@@ -1,3 +1,4 @@
+import { AppError } from '@shared/result'
 import { WriterExtrasSchema } from '@shared/writers'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -26,15 +27,25 @@ export async function writeScriptReviewed(dir: string, r: ScriptRequest, deps: R
   let script = await writeScriptHeadless(join(dir, 'ecriture-1'), r, deps.signal, deps.runner)
   for (let round = 1; ; round++) {
     const issues = checkScript(script, { targetSeconds: r.targetSeconds, wordsPerSecond: wps, niche: r.niche ?? null, writer: r.writer ?? null })
-    const report: CriticReport = await runClaudeJson(join(dir, `critique-${round}`), {
-      prompt: buildCriticPrompt({ script, language: r.language, targetSeconds: r.targetSeconds, niche: r.niche ?? null, skillConstraints: r.skill?.constraints ?? null, issues }),
-      jsonSchema: criticJsonSchema,
-      schema: CriticSchema,
-      readDirs: [],
-      kept: 'Le script écrit est conservé.',
-      signal: deps.signal,
-      runner: deps.runner
-    })
+    const ask = (attempt: number) =>
+      runClaudeJson(join(dir, `critique-${round}${attempt > 1 ? `-essai${attempt}` : ''}`), {
+        prompt: buildCriticPrompt({ script, language: r.language, targetSeconds: r.targetSeconds, niche: r.niche ?? null, skillConstraints: r.skill?.constraints ?? null, issues }),
+        jsonSchema: criticJsonSchema,
+        schema: CriticSchema,
+        readDirs: [],
+        kept: 'Le script écrit est conservé.',
+        signal: deps.signal,
+        runner: deps.runner
+      })
+    let report: CriticReport
+    try {
+      report = await ask(1).catch((e: unknown) => (e instanceof AppError && e.info.code === 'claude.schema' ? ask(2) : Promise.reject(e)))
+    } catch (e) {
+      // Critique indisponible : le script écrit n'est pas perdu. Il revient non validé ; le propriétaire décide.
+      if (!(e instanceof AppError) || e.info.code === 'claude.timeout' && deps.signal?.aborted) throw e
+      rounds.push({ round, scores: {}, mean: 0, ok: false, reasons: [`Critique indisponible : ${e.info.message}`], summary: `Relecture impossible (${e.info.message}). Le script est gardé tel quel ; relis-le toi-même ou relance l’écriture.`, bestHook: 0, bestHookWhy: '', corrections: [], factRisks: [], issues })
+      break
+    }
     const v = verdict(report, issues, Boolean(r.skill?.constraints))
     rounds.push({ round, scores: report.scores, mean: v.mean, ok: v.ok, reasons: v.reasons, summary: report.summary, bestHook: report.bestHook, bestHookWhy: report.bestHookWhy, corrections: report.corrections.map((c) => `${c.sentence >= 0 ? `Phrase ${c.sentence + 1} : ` : ''}${c.problem} → ${c.request}`), factRisks: report.factRisks, issues })
     if (v.ok || round > MAX_REVISIONS) break
@@ -58,7 +69,7 @@ export function reviewMarkdown(script: ScriptResponse, review: ScriptReview): st
   const out = [`# Critique du script « ${script.title} »`, '', review.approved ? '**Validé par le critique.**' : `**Non validé après ${review.rounds.length} relecture(s)** : décision du propriétaire requise avant toute dépense.`, '']
   for (const r of review.rounds) {
     out.push(`## Relecture ${r.round} · moyenne ${r.mean}/10 · ${r.ok ? 'validé' : 'à corriger'}`, '')
-    out.push(CRITERIA.map((c) => `${CRITERIA_LABELS[c]} ${r.scores[c]}`).join(' · '), '')
+    out.push(CRITERIA.map((c) => `${CRITERIA_LABELS[c]} ${r.scores[c] ?? '–'}`).join(' · '), '')
     if (r.summary) out.push(r.summary, '')
     for (const x of r.reasons) out.push(`- Bloque : ${x}`)
     for (const x of r.corrections) out.push(`- Correction : ${x}`)

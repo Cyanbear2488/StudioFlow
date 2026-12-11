@@ -306,6 +306,21 @@ export interface ClaudeJsonCall<T> {
  * déjà connecté, un appel à la fois, sans écriture de fichiers ni exécution de commandes.
  * La réponse brute est conservée dans `dir`.
  */
+/** JSON contenu dans un texte libre (bloc ```json, ou premier objet { … }). null si aucun. */
+export function jsonFromText(text: string): unknown {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text)
+  const candidates = [text, fenced?.[1] ?? '', text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)]
+  for (const c of candidates) {
+    if (!c.trim()) continue
+    try {
+      return JSON.parse(c)
+    } catch {
+      /* essai suivant */
+    }
+  }
+  return null
+}
+
 export async function runClaudeJson<T>(dir: string, call: ClaudeJsonCall<T>): Promise<T> {
   if (busy)
     throw new AppError({ code: 'claude.busy', message: 'Claude travaille déjà sur une autre demande.', kept: call.kept, action: 'Attends la fin puis réessaie.' })
@@ -343,17 +358,13 @@ export async function runClaudeJson<T>(dir: string, call: ClaudeJsonCall<T>): Pr
         kept: call.kept,
         action: 'Si la limite d’usage du forfait est atteinte, attends sa réinitialisation ; sinon utilise le transfert manuel.'
       })
-    let candidate: unknown = out.structured_output
-    if (candidate === undefined) {
-      try {
-        candidate = JSON.parse(out.result ?? '{}')
-      } catch {
-        candidate = null
-      }
-    }
+    const candidate: unknown = out.structured_output ?? jsonFromText(out.result ?? '')
     const parsed = call.schema.safeParse(candidate)
-    if (!parsed.success)
+    if (!parsed.success) {
+      // Trace lisible pour corriger le schéma sans relancer d'appel.
+      writeFileSync(join(dir, 'erreur-format.txt'), `${parsed.error.issues.map((i) => `${i.path.join('.') || '(racine)'} : ${i.message}`).join('\n')}\n`, 'utf8')
       throw new AppError({ code: 'claude.schema', message: 'La réponse de Claude ne respecte pas le format attendu.', kept: `${call.kept} Réponse conservée dans ${dir}.`, action: 'Réessaie.' })
+    }
     return parsed.data
   } finally {
     busy = false

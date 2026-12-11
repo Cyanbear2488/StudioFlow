@@ -79,14 +79,16 @@ describe('agent critique', () => {
 })
 
 /** Doublure de Claude Code : scénariste et critique, sans appel réel. */
-function fakeClaude(criticMeans: number[]) {
+function fakeClaude(criticMeans: number[], criticOverride?: (n: number) => unknown) {
   const calls: string[] = []
   let critic = 0
   const runner = (async (_bin: string, _args: string[], opts: { stdin?: string }) => {
     const prompt = opts.stdin ?? ''
     const isCritic = prompt.startsWith('Tu es le critique indépendant')
     calls.push(isCritic ? 'critique' : prompt.includes('Tu révises') ? 'revision' : 'ecriture')
-    const structured = isCritic
+    const structured = isCritic && criticOverride
+      ? criticOverride(critic++)
+      : isCritic
       ? report(criticMeans[Math.min(critic++, criticMeans.length - 1)]!, { corrections: [{ sentence: 0, problem: 'hook mou', request: 'plus concret' }] })
       : { title: 'La noix', sentences: ['Cette noix a battu une presse.', 'Enfin, presque.', 'La presse pousse fort.', 'La noix casse.', 'La table aussi.'], shots: ['hook', 'relance', 'corps', 'chute', 'boucle'].map((b, i) => ({ beat: b, voice: ['Cette noix a battu une presse.', 'Enfin, presque.', 'La presse pousse fort.', 'La noix casse.', 'La table aussi.'][i], visual: 'x' })), hooks: ['Autre hook.'] }
     return { code: 0, stdout: JSON.stringify({ is_error: false, structured_output: structured }), stderr: '', timedOut: false, cancelled: false, notFound: false, elapsedMs: 1 } satisfies RunResult
@@ -113,5 +115,24 @@ describe('équipe d’écriture (doublures, aucun appel payant)', () => {
     expect(calls.filter((c) => c === 'critique')).toHaveLength(MAX_REVISIONS + 1)
     expect(calls.filter((c) => c === 'revision')).toHaveLength(MAX_REVISIONS)
     expect(review.approved).toBe(false)
+  })
+  it('critique bavard (textes trop longs, notes en texte, champ manquant) : relu quand même', async () => {
+    const t = tempDir()
+    cleanups.push(t.cleanup)
+    const verbose = () => ({ ...report(8.5), scores: { ...report(8.5).scores, hook: '9/10', structure: undefined }, summary: 'x'.repeat(2000), bestHookWhy: 'y'.repeat(900), corrections: Array.from({ length: 20 }, () => ({ sentence: '2', problem: 'p'.repeat(500), request: 'r' })), factRisks: 'aucun' })
+    const { runner } = fakeClaude([8.5], verbose)
+    const { review } = await writeReviewedScript(t.dir, request({ targetSeconds: 6 }), { runner })
+    expect(review.rounds[0]!.scores.hook).toBe(9)
+    expect(review.rounds[0]!.corrections).toHaveLength(12)
+  })
+  it('critique illisible deux fois : script gardé, non validé, le propriétaire décide', async () => {
+    const t = tempDir()
+    cleanups.push(t.cleanup)
+    const { runner, calls } = fakeClaude([8], () => 'pas du JSON')
+    const { script, review } = await writeReviewedScript(t.dir, request({ targetSeconds: 6 }), { runner })
+    expect(calls).toEqual(['ecriture', 'critique', 'critique'])
+    expect(script.sentences.length).toBe(5)
+    expect(review.approved).toBe(false)
+    expect(review.rounds[0]!.reasons[0]).toMatch(/Critique indisponible/)
   })
 })
