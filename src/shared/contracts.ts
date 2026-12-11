@@ -125,6 +125,8 @@ export interface MediaCheck {
   label: string
   passed: boolean
   detail: string
+  /** Conseil de contrôle qualité : signalé, sans bloquer l'export. */
+  advisory?: boolean
 }
 
 export interface RenderTestResult {

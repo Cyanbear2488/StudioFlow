@@ -12,6 +12,7 @@ import { run, type RunOptions, type RunResult } from '../process/run'
 import { CLAUDE } from '../adapters/claude'
 import { autoRunArgs, describeUsage, handoffError, readUsage, type SkillUsage, prepareAtelier, prepareBrief, RUNNER_VERSION, skillDigest, videoSlug } from './skillRun'
 import { profileFor, skillName } from '../skills/profiles'
+import { qualityChecks } from './qa'
 import { renderPage } from '../render/offscreen'
 import type { EncoderStatus } from '@shared/contracts'
 import { essentielHtml } from './styles/essentiel'
@@ -451,6 +452,7 @@ async function checkStep(ctx: StepContext): Promise<StepReport> {
     durationS: Math.round(voice.timeline.duration * ctx.video.settings.fps) / ctx.video.settings.fps,
     expectAudio: voice.audioFile !== null
   })
+  checks.push(...(await qualityChecks(file, { durationS: voice.timeline.duration, shotSeconds: ctx.writer?.shotSeconds ?? 1.5, hasAudio: voice.audioFile !== null, review: ctx.video.settings.extras?.review ?? null })))
   const probes = readJson<{ t: number; overflow: boolean }[]>(join(ctx.dir.renders, 'sondes.json'))
   const cut = probes.filter((p) => p.overflow)
   if (probes.length > 0) checks.push({
@@ -468,7 +470,7 @@ async function checkStep(ctx: StepContext): Promise<StepReport> {
   }
   writeAtomic(join(ctx.dir.renders, 'controle.json'), JSON.stringify(checks, null, 2))
 
-  const failed = checks.filter((c) => !c.passed)
+  const failed = checks.filter((c) => !c.passed && !c.advisory)
   if (failed.length > 0 && sceneMeta(ctx).kind === 'skill' && failed.every((c) => c.label === 'Écran noir prolongé'))
     failed.splice(0, failed.length, { label: 'Page de scène', passed: false, detail: `écran noir prolongé (${failed[0]!.detail})` })
   if (failed.length > 0)
@@ -482,7 +484,7 @@ async function checkStep(ctx: StepContext): Promise<StepReport> {
   // Seule une page de Skill qui a passé tous les contrôles est mise en cache.
   if (meta.kind === 'skill' && meta.inputsHash) await ctx.artifacts.add(ctx.video.id, 'scenes', join(ctx.dir.temp, 'scene.html'), meta.inputsHash)
   ctx.videos.setOutputs(ctx.video.id, { mp4: file, thumbnail: join(shots, 'debut.jpg') })
-  return report([file, join(ctx.dir.renders, 'controle.json')], checks.map((c) => `${c.label} : ${c.detail}`), 'Export')
+  return report([file, join(ctx.dir.renders, 'controle.json')], checks.map((c) => `${c.advisory && !c.passed ? 'À regarder · ' : ''}${c.label} : ${c.detail}`), 'Export')
 }
 
 function probesMissing(ctx: StepContext) {
