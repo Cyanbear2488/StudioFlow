@@ -4,7 +4,9 @@ import { z } from 'zod'
 import { ReviseScriptSchema, WriteScriptSchema, type ClaudeInfo, type WriteScriptResult } from '@shared/claude'
 import { AppError } from '@shared/result'
 import type { AppContext } from '../app/context'
-import { claudeStatus, collectHandoff, prepareHandoff, writeScriptHeadless, type ScriptRequest } from '../adapters/claude'
+import { claudeStatus, collectHandoff, prepareHandoff, type ScriptRequest } from '../adapters/claude'
+import { writeReviewedScript } from '../writing/pipeline'
+import { nicheById } from '@shared/niches'
 import { askAssistant, suggestIdeas, type AssistantContext } from '../adapters/claudeAssist'
 import { AssistantAskSchema, SuggestIdeasSchema } from '@shared/assistant'
 import type { run } from '../process/run'
@@ -41,8 +43,9 @@ export function registerClaudeIpc(ctx: AppContext, handle: Handle, resolveSkill:
       log('warn', 'Claude Code indisponible ou non connecté : transfert manuel proposé')
       return { mode: 'handoff', writerId: request.writer?.id ?? null, ...prepareHandoff(dir, request) }
     }
-    const r = await writeScriptHeadless(dir, request)
-    return { mode: 'done', writerId: request.writer?.id ?? null, ...r }
+    // Scénariste puis critique indépendant (révisions bornées) : rien de coûteux ne part sans ce rapport.
+    const { script, review } = await writeReviewedScript(dir, request)
+    return { mode: 'done', writerId: request.writer?.id ?? null, ...script, review }
   }
   const writers = () => new WriterRegistry(ctx.requireWorkspace().paths.writers)
 
@@ -60,6 +63,7 @@ export function registerClaudeIpc(ctx: AppContext, handle: Handle, resolveSkill:
       idea: video.title,
       targetSeconds: 45,
       writer: snap.settings.writerId ? writers().get(snap.settings.writerId) : null,
+      niche: nicheById(ws.channels.get(video.channelId).settings.nicheId),
       skill: resolveSkill(snap.settings.skillId ?? null, snap.settings.skillStyleId ?? null),
       revision: { instruction, title: video.title, sentences: video.script, shots: alignShots(video.script, video.settings.shots) }
     })
@@ -80,6 +84,7 @@ export function registerClaudeIpc(ctx: AppContext, handle: Handle, resolveSkill:
       excludedTopics: channel.settings.excludedTopics,
       idea: input.idea,
       writer,
+      niche: nicheById(input.nicheId ?? channel.settings.nicheId),
       targetSeconds: input.targetSeconds ?? writer?.defaultSeconds ?? 45,
       skill: resolveSkill(input.skillId ?? null, input.styleId ?? null)
     }

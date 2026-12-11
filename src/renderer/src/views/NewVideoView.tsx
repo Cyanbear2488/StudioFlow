@@ -48,6 +48,7 @@ export function NewVideoView({
     shots: template?.settings.shots ?? null,
     extras: template?.settings.extras ?? null
   })
+  const [overrideReview, setOverrideReview] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<AppErrorInfo | null>(null)
@@ -104,7 +105,8 @@ export function NewVideoView({
           shots: shots && shots.some(Boolean) ? shots : null,
           extras: written.extras
         },
-        approvedCharacters: billable && approved ? chars : undefined
+        approvedCharacters: billable && approved ? chars : undefined,
+        overrideReview
       })
       onStarted(video.id)
     } catch (err) {
@@ -207,6 +209,23 @@ export function NewVideoView({
                   </p>
                 ) : null}
               </details>
+            )}
+            {written.extras?.review && (
+              <div data-testid="critic-review" className={`rounded-[9px] border p-3 text-sm ${written.extras.review.approved ? 'border-success/40 bg-success/10' : 'border-warn/40 bg-warn/10'}`}>
+                <p className="font-medium">
+                  Critique indépendant : {written.extras.review.approved ? 'script validé' : 'script non validé'} · {written.extras.review.mean}/10 · {written.extras.review.rounds} relecture(s)
+                </p>
+                {!written.extras.review.approved && (
+                  <>
+                    <ul className="mt-1 list-disc pl-5 text-xs">{written.extras.review.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
+                    <label className="mt-2 flex items-start gap-2 text-xs">
+                      <input type="checkbox" data-testid="override-review" checked={overrideReview} onChange={(e) => setOverrideReview(e.target.checked)} className="mt-0.5" />
+                      <span>Lancer malgré l’avis du critique (voix et Skill consommeront quand même tes crédits).</span>
+                    </label>
+                  </>
+                )}
+                {written.extras.review.report && <p className="mt-1 text-xs text-muted">Rapport complet : {written.extras.review.report}</p>}
+              </div>
             )}
             <VoicePicker value={voice} onChange={(v) => { setVoice(v); setApproved(false) }} />
             {billable && (

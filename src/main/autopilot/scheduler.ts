@@ -1,3 +1,4 @@
+import { nicheById } from '@shared/niches'
 import { expressive, suggestTone } from '@shared/emotions'
 import type { ChannelContext } from '../adapters/claudeAssist'
 import { slotsBetween, type AutopilotSettings, type AutopilotRun } from '@shared/autopilot'
@@ -166,6 +167,7 @@ export class AutopilotScheduler {
           excludedTopics: channel.settings.excludedTopics,
           idea: pick.idea.topic,
           writer: this.deps.resolveWriter?.(channel.settings.writerId) ?? null,
+          niche: nicheById(channel.settings.nicheId),
           targetSeconds: settings.targetSeconds,
           skill: this.deps.resolveSkill(channel.settings.skillId, channel.settings.styleId)
         },
@@ -173,6 +175,10 @@ export class AutopilotScheduler {
       )
       this.abort = null
       if (this.deps.globallyPaused()) return finish('stopped', 'Automatisation coupée pendant l’écriture : texte non utilisé.')
+      // Critique indépendant : un script refusé n'entraîne ni voix ni rendu.
+      const review = script.extras?.review
+      if (review && !review.approved)
+        return finish('waiting_user', `Le critique n’a pas validé le texte de « ${pick.idea.topic} » (${review.mean}/10 après ${review.rounds} relecture(s)). Rien n’a été facturé. Rapport : ${review.report ?? 'dossier Claude'}.`, { state: 'waiting_user', ideaId: pick.idea.id })
 
       // 3. Voix : payante seulement dans le budget mensuel configuré. Un texte déjà balisé par le scripteur est gardé tel quel.
       const shots = script.shots ?? null

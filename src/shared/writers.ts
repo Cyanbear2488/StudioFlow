@@ -75,8 +75,14 @@ export type Shot = z.infer<typeof ShotSchema>
 export const WriterExtrasSchema = z.object({
   hooks: z.array(z.string().trim().min(1).max(300)).max(5).default([]),
   caption: z.string().trim().max(2200).default(''),
-  factNotes: z.array(z.string().trim().min(1).max(400)).max(20).default([])
+  factNotes: z.array(z.string().trim().min(1).max(400)).max(20).default([]),
+  /** Verdict de l'agent critique (résumé gardé avec la vidéo ; rapport complet dans le dossier de travail). */
+  review: z
+    .object({ approved: z.boolean(), mean: z.number().min(0).max(10), rounds: z.number().int().min(1).max(5), reasons: z.array(z.string().max(400)).max(20), report: z.string().max(500).nullable().default(null) })
+    .nullable()
+    .default(null)
 })
+export type ReviewSummary = NonNullable<z.infer<typeof WriterExtrasSchema>['review']>
 export type WriterExtras = z.infer<typeof WriterExtrasSchema>
 
 const norm = (s: string) => cleanSpeech(s).replace(/[\s\u00a0]+/g, ' ').trim().toLowerCase()

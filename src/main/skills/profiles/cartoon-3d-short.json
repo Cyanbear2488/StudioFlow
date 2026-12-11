@@ -85,5 +85,6 @@
     "Bash(npx:*)",
     "Bash(mkdir:*)"
   ],
-  "timeoutMinutes": 180
+  "timeoutMinutes": 180,
+  "narrative": "Court de 55 à 70 s, plans de 1,5 s : chaque phrase doit se montrer par une action visible (personnage 2D expressif, objet géant, chute). Pas de texte à l'écran sauf un chiffre clé. Un lieu principal et peu de personnages, réutilisés d'un plan à l'autre. Les comparaisons d'échelle (petit humain, objet démesuré) et les impacts physiques sont le point fort du Skill ; évite les idées abstraites impossibles à dessiner."
 }

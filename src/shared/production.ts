@@ -113,7 +113,9 @@ export const VideoCreateSchema = z.object({
   ideaId: id.nullable().default(null),
   title: z.string().trim().min(1, 'Donne un titre à la vidéo.').max(120),
   script: ScriptSchema,
-  settings: VideoSettingsSchema.partial().default({})
+  settings: VideoSettingsSchema.partial().default({}),
+  /** Le propriétaire lance malgré un script refusé par l'agent critique (choix explicite, gardé dans le journal). */
+  overrideReview: z.boolean().default(false)
 })
 export type VideoCreateInput = z.input<typeof VideoCreateSchema>
 

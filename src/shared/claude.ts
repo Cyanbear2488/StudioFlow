@@ -17,7 +17,9 @@ export const WriteScriptSchema = z.object({
   skillId: z.string().max(120).nullable().default(null),
   styleId: z.string().max(120).nullable().default(null),
   /** Scripteur choisi ; null = celui de la chaîne, sinon le récit simple. */
-  writerId: z.string().max(60).nullable().default(null)
+  writerId: z.string().max(60).nullable().default(null),
+  /** Niche choisie ; null = celle de la chaîne. */
+  nicheId: z.string().max(40).nullable().default(null),
 })
 export type WriteScriptInput = z.input<typeof WriteScriptSchema>
 
@@ -37,5 +39,25 @@ export interface WrittenScript {
 }
 
 export type WriteScriptResult =
-  | ({ mode: 'done'; writerId: string | null } & WrittenScript)
+  | ({ mode: 'done'; writerId: string | null; review: ScriptReview | null } & WrittenScript)
   | { mode: 'handoff'; writerId: string | null; dir: string; instructions: string; command: string }
+
+/** Rapport de l'agent critique (scores sur 10 par critère, relectures successives). */
+export interface ScriptReview {
+  approved: boolean
+  /** Appels Claude faits pour ce script (écritures + critiques). */
+  calls: number
+  rounds: {
+    round: number
+    scores: Record<string, number>
+    mean: number
+    ok: boolean
+    reasons: string[]
+    summary: string
+    bestHook: number
+    bestHookWhy: string
+    corrections: string[]
+    factRisks: string[]
+    issues: { code: string; severity: 'bloquant' | 'conseil'; message: string; sentence: number | null }[]
+  }[]
+}

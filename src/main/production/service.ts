@@ -32,6 +32,16 @@ export function createVideo(ws: Workspace, raw: VideoCreateInput & { approvedCha
   if (engine === 'natif' && !settings.skillId)
     throw new AppError({ code: 'engine.needs_skill', message: 'Le moteur « Skill complet » exécute un Skill : choisis le Skill de cette vidéo.', kept: 'Ton texte est conservé dans le formulaire.', action: 'Sélectionne le Skill, ou choisis un autre moteur.' })
   Object.assign(settings, { engine, engineVersion: ENGINE_VERSION, cinema: engine === 'scene-3d', guidedRender: engine === 'guide' })
+  // Agent critique : un script refusé ne part pas en génération coûteuse (voix ElevenLabs ou exécution d'un Skill) sans choix explicite.
+  const review = settings.extras?.review
+  const costly = settings.voiceMode === 'elevenlabs' || engine === 'natif'
+  if (review && !review.approved && costly && !input.overrideReview)
+    throw new AppError({
+      code: 'script.review_rejected',
+      message: `Le critique n’a pas validé ce script (moyenne ${review.mean}/10${review.reasons.length ? ` ; ${review.reasons.slice(0, 3).join(' ; ')}` : ''}).`,
+      kept: 'Ton texte est conservé dans le formulaire. Rien n’a été lancé ni facturé.',
+      action: 'Fais réécrire le texte, corrige-le à la main, ou coche « Lancer malgré l’avis du critique ».'
+    })
   assertApproved(settings.voiceMode, billableCharacters(input.script), raw.approvedCharacters, false)
   return ws.videos.create({
     channelId: channel.id,

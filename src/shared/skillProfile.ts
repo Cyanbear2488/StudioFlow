@@ -48,6 +48,8 @@ export const SkillProfileSchema = z.object({
   }).default({ file: 'out/{slug}/video.mp4', width: 1080, height: 1920, fps: 30, audio: 'muette', matchVoice: true }),
   /** Étapes propres au Skill, en Markdown, avec {slug} {frames} {seconds} {composition} {output} {skillDir} {atelier}. */
   instructions: z.string().max(8000).default(''),
+  /** Contraintes narratives du Skill, transmises au scénariste et au critique (rythme, durée, ce qui se dessine bien). */
+  narrative: z.string().max(2000).default(''),
   /** Règles que StudioFlow impose par-dessus celles du Skill (affichées et validées par le propriétaire). */
   overrides: z.array(z.string().max(300)).max(20).default([]),
   /** Outils système dont le Skill a besoin (noms affichés si absents). */

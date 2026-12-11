@@ -53,6 +53,18 @@ describe('choix explicite du moteur', () => {
     expect(() => createVideo(ws, { channelId: ch.id, title: 'T', script: ['Une phrase.'], settings: { engine: 'natif' } })).toThrow(/Skill/)
   })
 
+  it('script refusé par le critique : aucune génération coûteuse sans choix explicite', () => {
+    const ws = workspace()
+    const ch = ws.channels.create({ name: 'Essai', language: 'fr' })
+    const extras = { hooks: [], caption: '', factNotes: [], review: { approved: false, mean: 5.2, rounds: 3, reasons: ['hook 4/10'], report: null } }
+    const script = ['Une phrase.']
+    const base = { channelId: ch.id, title: 'T', script, settings: { voiceMode: 'elevenlabs' as const, voiceId: 'v', extras }, approvedCharacters: script.join(' ').length }
+    expect(() => createVideo(ws, base)).toThrow(/critique n’a pas validé.*5\.2\/10.*hook 4\/10/)
+    expect(createVideo(ws, { ...base, overrideReview: true }).settings.extras?.review?.approved).toBe(false)
+    // test muet sans Skill : rien de coûteux, pas de blocage
+    expect(createVideo(ws, { ...base, settings: { extras } }).id).toBeTruthy()
+  })
+
   it('nomme les dépendances manquantes de la scène 3D', () => {
     const none = checkEngine('scene-3d', { root: '/nulle-part', env: {}, exists: () => false })
     expect(none.ok).toBe(false)

@@ -7,6 +7,7 @@ import { Button, ErrorBox } from './ui'
 import { HandoffBox, type Handoff } from './HandoffBox'
 import { WriterSelect } from './WriterSelect'
 import type { WrittenScript } from '@shared/claude'
+import { NICHES } from '@shared/niches'
 
 export interface SkillChoice {
   skillId: string | null
@@ -30,6 +31,7 @@ export function ClaudeWriter({ channelId, idea, choice, onChoice, writerId, onWr
   const [skills, setSkills] = useState<Skill[]>([])
   const [handoff, setHandoff] = useState<Handoff | null>(null)
   const [handoffWriter, setHandoffWriter] = useState<string | null>(null)
+  const [nicheId, setNicheId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<AppErrorInfo | null>(null)
 
@@ -45,7 +47,7 @@ export function ClaudeWriter({ channelId, idea, choice, onChoice, writerId, onWr
     setBusy(true)
     setError(null)
     try {
-      const r = await call('claude:writeScript', { channelId, idea, skillId: choice.skillId, styleId: choice.styleId, writerId })
+      const r = await call('claude:writeScript', { channelId, idea, skillId: choice.skillId, styleId: choice.styleId, writerId, nicheId })
       if (r.mode === 'done') onScript(r, r.writerId)
       else {
         setHandoff(r)
@@ -60,6 +62,13 @@ export function ClaudeWriter({ channelId, idea, choice, onChoice, writerId, onWr
 
   return (
     <div className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="font-medium">Niche</span>
+        <select aria-label="Niche de la vidéo" className="rounded-[9px] border border-line bg-bg px-3 py-2" value={nicheId ?? ''} onChange={(e) => setNicheId(e.target.value || null)}>
+          <option value="">Celle de la chaîne</option>
+          {NICHES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}
+        </select>
+      </label>
       <WriterSelect value={writerId} onChange={onWriter} emptyLabel="Celui de la chaîne" onError={setError} />
       <div className="flex flex-wrap gap-3">
         <label className="flex flex-col gap-1 text-sm">
@@ -89,8 +98,7 @@ export function ClaudeWriter({ channelId, idea, choice, onChoice, writerId, onWr
       </div>
       {skill && (
         <p className="text-xs text-muted">
-          Rendu natif : pendant l’étape Scènes, Claude écrit la page animée selon le style choisi (lecture seule du Skill, aucun script lancé, rendu hors ligne). Il faut le lancement automatique
-          (Réglages › Claude) ; sinon choisis le rendu externe guidé. Aucun style ne sera substitué.
+          Le Skill fait la vidéo selon sa propre méthode (moteur « Skill complet ») ; ses contraintes narratives sont données au scénariste et au critique. Aucun style ne sera substitué.
         </p>
       )}
       <div>

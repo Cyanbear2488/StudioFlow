@@ -14,7 +14,9 @@ import { ProductionRunner } from './production/runner'
 import { makeSkillSceneAccess, makeStyleAccess } from './production/skillAccess'
 import { WriterRegistry } from './writers/registry'
 import { claudeSceneWriter } from './production/skillScene'
-import { claudeStatus, runClaudeJson, writeScriptHeadless } from './adapters/claude'
+import { claudeStatus, runClaudeJson } from './adapters/claude'
+import { writeReviewedScript } from './writing/pipeline'
+import { profileFor } from './skills/profiles'
 import { AutopilotScheduler } from './autopilot/scheduler'
 import { AutopilotRepository } from './db/autopilot'
 import { registerAutopilotIpc } from './ipc/autopilotHandlers'
@@ -65,6 +67,17 @@ const e2eAutopilot = process.env.STUDIOFLOW_E2E === '1' && !app.isPackaged && pr
 
 /** Doublure de page de scène pour les tests e2e, ignorée dans l'application empaquetée. */
 const e2eScene = process.env.STUDIOFLOW_E2E === '1' && !app.isPackaged ? process.env.STUDIOFLOW_E2E_SCENE : undefined
+
+/** Contraintes narratives du profil d'exécution du Skill, pour le scénariste et le critique. */
+function withConstraints<T extends { dir: string } | null>(skill: T, paths: { skills: string }): T {
+  if (!skill) return skill
+  try {
+    const { profile } = profileFor(skill.dir, join(paths.skills, 'profils'))
+    return { ...skill, constraints: profile.narrative || null }
+  } catch {
+    return skill // profil invalide : signalé à l'étape Scènes, pas ici
+  }
+}
 
 function start(): void {
   Menu.setApplicationMenu(null)
@@ -133,8 +146,8 @@ function start(): void {
         (await suggestIdeas(join(ws.paths.claude, 'idees-' + Date.now()), context, '', undefined, signal)).map(i => i.topic),
       writeScript: e2eAutopilot
         ? async (r) => ({ title: `Autopilot : ${r.idea}`.slice(0, 120), sentences: ['Ce texte vient d’une doublure de test.', 'Aucun appel à Claude n’a été fait.'], shots: null, extras: null })
-        : (r, signal) => writeScriptHeadless(join(ws.paths.claude, `autopilot-${new Date().toISOString().replace(/[:.]/g, '-')}`), r, signal),
-      resolveSkill: (id, style) => (id && skills ? skills.resolve(id, style) : null),
+        : async (r, signal) => (await writeReviewedScript(join(ws.paths.claude, `autopilot-${new Date().toISOString().replace(/[:.]/g, '-')}`), r, { signal })).script,
+      resolveSkill: (id, style) => (id && skills ? withConstraints(skills.resolve(id, style), ws.paths) : null),
       resolveWriter: (id) => (id ? new WriterRegistry(ws.paths.writers).get(id) : null),
       wakeProduction: () => runner?.wake(),
       onChange: (channelId) => {
@@ -171,7 +184,7 @@ function start(): void {
     if (!skills) throw new AppError({ code: 'workspace.missing', message: 'Aucun dossier de données n’est configuré.', kept: 'Rien n’a été modifié.', action: 'Termine l’écran Bienvenue.' })
     return skills
   }
-  registerClaudeIpc(ctx, handle, (id, style) => (id ? requireSkills().resolve(id, style) : null), e2eAssist ? { assistRunner: fakeAssistRunner } : {})
+  registerClaudeIpc(ctx, handle, (id, style) => (id ? withConstraints(requireSkills().resolve(id, style), ctx.requireWorkspace().paths) : null), e2eAssist ? { assistRunner: fakeAssistRunner } : {})
   registerStartupIpc(handle)
   registerSkillIpc(ctx, handle, requireSkills)
   const requireAutopilot = () => {
