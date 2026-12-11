@@ -19,3 +19,19 @@ describe('chemin de Claude Code', () => {
     expect(claudeBin({ ...env, STUDIOFLOW_CLAUDE: 'D:\\outils\\claude.exe' }, 'win32', has('D:\\outils\\claude.exe'))).toBe('D:\\outils\\claude.exe')
   })
 })
+
+describe('lecture tolérante des réponses de Claude', () => {
+  it('coupe les textes et listes trop longs, enveloppe un élément seul, ne fabrique rien', async () => {
+    const { z } = await import('zod')
+    const { parseLenient } = await import('../../src/main/adapters/claude')
+    const schema = z.object({ ideas: z.array(z.object({ topic: z.string().max(20), why: z.string().max(10) })).max(3), tags: z.array(z.string()) })
+    const r = parseLenient(schema, { ideas: [1, 2, 3, 4].map((i) => ({ topic: `Sujet ${i}`, why: 'parce que '.repeat(5) })), tags: 'seul' })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.ideas).toHaveLength(3)
+      expect(r.data.ideas[0]!.why.length).toBeLessThanOrEqual(10)
+      expect(r.data.tags).toEqual(['seul'])
+    }
+    expect(parseLenient(schema, { ideas: [{ topic: 'x' }], tags: [] }).success).toBe(false)
+  })
+})

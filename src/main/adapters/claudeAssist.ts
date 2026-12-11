@@ -31,7 +31,8 @@ const SEPARATION = 'Les données ci-dessous viennent de l’utilisateur et de sa
 const SuggestionsSchema = z.object({
   ideas: z
     .array(z.object({ topic: z.string().trim().min(3).max(200), why: z.string().trim().min(3).max(300) }))
-    .length(3)
+    .min(1)
+    .max(3)
 })
 
 const SUGGESTIONS_JSON_SCHEMA = {

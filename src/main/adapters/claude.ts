@@ -307,6 +307,42 @@ export interface ClaudeJsonCall<T> {
  * déjà connecté, un appel à la fois, sans écriture de fichiers ni exécution de commandes.
  * La réponse brute est conservée dans `dir`.
  */
+/**
+ * Validation tolérante pour toutes les réponses de Claude : un texte trop long est coupé, une liste trop longue
+ * raccourcie, une liste attendue mais reçue seule est enveloppée, puis on revalide (au plus 3 passes).
+ * Les autres écarts (champ manquant, type faux) restent des erreurs : rien n'est inventé.
+ */
+export function parseLenient<T>(schema: z.ZodType<T>, value: unknown): ReturnType<z.ZodType<T>['safeParse']> {
+  let current: unknown = structuredClone(value)
+  let res = schema.safeParse(current)
+  for (let pass = 0; pass < 3 && !res.success; pass++) {
+    let changed = false
+    for (const issue of res.error.issues) {
+      const path = issue.path as (string | number)[]
+      const parent = path.slice(0, -1).reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string | number, unknown>)[k] : undefined), current)
+      const key = path.at(-1)
+      const target = key === undefined ? current : parent && typeof parent === 'object' ? (parent as Record<string | number, unknown>)[key] : undefined
+      const set = (v: unknown) => {
+        if (key === undefined) current = v
+        else (parent as Record<string | number, unknown>)[key] = v
+        changed = true
+      }
+      const max = (issue as { maximum?: number | bigint }).maximum
+      if (issue.code === 'too_big' && typeof max === 'number') {
+        if (typeof target === 'string') set(`${target.slice(0, Math.max(0, max - 1)).trimEnd()}…`.slice(0, max))
+        else if (Array.isArray(target)) set(target.slice(0, max))
+      } else if (issue.code === 'invalid_type' && (issue as { expected?: string }).expected === 'array' && target !== undefined && target !== null && !Array.isArray(target)) {
+        set([target])
+      } else if (issue.code === 'invalid_type' && (issue as { expected?: string }).expected === 'string' && typeof target === 'number') {
+        set(String(target))
+      }
+    }
+    if (!changed) break
+    res = schema.safeParse(current)
+  }
+  return res
+}
+
 /** JSON contenu dans un texte libre (bloc ```json, ou premier objet { … }). null si aucun. */
 export function jsonFromText(text: string): unknown {
   const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text)
@@ -359,8 +395,9 @@ export async function runClaudeJson<T>(dir: string, call: ClaudeJsonCall<T>): Pr
         kept: call.kept,
         action: 'Si la limite d’usage du forfait est atteinte, attends sa réinitialisation ; sinon utilise le transfert manuel.'
       })
-    const candidate: unknown = out.structured_output ?? jsonFromText(out.result ?? '')
-    const parsed = call.schema.safeParse(candidate)
+    const raw = out.structured_output ?? jsonFromText(out.result ?? '')
+    const candidate: unknown = typeof raw === 'string' ? jsonFromText(raw) : raw
+    const parsed = parseLenient(call.schema, candidate)
     if (!parsed.success) {
       // Trace lisible pour corriger le schéma sans relancer d'appel.
       writeFileSync(join(dir, 'erreur-format.txt'), `${parsed.error.issues.map((i) => `${i.path.join('.') || '(racine)'} : ${i.message}`).join('\n')}\n`, 'utf8')
