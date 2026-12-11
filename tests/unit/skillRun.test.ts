@@ -10,7 +10,7 @@ import { VideoRepository } from '../../src/main/db/videos'
 import { createVideo } from '../../src/main/production/service'
 import { ProductionRunner } from '../../src/main/production/runner'
 import { checkEngine } from '../../src/main/production/engines'
-import { autoRunArgs, prepareAtelier, prepareBrief, skillWords } from '../../src/main/production/skillRun'
+import { autoRunArgs, describeUsage, prepareAtelier, readUsage, prepareBrief, skillWords } from '../../src/main/production/skillRun'
 import { BUILTIN_PROFILES, profileFor } from '../../src/main/skills/profiles'
 import { dataPaths } from '../../src/main/services/paths'
 import { SkillProfileSchema } from '../../src/shared/skillProfile'
@@ -100,6 +100,15 @@ describe('atelier et brief', () => {
     expect(JSON.parse(readFileSync(join(b.dir, 'voice', 'words.json'), 'utf8'))[0]).toMatchObject({ w: 'Bonjour', s: 0 })
     expect(skillWords(timeline).map((w) => w.w)).toEqual(['Bonjour', 'le', 'monde.'])
     expect(autoRunArgs(profile, skill, 'vabc1')).toContain('--add-dir')
+    expect(autoRunArgs(profile, skill, 'vabc1')).toContain('json')
+  })
+
+  it('consommation lue dans la réponse de Claude Code, jamais inventée', () => {
+    const out = JSON.stringify({ type: 'result', duration_ms: 1_260_000, num_turns: 42, total_cost_usd: 3.5, usage: { input_tokens: 2000, cache_read_input_tokens: 400_000, output_tokens: 30_000 } })
+    const u = readUsage(`journal\n${out}`, 5)
+    expect(u).toEqual({ durationMin: 21, turns: 42, inputTokens: 402_000, outputTokens: 30_000, apiEquivalentUsd: 3.5 })
+    expect(describeUsage(u)).toMatch(/21 min, 42 tours, 402 k jetons lus, 30 k écrits, équivalent API 3\.50 \$/)
+    expect(readUsage('pas du json', 90_000)).toEqual({ durationMin: 1.5, turns: null, inputTokens: null, outputTokens: null, apiEquivalentUsd: null })
   })
 })
 
@@ -138,6 +147,7 @@ describe.skipIf(!hasFfmpeg)('exécution par le runner (doublures, aucun appel pa
     runner.wake()
     await vi.waitFor(() => expect(scenes().state).toBe('completed'), { timeout: 20_000 })
     expect(scenes().message ?? '').not.toMatch(/échec/)
+    expect(readFileSync(join(root, ad!, 'briefs', consigne, '..', '..', 'briefs', consigne, 'rendu.json'), 'utf8')).toContain('"frames"')
     expect(synthesize).not.toHaveBeenCalled()
     runner.stop()
   }, 40_000)

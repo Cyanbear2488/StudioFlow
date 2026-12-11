@@ -176,7 +176,7 @@ export function prepareBrief(b: BriefInput): Brief {
 }
 
 export function autoRunArgs(profile: SkillProfile, skillDir: string, slug: string): string[] {
-  return ['-p', `Lis briefs/${slug}/CONSIGNE.md et fais ce qui est demandé.`, '--no-session-persistence', '--permission-mode', 'acceptEdits', '--allowedTools', profile.allowedTools.join(','), '--add-dir', skillDir]
+  return ['-p', `Lis briefs/${slug}/CONSIGNE.md et fais ce qui est demandé.`, '--output-format', 'json', '--no-session-persistence', '--permission-mode', 'acceptEdits', '--allowedTools', profile.allowedTools.join(','), '--add-dir', skillDir]
 }
 
 export function handoffError(brief: Brief, atelierDir: string, reason: string): AppError {
@@ -186,4 +186,45 @@ export function handoffError(brief: Brief, atelierDir: string, reason: string): 
     kept: `Script, voix et brief conservés (${brief.dir}). Rien n’a été lancé automatiquement.`,
     action: `Quand ${brief.expectedFile} existe, relance Scènes : StudioFlow vérifie le format et assemble la voix.`
   })
+}
+
+/** Consommation d'une session Claude Code, lue dans sa réponse JSON (champs absents : null, jamais inventés). */
+export interface SkillUsage {
+  durationMin: number | null
+  turns: number | null
+  inputTokens: number | null
+  outputTokens: number | null
+  /** Équivalent API estimé par Claude Code ; sur abonnement, rien n'est facturé en plus. */
+  apiEquivalentUsd: number | null
+}
+
+export function readUsage(stdout: string, elapsedMs: number): SkillUsage {
+  let j: Record<string, unknown> = {}
+  try {
+    const last = stdout.trim().split('\n').filter((l) => l.trim().startsWith('{')).at(-1) ?? stdout
+    j = JSON.parse(last) as Record<string, unknown>
+  } catch {
+    /* sortie non JSON : seule la durée mesurée est gardée */
+  }
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  const u = (j.usage ?? {}) as Record<string, unknown>
+  const input = [u.input_tokens, u.cache_creation_input_tokens, u.cache_read_input_tokens].map(num)
+  const ms = num(j.duration_ms) ?? elapsedMs
+  return {
+    durationMin: Math.round((ms / 60_000) * 10) / 10,
+    turns: num(j.num_turns),
+    inputTokens: input.every((x) => x === null) ? null : input.reduce<number>((a, x) => a + (x ?? 0), 0),
+    outputTokens: num(u.output_tokens),
+    apiEquivalentUsd: num(j.total_cost_usd)
+  }
+}
+
+export function describeUsage(u: SkillUsage): string {
+  const parts = [
+    u.durationMin !== null ? `${u.durationMin} min` : null,
+    u.turns !== null ? `${u.turns} tours` : null,
+    u.inputTokens !== null || u.outputTokens !== null ? `${((u.inputTokens ?? 0) / 1000).toFixed(0)} k jetons lus, ${((u.outputTokens ?? 0) / 1000).toFixed(0)} k écrits` : null,
+    u.apiEquivalentUsd !== null ? `équivalent API ${u.apiEquivalentUsd.toFixed(2)} $ (non facturé sur abonnement)` : null
+  ].filter(Boolean)
+  return `Session Claude Code : ${parts.join(', ')}.`
 }

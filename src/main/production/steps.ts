@@ -10,7 +10,7 @@ import { hashInputs } from '../db/artifacts'
 import type { Snapshot, VideoRepository } from '../db/videos'
 import { run, type RunOptions, type RunResult } from '../process/run'
 import { CLAUDE } from '../adapters/claude'
-import { autoRunArgs, handoffError, prepareAtelier, prepareBrief, RUNNER_VERSION, skillDigest, videoSlug } from './skillRun'
+import { autoRunArgs, describeUsage, handoffError, readUsage, type SkillUsage, prepareAtelier, prepareBrief, RUNNER_VERSION, skillDigest, videoSlug } from './skillRun'
 import { profileFor, skillName } from '../skills/profiles'
 import { renderPage } from '../render/offscreen'
 import type { EncoderStatus } from '@shared/contracts'
@@ -147,12 +147,15 @@ async function nativeScenes(ctx: StepContext, voice: VoiceFile, srt: string, met
     channel: ctx.channelBrief ?? { name: ctx.snapshot.channel.name, tone: '', characters: '', rules: '' }, factNotes: extras?.factNotes ?? []
   })
   const label = `Skill ${profile.skill === '*' ? skill.id : profile.skill}`
+  let usage: SkillUsage | null = null
   if (!existsSync(brief.expectedFile)) {
     if (!ctx.autoSkillRun) throw handoffError(brief, atelier.dir, `Brief prêt pour le ${label}.`)
     ctx.progress(`Claude Code exécute le ${label} (long : souvent 30 à 90 min, sur ton abonnement)`)
     const claude = ctx.claudeRun ?? ((args, opts) => run(CLAUDE, args, opts))
     const r = await claude(autoRunArgs(profile, skill.dir, slug), { cwd: atelier.dir, timeoutMs: profile.timeoutMinutes * 60_000, signal: ctx.signal, group: true, env: { ...process.env, REMOTION_TMP: join(atelier.dir, 'remotion-tmp') } })
     writeFileSync(join(brief.dir, 'journal-claude.txt'), `${r.stdout}\n--- erreurs ---\n${r.stderr}`, 'utf8')
+    usage = readUsage(r.stdout, r.elapsedMs)
+    writeFileSync(join(brief.dir, 'consommation.json'), JSON.stringify(usage, null, 2), 'utf8')
     if (r.notFound) throw handoffError(brief, atelier.dir, 'Claude Code est introuvable sur ce poste.')
     if (r.cancelled || r.timedOut || r.code !== 0 || !existsSync(brief.expectedFile))
       throw handoffError(brief, atelier.dir, r.cancelled ? 'Exécution du Skill annulée.' : r.timedOut ? `Le Skill n’a pas fini en ${profile.timeoutMinutes} min.` : `Le Skill n’a pas produit ${brief.expectedFile} (journal : journal-claude.txt).`)
@@ -175,10 +178,10 @@ async function nativeScenes(ctx: StepContext, voice: VoiceFile, srt: string, met
   writeAtomic(metaFile, JSON.stringify({ kind: 'external', inputsHash: null, audio: out.audio }))
   const digest = skillDigest(skill.dir)
   const pkg = profile.workspace.package as { dependencies?: Record<string, string> } | null
-  const manifest = { engine: 'natif', runner: RUNNER_VERSION, profile: { skill: profile.skill, origin, version: profile.version }, skill: { id: skill.id, revision: skill.revision, digest: skill.digest, filesDigest: digest }, atelier: atelier.dir, brief: brief.dir, composition: brief.composition, frames: brief.frames, dependencies: pkg?.dependencies ?? null }
+  const manifest = { engine: 'natif', runner: RUNNER_VERSION, profile: { skill: profile.skill, origin, version: profile.version }, skill: { id: skill.id, revision: skill.revision, digest: skill.digest, filesDigest: digest }, atelier: atelier.dir, brief: brief.dir, composition: brief.composition, frames: brief.frames, usage, dependencies: pkg?.dependencies ?? null }
   const manifestFile = join(ctx.dir.sources, 'rendu-skill.json')
   writeAtomic(manifestFile, JSON.stringify(manifest, null, 2))
-  return report([source, srt, manifestFile], [`Rendu du ${label} vérifié (révision ${pin}, profil ${origin}).`, 'Contrôle visuel recommandé : regarde les images de contrôle.'], 'Montage')
+  return report([source, srt, manifestFile], [`Rendu du ${label} vérifié (révision ${pin}, profil ${origin}).`, usage ? describeUsage(usage) : 'Session Claude Code lancée à la main : consommation non mesurée (tape /cost ou /usage dans Claude Code pour la voir).', 'Contrôle visuel recommandé : regarde les images de contrôle.'], 'Montage')
 }
 
 interface VoiceFile {
