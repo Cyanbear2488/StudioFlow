@@ -10,7 +10,7 @@ import { hashInputs } from '../db/artifacts'
 import type { Snapshot, VideoRepository } from '../db/videos'
 import { run, type RunOptions, type RunResult } from '../process/run'
 import { CLAUDE } from '../adapters/claude'
-import { autoRunArgs, describeUsage, handoffError, readUsage, type SkillUsage, prepareAtelier, prepareBrief, RUNNER_VERSION, skillDigest, videoSlug } from './skillRun'
+import { autoRunArgs, describeUsage, handoffError, handoffWaiting, readUsage, type SkillUsage, prepareAtelier, prepareBrief, RUNNER_VERSION, skillDigest, videoSlug } from './skillRun'
 import { profileFor, skillName } from '../skills/profiles'
 import { qualityChecks } from './qa'
 import { renderPage } from '../render/offscreen'
@@ -151,7 +151,7 @@ async function nativeScenes(ctx: StepContext, voice: VoiceFile, srt: string, met
   const label = `Skill ${profile.skill === '*' ? skill.id : profile.skill}`
   let usage: SkillUsage | null = null
   if (!existsSync(brief.expectedFile)) {
-    if (!ctx.autoSkillRun) throw handoffError(brief, atelier.dir, `Brief prêt pour le ${label}.`)
+    if (!ctx.autoSkillRun) throw handoffWaiting(brief, atelier.dir, label)
     ctx.progress(`Claude Code exécute le ${label} (long : souvent 30 à 90 min, sur ton abonnement)`)
     const claude = ctx.claudeRun ?? ((args, opts) => run(CLAUDE, args, opts))
     const r = await claude(autoRunArgs(profile, skill.dir, slug), { cwd: atelier.dir, timeoutMs: profile.timeoutMinutes * 60_000, signal: ctx.signal, group: true, env: { ...process.env, REMOTION_TMP: join(atelier.dir, 'remotion-tmp'), TEMP: join(atelier.dir, 'remotion-tmp'), TMP: join(atelier.dir, 'remotion-tmp') } })

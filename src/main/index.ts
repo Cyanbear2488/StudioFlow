@@ -173,6 +173,7 @@ function start(): void {
   const handle = makeHandle(isTrustedSender)
   registerIpc(ctx, handle)
   registerProductionIpc(ctx, handle, {
+    claudeUnattended: () => e2eScene !== undefined || ctx.config.get().claudeUnattended,
     runner: () => {
       if (!runner) throw new Error('Aucun espace de travail ouvert.')
       return runner

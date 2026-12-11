@@ -63,7 +63,7 @@ export interface IpcApi {
   'videos:planRevision': { input: { id: string; script: string[]; shots?: (Shot | null)[] | null }; output: RevisionPlan }
   'videos:revise': { input: VideoReviseInput & { approvedCharacters?: number }; output: Video }
   'production:cancel': { input: { id: string }; output: Video }
-  'production:retry': { input: { id: string; confirmUncertain?: boolean }; output: Video }
+  'production:retry': { input: { id: string; confirmUncertain?: boolean; runSkillNow?: boolean }; output: Video }
   'voice:status': { input: void; output: VoiceStatus }
   'voice:setKey': { input: { key: string }; output: VoiceStatus }
   'voice:removeKey': { input: void; output: VoiceStatus }

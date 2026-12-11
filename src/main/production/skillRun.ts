@@ -202,6 +202,16 @@ export function autoRunArgs(profile: SkillProfile, skillDir: string, slug: strin
   return ['-p', `Lis briefs/${slug}/CONSIGNE.md et fais ce qui est demandé.`, '--output-format', 'json', '--no-session-persistence', '--permission-mode', 'acceptEdits', '--allowedTools', profile.allowedTools.join(','), '--add-dir', skillDir, ...(profile.model ? ['--model', profile.model] : [])]
 }
 
+/** Brief prêt, lancement automatique non autorisé pour cette vidéo : une attente, pas un échec. */
+export function handoffWaiting(brief: Brief, atelierDir: string, label: string): AppError {
+  return new AppError({
+    code: 'skill.waiting',
+    message: `Brief prêt pour le ${label}. Choisis : « Lancer le Skill maintenant » (Claude Code fait la vidéo, ça consomme ton forfait), ou ouvre un terminal dans ${atelierDir} et lance : ${brief.command}`,
+    kept: `Script, voix et brief conservés (${brief.dir}). Rien n’a été lancé.`,
+    action: `Lancement manuel : quand ${brief.expectedFile} existe, clique sur « Reprendre » : StudioFlow vérifie le format et assemble la voix.`
+  })
+}
+
 export function handoffError(brief: Brief, atelierDir: string, reason: string): AppError {
   return new AppError({
     code: 'skill.handoff',

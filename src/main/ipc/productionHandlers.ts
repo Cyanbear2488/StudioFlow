@@ -20,6 +20,8 @@ export interface ProductionDeps {
   runner: () => ProductionRunner
   secrets: SecretStore
   elevenlabs: ElevenLabsClient
+  /** Réglages › Claude : lancement de Claude Code sans surveillance autorisé. */
+  claudeUnattended: () => boolean
 }
 
 const approved = z.object({ approvedCharacters: z.number().int().nonnegative().optional() })
@@ -67,8 +69,18 @@ export function registerProductionIpc(ctx: AppContext, handle: Handle, deps: Pro
     deps.runner().cancel(id)
     return ws().videos.get(id)
   })
-  handle('production:retry', VideoRefSchema.extend({ confirmUncertain: z.boolean().optional() }), ({ id, confirmUncertain }) => {
+  handle('production:retry', VideoRefSchema.extend({ confirmUncertain: z.boolean().optional(), runSkillNow: z.boolean().optional() }), ({ id, confirmUncertain, runSkillNow }) => {
     const v = ws().videos.get(id)
+    if (runSkillNow) {
+      if (!deps.claudeUnattended())
+        throw new AppError({
+          code: 'claude.not_allowed',
+          message: 'Le lancement automatique de Claude Code n’est pas autorisé.',
+          kept: 'Le brief et la voix sont conservés ; rien n’a été lancé.',
+          action: 'Réglages › Claude Code : coche l’autorisation, puis reviens cliquer sur « Lancer le Skill maintenant ». Ou lance la commande affichée à la main.'
+        })
+      ws().videos.allowSkillRun(id)
+    }
     if (v.status === 'ready')
       throw new AppError({ code: 'video.ready', message: 'Cette version est déjà terminée.', kept: 'La vidéo et son export sont intacts.', action: 'Crée une nouvelle version pour la modifier.' })
     assertRetryAllowed(ws().videos.jobDetail(id, 'voice'), confirmUncertain)

@@ -139,7 +139,8 @@ describe.skipIf(!hasFfmpeg)('exécution par le runner (doublures, aucun appel pa
     })
     runner.start()
     const scenes = () => ws.videos.get(v.id).steps.find((s) => s.step === 'scenes')!
-    await vi.waitFor(() => expect(scenes().state).toBe('failed'), { timeout: 10_000 })
+    await vi.waitFor(() => expect(scenes().state).toBe('waiting_user'), { timeout: 10_000 })
+    expect(ws.videos.get(v.id).status).toBe('waiting_user')
     expect(scenes().message).toMatch(/Brief prêt.*claude "Lis briefs\/v\w+\/CONSIGNE\.md/s)
     const consigne = /briefs\/(v\w+)\/CONSIGNE/.exec(scenes().message ?? '')![1]!
     const root = join(paths.root, 'ateliers')

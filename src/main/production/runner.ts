@@ -184,6 +184,12 @@ export class ProductionRunner {
             return
           }
         }
+        if (info.code === 'skill.waiting') {
+          videos.setJob(videoId, step, 'waiting_user', { error: { message: info.message, kept: info.kept, action: info.action, code: info.code } })
+          videos.setStatus(videoId, 'waiting_user')
+          note('decision', `${info.message} Décision demandée au propriétaire.`)
+          return
+        }
         const state = info.code === 'voice.quota' ? 'waiting_quota' : 'failed'
         videos.setJob(videoId, step, state, { error: { message: info.message, kept: info.kept, action: info.action, code: info.code } })
         videos.setStatus(videoId, state === 'waiting_quota' ? 'waiting_user' : 'failed')
