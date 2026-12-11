@@ -217,7 +217,7 @@ export function splitScript(text: string): string[] {
   for (const line of lines) {
     // Fin de phrase : . ! ? ou … suivis d'une majuscule, d'une balise ou de la fin de ligne.
     // « 80 000 tonnes… et c'est » reste une seule phrase (pause dite, pas une fin).
-    const parts = line.split(/(?<=[.!?…]["»”)]*)\s+(?=[\p{Lu}«"\[(¿¡\d])/u).map((x) => x.trim()).filter(Boolean)
+    const parts = line.split(/(?<=[.!?…]["»”)]*)\s+(?=[\p{Lu}«"[(¿¡\d])/u).map((x) => x.trim()).filter(Boolean)
     for (const part of parts) {
       // Une balise seule (« [laughs] ») se rattache à la phrase précédente : jamais de phrase sans texte.
       if (!cleanSpeech(part) && out.length) out[out.length - 1] = `${out[out.length - 1]} ${part}`
