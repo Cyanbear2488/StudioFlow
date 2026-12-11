@@ -1,0 +1,27 @@
+appId: local.studioflow.app
+productName: StudioFlow
+copyright: Usage personnel
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  signAndEditExecutable: true
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: StudioFlow
+  # Les données (dossier choisi et profil) ne sont jamais supprimées à la désinstallation.
+  deleteAppDataOnUninstall: false
+  artifactName: StudioFlow-Setup-${version}-x64.${ext}

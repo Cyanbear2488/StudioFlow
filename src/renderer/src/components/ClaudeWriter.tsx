@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react'
+import { Sparkles } from 'lucide-react'
+import type { Skill } from '@shared/skills'
+import type { AppErrorInfo } from '@shared/result'
+import { call, errorInfo } from '../api'
+import { Button, ErrorBox } from './ui'
+import { HandoffBox, type Handoff } from './HandoffBox'
+
+export interface SkillChoice {
+  skillId: string | null
+  styleId: string | null
+}
+
+interface Props {
+  channelId: string
+  idea: string
+  choice: SkillChoice
+  onChoice: (c: SkillChoice) => void
+  onScript: (title: string, sentences: string[]) => void
+}
+
+/** Choix du Skill et du style, puis écriture du texte par Claude (automatique si autorisé, sinon transfert). */
+export function ClaudeWriter({ channelId, idea, choice, onChoice, onScript }: Props) {
+  const [skills, setSkills] = useState<Skill[]>([])
+  const [handoff, setHandoff] = useState<Handoff | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<AppErrorInfo | null>(null)
+
+  useEffect(() => {
+    call('skills:list')
+      .then((list) => setSkills(list.filter((s) => s.state === 'approved')))
+      .catch((e) => setError(errorInfo(e)))
+  }, [])
+
+  const skill = skills.find((s) => s.id === choice.skillId) ?? null
+
+  const write = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const r = await call('claude:writeScript', { channelId, idea, targetSeconds: 45, skillId: choice.skillId, styleId: choice.styleId })
+      if (r.mode === 'done') onScript(r.title, r.sentences)
+      else setHandoff(r)
+    } catch (e) {
+      setError(errorInfo(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-3">
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">Skill</span>
+          <select aria-label="Skill" className="rounded-[9px] border border-line bg-bg px-3 py-2" value={choice.skillId ?? ''} onChange={(e) => onChoice({ skillId: e.target.value || null, styleId: null })}>
+            <option value="">Aucun (récit simple)</option>
+            {skills.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.manifest.name} · {(s.manifest.revision ?? s.manifest.digest).slice(0, 7)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {skill && (
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-medium">Style</span>
+            <select aria-label="Style du Skill" className="max-w-72 rounded-[9px] border border-line bg-bg px-3 py-2" value={choice.styleId ?? ''} onChange={(e) => onChoice({ ...choice, styleId: e.target.value || null })}>
+              <option value="">Choisir…</option>
+              {skill.manifest.styles.map((st) => (
+                <option key={st.id} value={st.id}>
+                  {st.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      {skill && (
+        <p className="text-xs text-muted">
+          Rendu natif : pendant l’étape Scènes, Claude écrit la page animée selon le style choisi (lecture seule du Skill, aucun script lancé, rendu hors ligne). Il faut le lancement automatique
+          (Réglages › Claude) ; sinon le style intégré « Essentiel » est utilisé et l’étape l’indique.
+        </p>
+      )}
+      <div>
+        <Button onClick={write} busy={busy} disabled={idea.trim().length < 3}>
+          <Sparkles size={16} aria-hidden /> Écrire le texte avec Claude
+        </Button>
+      </div>
+      {handoff && (
+        <HandoffBox
+          handoff={handoff}
+          onError={setError}
+          onScript={(t, s) => {
+            onScript(t, s)
+            setHandoff(null)
+          }}
+        />
+      )}
+      <ErrorBox error={error} />
+    </div>
+  )
+}

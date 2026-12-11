@@ -1,0 +1,106 @@
+# StudioFlow
+
+Application Windows personnelle, en français, pour fabriquer des vidéos verticales : une chaîne, un style, une idée → un MP4 9:16 vérifié, exporté localement. Rien n’est publié par défaut.
+
+Cahier des charges : `PRD.md`, `ARCHITECTURE.md`, `DESIGN_SYSTEM.md`, `SKILLS_SYSTEM.md`, `AGENTS.md`, `ROADMAP.md`. Suivi : `TASKS.md`.
+
+## Prérequis (testés le 2026-12-11)
+
+| Outil | Version testée | Rôle |
+|---|---|---|
+| Windows 10 Pro | 10.0.19045 | Système cible |
+| Node.js / npm | 26.15.0 / 11.21.3 | Développement |
+| Electron | 45.7.0 (Node 24.23, SQLite 3.54.1 intégré) | Application |
+| FFmpeg / ffprobe | 9.1 (gyan.dev, winget) | Encodage et contrôle ; `h264_amf` et `libx264` testés |
+| Claude Code | 2.1.345 | Skills (facultatif pour le socle) |
+
+Installés le 2026-12-11 avec l’accord du propriétaire (winget, sources officielles, empreintes vérifiées par winget) : Python 3.12.10 (profil utilisateur) et Git for Windows 2.56.1.2, Git Bash 5.3 compris (installation machine). StudioFlow trouve Git Bash à son emplacement habituel, même hors du PATH. Ils servent au diagnostic des prérequis des Skills ; StudioFlow n’exécute aucun script de Skill.
+
+## Commandes
+
+```powershell
+npm install                     # dépendances (fichier package-lock.json)
+node node_modules\electron\install.js   # télécharge le binaire Electron si npm ne l’a pas fait
+npm run dev                     # application en mode développement
+npm run lint                    # ESLint
+npm run typecheck               # TypeScript strict (main/preload et renderer)
+npm test                        # tests unitaires (Vitest, doublures isolées, FFmpeg local si présent)
+npm run test:e2e                # build + tests Playwright sur Electron (profil temporaire isolé)
+npm run dist:win                # installateur NSIS x64 dans dist/
+```
+
+`STUDIOFLOW_E2E_KEEP=1` conserve le dossier temporaire des tests e2e pour inspection.
+
+Tests contre des services réels, **désactivés par défaut** (aucun appel payant ni envoi public dans `npm test`) :
+
+```powershell
+$env:STUDIOFLOW_REAL_SKILLS='1'; npx vitest run tests/unit/real-skills.test.ts   # import GitHub des deux dépôts de référence (gratuit)
+$env:STUDIOFLOW_REAL_CLAUDE='1'; $env:STUDIOFLOW_SKILL_DIR='<dossier Skill>'; npx vitest run tests/unit/real-claude.test.ts   # 2 appels Claude Code (forfait du propriétaire)
+$env:STUDIOFLOW_REAL_CLAUDE='1'; $env:STUDIOFLOW_SKILL_ZIP='<archive Skill>'; $env:STUDIOFLOW_SKILL_STYLE='woodcut'; npx electron-vite build; npx playwright test tests/e2e/reel-skill.spec.ts   # rendu natif réel
+$env:STUDIOFLOW_REAL_VOICE='1'; $env:STUDIOFLOW_REAL_PROFILE="$env:APPDATA\StudioFlow"; npx electron-vite build; npx playwright test tests/e2e/reel-voix.spec.ts   # PAYANT : synthèse ElevenLabs sur ton profil (clé du coffre), plafond 700 caractères
+```
+
+`$env:STUDIOFLOW_INSTALL_TEST='1'; npx playwright test tests/e2e/installation.spec.ts` installe réellement l’installateur pour ton compte (dossier de test), produit une vidéo, réinstalle, désinstalle et vérifie que les données restent (testé le 2026-12-11).
+
+`tests/e2e/paquet.spec.ts` vérifie l’application empaquetée après `npm run dist:win` (ignoré si `release/win-unpacked` est absent).
+
+## Fonctionnalités disponibles
+
+- Bienvenue : dossier de données, diagnostic des outils et encodeurs, première chaîne.
+- Chaînes isolées : réglages éditoriaux, duplication sans secrets ni automatisation.
+- Nouvelle vidéo : idée, Skill et style, texte écrit par Claude (transfert manuel par défaut, lancement automatique sur autorisation), voix ElevenLabs avec accord de coût, ou test muet.
+- Production durable : texte → voix → scènes (style intégré « Essentiel ») → montage → vérification → export. Reprise après fermeture ou arrêt, annulation, reprise après échec.
+- Contrôles : format 1080×1920, durée, flux audio, décodage complet, écran noir, texte coupé, images début/milieu/fin. Deux corrections automatiques au plus (réduction du texte), puis décision demandée. Aucun export d’une vidéo défectueuse.
+- Versions : « Que veux-tu modifier ? » crée une nouvelle version, annonce les étapes à refaire et le coût, compare côte à côte.
+- Export local : MP4, miniature, SRT, titre, description, hashtags (vide), manifeste. Rien n’est publié.
+- Idées : classement local sans IA ni coût (65 % nouveauté par rapport aux sujets déjà traités, 35 % adéquation au profil de la chaîne), raisons affichées, sujets exclus mis à zéro, doublons signalés ; archiver, marquer comme traitée, remettre à produire, « Produire cette idée » pré-remplit la nouvelle vidéo.
+- Agents : mission, qui assure réellement chaque rôle, état, livrables (coût connu, réutilisation), corrections automatiques et décisions, lus depuis `journal-agents.jsonl` de chaque version. Rôles non assurés affichés « Inactif » ; analyse par chaîne « indisponible » faute de statistiques.
+- Bibliothèque : toutes les versions, filtres chaîne, statut, date et recherche ; ouvrir, dupliquer (pré-remplit Nouvelle vidéo, mêmes accords de coût), ouvrir le dossier.
+- Calendrier et Autopilot (désactivé par défaut, par chaîne) : cadence quotidienne, jours ouvrés ou hebdomadaire, heures dans le fuseau de la chaîne ; idée la mieux classée, texte par Claude (lancement automatique requis), voix ElevenLabs dans un budget mensuel sinon test muet ; créneaux manqués non rattrapés en masse ; coupure globale immédiate. Ne publie jamais.
+- Statistiques : production mesurée localement (statut, style, voix, caractères facturés) ; vues et rétention « indisponible ».
+- Réseau : hors ligne signalé sans frais ; synthèse coupée après envoi = « peut-être facturée », reprise seulement après confirmation. Disque : étape non démarrée sous 1 Go libre, message clair si le disque se remplit.
+- Assistant : questions sur la chaîne active, actions gratuites proposées (noter une idée, ouvrir un écran) et confirmées une à une ; ne lance ni production ni dépense. Nouvelle vidéo : « Proposer 3 idées ». Les deux utilisent Claude en lancement automatique (forfait).
+- Démarrage avec Windows (Réglages, application installée) : StudioFlow s’ouvre réduit pour que l’Autopilot tourne.
+- Skills : import dossier, ZIP ou GitHub, inspection sans exécution, prérequis, versions épinglées, retour arrière, blocage.
+- Rendu natif d’un style de Skill :
+  - La page de scène est écrite par Claude en lecture seule.
+  - Les garde-fous statiques refusent le réseau, les modules, le hasard et l’horloge réelle.
+  - La page est rendue sous une CSP sans réseau, avec les données injectées par StudioFlow.
+  - Une page qui ne se rend pas ou dont le texte est coupé est corrigée 2 fois au plus, puis une décision est demandée.
+  - Une page validée est mise en cache.
+
+## Limites connues
+
+- Rendu natif des styles de Skills en **mode léger** :
+  - Claude lit le STYLE.md du style choisi et écrit une page de scène autonome. StudioFlow la valide, la rend hors ligne et la contrôle.
+  - Les chaînes complètes des Skills ne sont pas exécutées par sécurité : scripts bash, npm et Python, modèles 3D, musique générée. Le rendu reste donc plus simple que les films de démonstration.
+  - Ce mode exige le lancement automatique de Claude (Réglages › Claude). Sinon, le style « Essentiel » est utilisé et l’étape le signale.
+- Voix ElevenLabs testée en réel le 2026-12-11 (compte gratuit, `eleven_multilingual_v2`). Un compte gratuit ne peut pas utiliser via l’API les voix ajoutées depuis la bibliothèque (refus 402, non facturé) : elles sont grisées. Une révision refacture tout le texte.
+- Researcher et Critic inactifs. Pas de publication (aucun adaptateur) ni de mesures d’audience. L’Autopilot ne tourne que si StudioFlow est ouvert (fenêtre ou zone de notification) : PC éteint = rien produit.
+- FFmpeg doit être dans le PATH. L’installateur n’est pas signé.
+
+## Organisation
+
+```
+src/shared/      contrats zod, types IPC, erreurs (message, ce qui est conservé, action)
+src/preload/     pont IPC minimal : liste blanche de canaux, aucune API Node exposée
+src/main/        fenêtre, zone de notification, IPC validé, SQLite, services
+  db/            migrations append-only, sauvegarde VACUUM INTO avant migration
+  adapters/      FFmpeg (encodeurs, ffprobe, contrôles)
+  render/        rendu de pages de scène (contrat window.DUR / window.render(t)) hors écran → FFmpeg
+  process/       lancement sans shell, temporisation, arrêt de l’arbre de processus
+  log/           journal expurgé des secrets
+src/renderer/    interface React + Tailwind (aucun accès Node)
+tests/unit, tests/e2e
+```
+
+## Données
+
+Le dossier de données est choisi à l’écran Bienvenue. Il contient `studioflow.sqlite`, `sauvegardes/`, `journaux/`, `temporaire/`, `diagnostics/`, `chaines/<chaîne>/videos/<vidéo>/v<n>/{sources,temporaire,rendus,exports}` et `skills/`. La configuration locale (chemin du dossier uniquement, aucun secret) est dans `%APPDATA%\studioflow\studioflow-config.json`.
+
+## Sécurité
+
+- `contextIsolation`, `sandbox`, pas de `nodeIntegration` ; origine vérifiée à chaque appel IPC ; entrées validées par zod.
+- Pages de rendu dans une session dédiée sans réseau ni permission.
+- Aucun jeton Claude n’est lu ; StudioFlow lancera uniquement le binaire officiel `claude` déjà connecté par le propriétaire.
+- Secrets prévus dans le coffre Windows (DPAPI via `safeStorage`), jamais dans SQLite, Git, les journaux ou les exports.

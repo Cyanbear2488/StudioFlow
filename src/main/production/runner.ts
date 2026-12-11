@@ -1,0 +1,169 @@
+import { STEP_LABELS, type StepId } from '@shared/production'
+import { AppError } from '@shared/result'
+import type { EncoderStatus } from '@shared/contracts'
+import type { ArtifactRepository } from '../db/artifacts'
+import type { Db } from '../db/database'
+import type { VideoRepository } from '../db/videos'
+import { log } from '../log/logger'
+import { videoDirs, type DataPaths } from '../services/paths'
+import { CheckFailure, runStep } from './steps'
+import { decideCorrection } from './corrections'
+import { diskFullError, ensureFreeSpace } from '../services/disk'
+import type { VoiceProvider } from './voice'
+import type { SkillSceneAccess } from './skillScene'
+import { appendJournal } from './journal'
+import { STEP_ROLE, type AgentJournalEntry } from '@shared/agents'
+
+const LEASE_MS = 120_000
+
+export interface RunnerDeps {
+  db: Db
+  paths: DataPaths
+  videos: VideoRepository
+  artifacts: ArtifactRepository
+  voice: VoiceProvider
+  encoder: () => Promise<EncoderStatus['id'] | null>
+  onChange: (videoId: string, message?: string) => void
+  /** Accès au rendu natif d'un style de Skill (autorisation, Skill résolu, rédacteur). */
+  skillScene?: (skillId: string, styleId: string) => Promise<SkillSceneAccess>
+}
+
+/**
+ * Exécution durable : une seule étape à la fois, réservée en base avec expiration renouvelable.
+ * Fermer la fenêtre n'arrête rien ; quitter remet l'étape en attente pour reprise.
+ */
+export class ProductionRunner {
+  private current: { videoId: string; step: StepId; abort: AbortController } | null = null
+  private looping = false
+  private stopped = false
+  private stopReason: 'quit' | 'cancel' | null = null
+
+  constructor(private readonly deps: RunnerDeps) {}
+
+  start(): void {
+    const recovered = this.deps.videos.recoverExpired()
+    if (recovered > 0) log('info', `${recovered} étape(s) interrompue(s) reprise(s) au démarrage`)
+    this.wake()
+  }
+
+  wake(): void {
+    if (this.looping || this.stopped) return
+    this.looping = true
+    void this.loop().finally(() => {
+      this.looping = false
+    })
+  }
+
+  private async loop(): Promise<void> {
+    while (!this.stopped) {
+      const job = this.deps.videos.claimNext(LEASE_MS)
+      if (!job) return
+      await this.execute(job.videoId, job.step)
+    }
+  }
+
+  private async execute(videoId: string, step: StepId): Promise<void> {
+    const { videos } = this.deps
+    const abort = new AbortController()
+    this.current = { videoId, step, abort }
+    this.stopReason = null
+    const lease = setInterval(() => videos.renewLease(videoId, step, LEASE_MS), LEASE_MS / 3)
+    this.deps.onChange(videoId, `${STEP_LABELS[step]} : démarrage`)
+    let versionDir: string | null = null
+    const note = (kind: AgentJournalEntry['kind'], summary: string, extra: Partial<AgentJournalEntry> = {}) => {
+      if (!versionDir) return
+      try {
+        appendJournal(versionDir, { at: new Date().toISOString(), role: STEP_ROLE[step], step, kind, summary, files: [], knownCost: null, reused: false, ...extra })
+      } catch (e) {
+        log('warn', `Journal des agents non écrit pour ${videoId}`, { message: (e as Error).message })
+      }
+    }
+    try {
+      if (step !== 'script' && step !== 'check') ensureFreeSpace(this.deps.paths.root)
+      const video = videos.get(videoId)
+      versionDir = videoDirs(this.deps.paths, video.channelId, video.rootId, video.version).base
+      const encoder = step === 'render' ? await this.deps.encoder() : 'libx264'
+      if (!encoder)
+        throw new AppError({ code: 'render.no_encoder', message: 'Aucun encodeur vidéo disponible.', kept: 'Les étapes précédentes sont conservées.', action: 'Vérifie FFmpeg dans Réglages › Diagnostic puis relance.' })
+      const { skillId, skillStyleId } = video.settings
+      const skillScene = step === 'scenes' && skillId && skillStyleId && this.deps.skillScene ? await this.deps.skillScene(skillId, skillStyleId) : null
+      const report = await runStep(step, {
+        skillScene,
+        video,
+        snapshot: videos.getSnapshot(videoId),
+        dir: videoDirs(this.deps.paths, video.channelId, video.rootId, video.version),
+        videos,
+        artifacts: this.deps.artifacts,
+        voice: this.deps.voice,
+        encoder,
+        signal: abort.signal,
+        progress: (message) => this.deps.onChange(videoId, `${STEP_LABELS[step]} : ${message}`)
+      })
+      videos.setJob(videoId, step, 'completed', { message: report.observations.join(' · '), reused: report.reused })
+      note('deliverable', report.observations.join(' · '), { files: report.files, knownCost: report.knownCost, reused: report.reused })
+      if (report.knownCost)
+        this.deps.db
+          .prepare("INSERT INTO usage_events (job_id, provider, units, cost, currency, recorded_at) VALUES ((SELECT id FROM jobs WHERE video_id = ? AND step = ?), ?, ?, NULL, NULL, ?)")
+          .run(videoId, step, report.knownCost.provider, report.knownCost.units, new Date().toISOString())
+      if (step === 'export') videos.setStatus(videoId, 'ready')
+    } catch (error) {
+      if (this.stopReason === 'quit') {
+        videos.suspendRunning()
+      } else if (this.stopReason === 'cancel') {
+        // L'annulation a déjà mis à jour la base.
+      } else {
+        const disk = diskFullError(error)
+        const info = disk
+          ? disk.info
+          : error instanceof AppError
+            ? error.info
+            : { code: 'internal', message: (error as Error).message, kept: 'Les étapes terminées sont conservées.', action: 'Relance la production.' }
+        log('error', `Étape ${step} en échec pour ${videoId}`, info)
+        if (error instanceof CheckFailure) {
+          const snap = videos.getSnapshot(videoId)
+          const decision = decideCorrection(snap.correction ?? { autoCorrections: 0, fontScale: 1 }, error.failedChecks, info.message)
+          if (decision.kind === 'retry') {
+            videos.setCorrection(videoId, decision.next)
+            videos.requeue(videoId, decision.redo, decision.note)
+            note('correction', `${info.message} → ${decision.note}`)
+            log('info', decision.note)
+            return
+          }
+          if (decision.kind === 'ask_user') {
+            videos.setJob(videoId, step, 'waiting_user', { error: { message: `${info.message} ${decision.note}`, kept: info.kept, action: info.action } })
+            videos.setStatus(videoId, 'waiting_user')
+            note('decision', `${info.message} ${decision.note} Décision demandée au propriétaire.`)
+            return
+          }
+        }
+        const state = info.code === 'voice.quota' ? 'waiting_quota' : 'failed'
+        videos.setJob(videoId, step, state, { error: { message: info.message, kept: info.kept, action: info.action, code: info.code } })
+        videos.setStatus(videoId, state === 'waiting_quota' ? 'waiting_user' : 'failed')
+        note('failure', `${info.message} Conservé : ${info.kept} À faire : ${info.action}`)
+      }
+    } finally {
+      clearInterval(lease)
+      this.current = null
+      this.deps.onChange(videoId)
+    }
+  }
+
+  cancel(videoId: string): void {
+    this.deps.videos.cancel(videoId)
+    if (this.current?.videoId === videoId) {
+      this.stopReason = 'cancel'
+      this.current.abort.abort()
+    }
+    this.deps.onChange(videoId)
+  }
+
+  /** Quitter : interrompt l'étape en cours et la remet en attente. */
+  stop(): void {
+    this.stopped = true
+    if (this.current) {
+      this.stopReason = 'quit'
+      this.current.abort.abort()
+    }
+    this.deps.videos.suspendRunning()
+  }
+}

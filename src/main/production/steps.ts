@@ -1,0 +1,322 @@
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { StepId, StepReport, Video } from '@shared/production'
+import { AppError } from '@shared/result'
+import { FFMPEG, firstLine, verifyVideo } from '../adapters/ffmpeg'
+import type { ArtifactRepository } from '../db/artifacts'
+import { hashInputs } from '../db/artifacts'
+import type { Snapshot, VideoRepository } from '../db/videos'
+import { run } from '../process/run'
+import { renderPage } from '../render/offscreen'
+import type { EncoderStatus } from '@shared/contracts'
+import { essentielHtml } from './styles/essentiel'
+import { estimateTimeline, toSrt, type Timeline } from './timeline'
+import type { VoiceProvider } from './voice'
+import { composeSceneHtml, SCENE_PROMPT_VERSION, validateSceneHtml, type SceneRequest, type SkillSceneAccess } from './skillScene'
+
+/** Contrôle bloquant : porte la liste des contrôles en échec pour décider d'une correction. */
+export class CheckFailure extends AppError {
+  constructor(readonly failedChecks: string[], info: ConstructorParameters<typeof AppError>[0]) {
+    super(info)
+  }
+}
+
+export const WIDTH = 1080
+export const HEIGHT = 1920
+
+export interface StepContext {
+  video: Video
+  snapshot: Snapshot
+  dir: { base: string; sources: string; temp: string; renders: string; exports: string }
+  videos: VideoRepository
+  artifacts: ArtifactRepository
+  voice: VoiceProvider
+  encoder: EncoderStatus['id']
+  signal: AbortSignal
+  progress: (message: string) => void
+  /** Rendu natif du style de Skill choisi ; null si aucun Skill n'est choisi. */
+  skillScene?: SkillSceneAccess | null
+}
+
+interface SceneMeta {
+  kind: 'essentiel' | 'skill'
+  inputsHash: string | null
+}
+
+const report = (files: string[], observations: string[], next: string, extra: Partial<StepReport> = {}): StepReport => ({
+  status: 'completed',
+  files,
+  observations,
+  knownCost: null,
+  reused: false,
+  next,
+  ...extra
+})
+
+/** Écrit dans un fichier provisoire puis renomme : un fichier final n'est jamais à moitié écrit. */
+function writeAtomic(path: string, content: string): void {
+  const tmp = `${path}.partiel`
+  writeFileSync(tmp, content, 'utf8')
+  renameSync(tmp, path)
+}
+
+const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T
+
+interface VoiceFile {
+  mode: 'silent' | 'elevenlabs'
+  timeline: Timeline
+  audioFile: string | null
+  voiceName: string | null
+}
+
+export async function runStep(step: StepId, ctx: StepContext): Promise<StepReport> {
+  for (const d of Object.values(ctx.dir)) mkdirSync(d, { recursive: true })
+  switch (step) {
+    case 'script':
+      return scriptStep(ctx)
+    case 'voice':
+      return voiceStep(ctx)
+    case 'scenes':
+      return scenesStep(ctx)
+    case 'render':
+      return renderStep(ctx)
+    case 'check':
+      return checkStep(ctx)
+    case 'export':
+      return exportStep(ctx)
+  }
+}
+
+function scriptStep(ctx: StepContext): StepReport {
+  const file = join(ctx.dir.sources, 'script.json')
+  writeAtomic(file, JSON.stringify({ title: ctx.video.title, sentences: ctx.video.script }, null, 2))
+  const words = ctx.video.script.join(' ').split(/\s+/).filter(Boolean).length
+  return report([file], [`${ctx.video.script.length} phrase(s), ${words} mots.`], 'Voix')
+}
+
+async function voiceStep(ctx: StepContext): Promise<StepReport> {
+  const file = join(ctx.dir.sources, 'voice.json')
+  const { settings } = ctx.video
+  if (settings.voiceMode === 'silent') {
+    const timeline = estimateTimeline(ctx.video.script)
+    writeAtomic(file, JSON.stringify({ mode: 'silent', timeline, audioFile: null, voiceName: null } satisfies VoiceFile, null, 2))
+    return report([file], [`Test muet : durées estimées (${timeline.duration.toFixed(1)} s). Aucune voix synthétisée, aucun coût.`], 'Scènes')
+  }
+
+  const inputs = { provider: 'elevenlabs', voiceId: settings.voiceId, modelId: settings.modelId, script: ctx.video.script }
+  const inputsHash = hashInputs(inputs)
+  const audioFile = join(ctx.dir.sources, 'voix.mp3')
+  const cached = await ctx.artifacts.findReusable(ctx.video.channelId, 'voice', inputsHash)
+  let timeline: Timeline
+  let reused = false
+  let cost: StepReport['knownCost'] = null
+  if (cached) {
+    // Mêmes texte, voix et modèle : on réutilise la narration sans seconde facturation.
+    copyFileSync(cached.path, audioFile)
+    const cachedMeta = join(cached.path, '..', 'voice.json')
+    timeline = readJson<VoiceFile>(cachedMeta).timeline
+    reused = true
+  } else {
+    ctx.progress('Synthèse vocale ElevenLabs')
+    const result = await ctx.voice.synthesize({ sentences: ctx.video.script, voiceId: settings.voiceId, modelId: settings.modelId, language: settings.language, outFile: audioFile, signal: ctx.signal })
+    timeline = result.timeline
+    cost = { provider: 'ElevenLabs', units: result.characters, unit: 'caractères' }
+  }
+  writeAtomic(file, JSON.stringify({ mode: 'elevenlabs', timeline, audioFile, voiceName: settings.voiceName } satisfies VoiceFile, null, 2))
+  if (!reused) await ctx.artifacts.add(ctx.video.id, 'voice', audioFile, inputsHash)
+  ctx.videos.setOutputs(ctx.video.id, { audio: audioFile })
+  return report(
+    [audioFile, file],
+    [reused ? 'Narration identique déjà produite : réutilisée, aucun nouveau coût.' : `Narration synthétisée (${timeline.duration.toFixed(1)} s).`],
+    'Scènes',
+    { reused, knownCost: cost }
+  )
+}
+
+async function scenesStep(ctx: StepContext): Promise<StepReport> {
+  const voice = readJson<VoiceFile>(join(ctx.dir.sources, 'voice.json'))
+  const html = join(ctx.dir.temp, 'scene.html')
+  const metaFile = join(ctx.dir.temp, 'scene-meta.json')
+  const fontScale = ctx.snapshot.correction?.fontScale ?? 1
+  const srt = join(ctx.dir.sources, 'sous-titres.srt')
+  writeAtomic(srt, toSrt(voice.timeline))
+  const scale = fontScale < 1 ? `, texte à ${Math.round(fontScale * 100)} %` : ''
+  const access = ctx.skillScene ?? null
+
+  if (access?.ok) {
+    const req: SceneRequest = {
+      title: ctx.video.title,
+      language: ctx.video.settings.language,
+      timeline: voice.timeline,
+      width: WIDTH,
+      height: HEIGHT,
+      fontScale,
+      style: access.style,
+      previousIssue: ctx.snapshot.correction?.lastIssue ?? null
+    }
+    const inputsHash = hashInputs({ v: SCENE_PROMPT_VERSION, skill: access.style.skillId, style: access.style.styleId, title: req.title, timeline: req.timeline, fontScale })
+    const label = `style « ${access.style.styleId} » du Skill ${access.style.skillName}`
+    const cached = await ctx.artifacts.findReusable(ctx.video.channelId, 'scenes', inputsHash)
+    if (cached) {
+      copyFileSync(cached.path, html)
+      writeAtomic(metaFile, JSON.stringify({ kind: 'skill', inputsHash } satisfies SceneMeta))
+      return report([html, srt], [`Page de scène déjà validée réutilisée (${label}${scale}).`], 'Montage', { reused: true })
+    }
+    ctx.progress(`Claude écrit la page de scène (${label})`)
+    const raw = await access.write(join(ctx.dir.temp, `claude-scene-${(ctx.snapshot.correction?.autoCorrections ?? 0) + 1}`), req, ctx.signal)
+    const issues = validateSceneHtml(raw)
+    if (issues.length > 0)
+      throw new CheckFailure(['Page de scène'], {
+        code: 'scene.invalid',
+        message: `La page de scène écrite par Claude a été refusée : ${issues.join(', ')}.`,
+        kept: 'Le texte, la voix et la réponse de Claude sont conservés ; rien n’a été exécuté.',
+        action: 'Relance l’étape Scènes ou choisis le style intégré Essentiel.'
+      })
+    writeAtomic(html, composeSceneHtml(raw, req))
+    writeAtomic(metaFile, JSON.stringify({ kind: 'skill', inputsHash } satisfies SceneMeta))
+    return report([html, srt], [`${voice.timeline.segments.length} scène(s), page écrite par Claude selon le ${label}${scale}. Usage imputé au forfait Claude.`], 'Montage')
+  }
+
+  writeAtomic(html, essentielHtml({ title: ctx.video.title, timeline: voice.timeline, width: WIDTH, height: HEIGHT, fontScale }))
+  writeAtomic(metaFile, JSON.stringify({ kind: 'essentiel', inputsHash: null } satisfies SceneMeta))
+  const fallback = access && !access.ok ? [`Style du Skill non appliqué : ${access.reason} Style intégré Essentiel utilisé.`] : []
+  return report([html, srt], [...fallback, `${voice.timeline.segments.length} scène(s), style Essentiel, ${voice.timeline.duration.toFixed(1)} s${scale}.`], 'Montage')
+}
+
+const sceneMeta = (ctx: StepContext): SceneMeta => {
+  const file = join(ctx.dir.temp, 'scene-meta.json')
+  return existsSync(file) ? readJson<SceneMeta>(file) : { kind: 'essentiel', inputsHash: null }
+}
+
+async function renderStep(ctx: StepContext): Promise<StepReport> {
+  const voice = readJson<VoiceFile>(join(ctx.dir.sources, 'voice.json'))
+  const silent = join(ctx.dir.temp, 'image.mp4')
+  const final = join(ctx.dir.renders, 'video.mp4')
+  const partial = join(ctx.dir.renders, 'video.partiel.mp4')
+  rmSync(silent, { force: true })
+  const meta = sceneMeta(ctx)
+  const stats = await renderPage({
+    htmlFile: join(ctx.dir.temp, 'scene.html'),
+    outFile: silent,
+    width: WIDTH,
+    height: HEIGHT,
+    fps: ctx.video.settings.fps,
+    encoder: ctx.encoder,
+    signal: ctx.signal,
+    probeTimes: voice.timeline.segments.map((s) => (s.start + s.end) / 2 + 0.3),
+    onProgress: (done, total) => ctx.progress(`Images ${done} / ${total}`)
+  }).catch((error: unknown) => {
+    // Une page écrite par Claude qui ne se rend pas est un défaut corrigeable (page réécrite, plafond de 2).
+    if (meta.kind !== 'skill' || ctx.signal.aborted) throw error
+    const detail = error instanceof AppError ? error.info.message : (error as Error).message
+    throw new CheckFailure(['Page de scène'], {
+      code: 'scene.render_failed',
+      message: `La page de scène ne se rend pas : ${detail.slice(0, 300)}`,
+      kept: 'Le texte, la voix et la page fautive sont conservés pour examen.',
+      action: 'Relance l’étape Scènes ou choisis le style intégré Essentiel.'
+    })
+  })
+  writeAtomic(join(ctx.dir.renders, 'sondes.json'), JSON.stringify(stats.probes, null, 2))
+
+  rmSync(partial, { force: true })
+  if (voice.audioFile) {
+    ctx.progress('Assemblage image et voix')
+    const r = await run(
+      FFMPEG,
+      ['-hide_banner', '-loglevel', 'error', '-y', '-i', silent, '-i', voice.audioFile, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-af', 'apad', '-t', String(stats.durationS), '-movflags', '+faststart', partial],
+      { timeoutMs: 300_000, signal: ctx.signal }
+    )
+    if (r.code !== 0)
+      throw new AppError({
+        code: 'render.mux_failed',
+        message: `Assemblage de la voix impossible : ${firstLine(r.stderr) || `code ${r.code}`}.`,
+        kept: `La piste image (${silent}) et la voix sont conservées.`,
+        action: 'Relance l’étape Montage.'
+      })
+  } else {
+    renameSync(silent, partial)
+  }
+  renameSync(partial, final)
+  return report([final], [`${stats.frames} images en ${(stats.captureMs / 1000).toFixed(1)} s, encodeur ${ctx.encoder}.`], 'Vérification')
+}
+
+async function checkStep(ctx: StepContext): Promise<StepReport> {
+  const voice = readJson<VoiceFile>(join(ctx.dir.sources, 'voice.json'))
+  const file = join(ctx.dir.renders, 'video.mp4')
+  const { checks } = await verifyVideo(file, {
+    width: WIDTH,
+    height: HEIGHT,
+    durationS: Math.round(voice.timeline.duration * ctx.video.settings.fps) / ctx.video.settings.fps,
+    expectAudio: voice.audioFile !== null
+  })
+  const probes = readJson<{ t: number; overflow: boolean }[]>(join(ctx.dir.renders, 'sondes.json'))
+  const cut = probes.filter((p) => p.overflow)
+  checks.push({
+    label: 'Texte coupé',
+    passed: cut.length === 0,
+    detail: cut.length === 0 ? `${probes.length} phrase(s) contrôlée(s), aucun débordement.` : `Débordement à ${cut.map((p) => `${p.t.toFixed(1)} s`).join(', ')}.`
+  })
+
+  // Images de contrôle : début, milieu, fin.
+  const shots = join(ctx.dir.renders, 'controle')
+  mkdirSync(shots, { recursive: true })
+  const d = voice.timeline.duration
+  for (const [name, t] of [['debut', Math.min(1, d / 4)], ['milieu', d / 2], ['fin', Math.max(0, d - 0.6)]] as const) {
+    await run(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-ss', t.toFixed(2), '-i', file, '-frames:v', '1', '-vf', 'scale=540:-1', '-q:v', '3', join(shots, `${name}.jpg`)], { timeoutMs: 60_000 })
+  }
+  writeAtomic(join(ctx.dir.renders, 'controle.json'), JSON.stringify(checks, null, 2))
+
+  const failed = checks.filter((c) => !c.passed)
+  if (failed.length > 0 && sceneMeta(ctx).kind === 'skill' && failed.every((c) => c.label === 'Écran noir prolongé'))
+    failed.splice(0, failed.length, { label: 'Page de scène', passed: false, detail: `écran noir prolongé (${failed[0]!.detail})` })
+  if (failed.length > 0)
+    throw new CheckFailure(failed.map((c) => c.label), {
+      code: 'check.failed',
+      message: `Contrôle bloquant : ${failed.map((c) => `${c.label} (${c.detail})`).join(' ; ')}`,
+      kept: `La vidéo est conservée pour examen : ${file}. Elle ne sera ni exportée ni publiée.`,
+      action: 'Raccourcis la phrase concernée ou corrige la cause, puis crée une nouvelle version.'
+    })
+  const meta = sceneMeta(ctx)
+  // Seule une page de Skill qui a passé tous les contrôles est mise en cache.
+  if (meta.kind === 'skill' && meta.inputsHash) await ctx.artifacts.add(ctx.video.id, 'scenes', join(ctx.dir.temp, 'scene.html'), meta.inputsHash)
+  ctx.videos.setOutputs(ctx.video.id, { mp4: file, thumbnail: join(shots, 'debut.jpg') })
+  return report([file, join(ctx.dir.renders, 'controle.json')], checks.map((c) => `${c.label} : ${c.detail}`), 'Export')
+}
+
+async function exportStep(ctx: StepContext): Promise<StepReport> {
+  const out = ctx.dir.exports
+  if (existsSync(out) && readdirSync(out).length > 0)
+    throw new AppError({
+      code: 'export.exists',
+      message: 'Un export existe déjà pour cette version.',
+      kept: `L’export existant est intact : ${out}`,
+      action: 'Ouvre le dossier d’export. Pour refaire l’export, crée une nouvelle version.'
+    })
+  const tmp = `${out}.partiel`
+  rmSync(tmp, { recursive: true, force: true })
+  mkdirSync(tmp, { recursive: true })
+  const slug = ctx.video.title.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 60) || 'video'
+  const name = `${slug}-v${ctx.video.version}`
+  copyFileSync(join(ctx.dir.renders, 'video.mp4'), join(tmp, `${name}.mp4`))
+  copyFileSync(join(ctx.dir.renders, 'controle', 'debut.jpg'), join(tmp, `${name}-miniature.jpg`))
+  copyFileSync(join(ctx.dir.sources, 'sous-titres.srt'), join(tmp, `${name}.srt`))
+  writeFileSync(join(tmp, 'titre.txt'), ctx.video.title, 'utf8')
+  writeFileSync(join(tmp, 'description.txt'), ctx.video.script.join(' '), 'utf8')
+  writeFileSync(join(tmp, 'hashtags.txt'), '', 'utf8')
+  const checks = readJson<unknown>(join(ctx.dir.renders, 'controle.json'))
+  const manifest = {
+    application: 'StudioFlow',
+    createdAt: new Date().toISOString(),
+    video: { id: ctx.video.id, version: ctx.video.version, parentId: ctx.video.parentId, title: ctx.video.title, changeNote: ctx.video.changeNote },
+    channel: ctx.snapshot.channel.name,
+    settings: ctx.video.settings,
+    script: ctx.video.script,
+    checks,
+    notes: ['Aucun hashtag généré automatiquement : hashtags.txt est vide.', 'Rien n’a été publié.']
+  }
+  writeFileSync(join(tmp, 'manifeste.json'), JSON.stringify(manifest, null, 2), 'utf8')
+  rmSync(out, { recursive: true, force: true }) // dossier vide vérifié plus haut
+  renameSync(tmp, out)
+  ctx.videos.setOutputs(ctx.video.id, { exportFolder: out, mp4: join(out, `${name}.mp4`), thumbnail: join(out, `${name}-miniature.jpg`) })
+  return report(readdirSync(out).map((f) => join(out, f)), ['Export local prêt. Rien n’a été publié.'], 'Aucune')
+}

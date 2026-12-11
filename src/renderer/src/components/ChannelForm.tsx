@@ -1,0 +1,94 @@
+import { useState, type FormEvent } from 'react'
+import { LANGUAGES, type Channel, type ChannelInput, type Language } from '@shared/contracts'
+import type { AppErrorInfo } from '@shared/result'
+import { errorInfo } from '../api'
+import { Button, ErrorBox, Field, TextArea, TextInput } from './ui'
+
+interface Props {
+  initial?: Channel
+  submitLabel: string
+  onSubmit: (input: ChannelInput) => Promise<void>
+  compact?: boolean
+}
+
+export function ChannelForm({ initial, submitLabel, onSubmit, compact }: Props) {
+  const [name, setName] = useState(initial?.name ?? '')
+  const [language, setLanguage] = useState<Language>(initial?.language ?? 'fr')
+  const [audience, setAudience] = useState(initial?.settings.audience ?? '')
+  const [tone, setTone] = useState(initial?.settings.tone ?? '')
+  const [characters, setCharacters] = useState(initial?.settings.characters ?? '')
+  const [rules, setRules] = useState(initial?.settings.rules ?? '')
+  const [excluded, setExcluded] = useState((initial?.settings.excludedTopics ?? []).join(', '))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<AppErrorInfo | null>(null)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      await onSubmit({
+        name,
+        language,
+        settings: {
+          ...(initial?.settings ?? { skillId: null, styleId: null, voiceId: null }),
+          audience,
+          tone,
+          characters,
+          rules,
+          excludedTopics: excluded.split(',').map((s) => s.trim()).filter(Boolean)
+        }
+      })
+    } catch (err) {
+      setError(errorInfo(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Nom de la chaîne">
+          <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Histoires du soir" required maxLength={80} />
+        </Field>
+        <Field label="Langue des vidéos">
+          <select className="rounded-[9px] border border-line bg-bg px-3 py-2 text-sm" value={language} onChange={(e) => setLanguage(e.target.value as Language)}>
+            {Object.entries(LANGUAGES).map(([code, label]) => (
+              <option key={code} value={code}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      {!compact && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Public">
+              <TextInput value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="Adultes qui aiment les contes" />
+            </Field>
+            <Field label="Ton">
+              <TextInput value={tone} onChange={(e) => setTone(e.target.value)} placeholder="Doux, mystérieux" />
+            </Field>
+          </div>
+          <Field label="Personnages récurrents">
+            <TextArea value={characters} onChange={(e) => setCharacters(e.target.value)} />
+          </Field>
+          <Field label="Règles éditoriales">
+            <TextArea value={rules} onChange={(e) => setRules(e.target.value)} />
+          </Field>
+          <Field label="Sujets exclus" hint="Séparés par des virgules.">
+            <TextInput value={excluded} onChange={(e) => setExcluded(e.target.value)} />
+          </Field>
+        </>
+      )}
+      <ErrorBox error={error} />
+      <div>
+        <Button type="submit" variant="primary" busy={busy}>
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
+  )
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Doublure de page de scène</title>
+<style>html,body{margin:0;background:#111;overflow:hidden}canvas{display:block}</style>
+</head><body><canvas id="cv"></canvas>
+<script>
+  // Doublure de test : page conforme au contrat que Claude doit respecter (gravure simplifiée).
+  const S = window.SF, cv = document.getElementById('cv'), g = cv.getContext('2d');
+  cv.width = S.width; cv.height = S.height;
+  function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  let lastOverflow = false;
+  function wrap(text, maxW) {
+    const words = text.split(' '), lines = []; let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+    if (line) lines.push(line); return lines;
+  }
+  window.DUR = S.duration;
+  window.render = (t) => {
+    const seg = S.segments.find((s) => t >= s.start && t <= s.end + 0.25) || null;
+    g.fillStyle = '#efe6d2'; g.fillRect(0, 0, S.width, S.height);
+    g.fillStyle = '#16120e'; g.fillRect(70, 200, S.width - 140, S.height * 0.62);
+    const r = rng(7 + (seg ? seg.index : 99)); g.strokeStyle = '#efe6d2';
+    const cuts = Math.floor(40 + 160 * Math.min(1, seg ? (t - seg.start) / 1.2 : 0));
+    for (let i = 0; i < cuts; i++) { const x = 90 + r() * (S.width - 180), y = 220 + r() * (S.height * 0.6 - 40); g.lineWidth = 1 + r() * 6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 40 + r() * 90, y + (r() - 0.5) * 30); g.stroke(); }
+    g.fillStyle = '#b5532a'; g.beginPath(); g.arc(S.width / 2, 200 + S.height * 0.31, 60 + 20 * Math.sin(t * 2), 0, Math.PI * 2); g.fill();
+    const size = Math.round(54 * S.fontScale); g.font = size + 'px Georgia, serif'; g.fillStyle = '#16120e'; g.textAlign = 'center';
+    lastOverflow = false;
+    if (seg) {
+      const lines = wrap(seg.text, S.width * 0.84), top = 200 + S.height * 0.62 + 40, bottom = S.height * 0.82;
+      lines.forEach((l, i) => g.fillText(l, S.width / 2, top + size + i * size * 1.2));
+      lastOverflow = top + lines.length * size * 1.2 > bottom;
+    }
+  };
+  window.QA = () => ({ overflow: lastOverflow });
+  window.render(0);
+</script></body></html>
