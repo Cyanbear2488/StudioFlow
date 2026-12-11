@@ -5,6 +5,7 @@ import os from 'node:os'
 import type { Diagnostics, EncoderStatus, ToolStatus } from '@shared/contracts'
 import { FFMPEG, FFPROBE, firstLine, testEncoders, toolVersion } from '../adapters/ffmpeg'
 import { run } from '../process/run'
+import { claudeBin } from '../adapters/claudeBin'
 
 let encoderCache: EncoderStatus[] | null = null
 
@@ -61,7 +62,7 @@ export async function runDiagnostics(dataDir: string | null, tempDir: string): P
       detail: ffprobe.found ? 'Disponible.' : 'Requis pour vérifier les vidéos. Il est fourni avec FFmpeg.'
     },
     ...(await Promise.all([
-      probeTool('claude', 'Claude Code', 'claude', ['--version'], false, 'Nécessaire pour les Skills. Installe Claude Code et connecte-toi avec ton compte, ou utilise le style intégré.'),
+      probeTool('claude', 'Claude Code', claudeBin(), ['--version'], false, 'Nécessaire pour les Skills. Installe Claude Code (claude.exe) et connecte-toi avec ton compte. Si « claude --version » marche dans PowerShell mais pas ici, donne le chemin de claude.exe dans la variable STUDIOFLOW_CLAUDE (commande « where.exe claude » pour le trouver).'),
       probeTool('git', 'Git', 'git', ['--version'], false, 'Facultatif : sert à importer un Skill par URL. Un ZIP ou un dossier reste possible.'),
       probeTool('python', 'Python 3', 'python', ['--version'], false, 'Demandé par les scripts audio des deux Skills étudiés. Installe Python 3.12 depuis python.org.'),
       probeTool('bash', 'Bash (Git Bash)', bashCommand(), ['--version'], false, 'Demandé par les scripts .sh de Lemo Opuscar. Installe Git pour Windows (Git Bash).')

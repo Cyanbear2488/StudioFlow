@@ -12,7 +12,8 @@ import { AppError } from '@shared/result'
 import { firstLine } from './ffmpeg'
 import { run, type RunResult } from '../process/run'
 
-export const CLAUDE = 'claude'
+export { claudeBin } from './claudeBin'
+import { claudeBin } from './claudeBin'
 
 export interface ClaudeStatus {
   installed: boolean
@@ -27,9 +28,9 @@ export interface ClaudeStatus {
  * ni jeton, ni courriel, ni organisation ne sont lus ou stockés.
  */
 export async function claudeStatus(runner: typeof run = run): Promise<ClaudeStatus> {
-  const v = await runner(CLAUDE, ['--version'], { timeoutMs: 20_000 })
+  const v = await runner(claudeBin(), ['--version'], { timeoutMs: 20_000 })
   if (v.notFound || v.code !== 0) return { installed: false, version: null, loggedIn: false, authMethod: null, plan: null }
-  const a = await runner(CLAUDE, ['auth', 'status', '--json'], { timeoutMs: 20_000 })
+  const a = await runner(claudeBin(), ['auth', 'status', '--json'], { timeoutMs: 20_000 })
   let parsed: { loggedIn?: unknown; authMethod?: unknown; subscriptionType?: unknown } = {}
   try {
     parsed = JSON.parse(a.stdout) as typeof parsed
@@ -329,7 +330,7 @@ export async function runClaudeJson<T>(dir: string, call: ClaudeJsonCall<T>): Pr
     mkdirSync(dir, { recursive: true })
     const args = ['-p', '--output-format', 'json', '--json-schema', JSON.stringify(call.jsonSchema), '--no-session-persistence', '--permission-mode', 'default', '--allowedTools', call.readDirs.length ? 'Read' : '']
     for (const d of call.readDirs) args.push('--add-dir', d)
-    const res: RunResult = await (call.runner ?? run)(CLAUDE, args, { cwd: dir, timeoutMs: call.timeoutMs ?? 600_000, signal: call.signal, stdin: call.prompt, maxOutputBytes: 8 * 1024 * 1024 })
+    const res: RunResult = await (call.runner ?? run)(claudeBin(), args, { cwd: dir, timeoutMs: call.timeoutMs ?? 600_000, signal: call.signal, stdin: call.prompt, maxOutputBytes: 8 * 1024 * 1024 })
     writeFileSync(join(dir, 'reponse-brute.json'), res.stdout, 'utf8')
     if (res.notFound)
       throw new AppError({ code: 'claude.missing', message: 'Claude Code est introuvable sur ce poste.', kept: call.kept, action: 'Installe Claude Code ou utilise le transfert manuel.' })
