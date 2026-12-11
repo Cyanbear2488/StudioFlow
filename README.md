@@ -64,8 +64,8 @@ Installés le 2026-12-11 avec l’accord du propriétaire (winget, sources offic
 ## Commandes
 
 ```powershell
-npm install                     # dépendances (fichier package-lock.json)
-node node_modules\electron\install.js   # télécharge le binaire Electron si npm ne l’a pas fait
+npm ci                          # dépendances exactes (package-lock.json) ; télécharge aussi le binaire Electron
+npm ci --prefix cinema          # dépendances du moteur Scène 3D (anciennes vidéos seulement)
 npm run dev                     # application en mode développement
 npm run lint                    # ESLint
 npm run typecheck               # TypeScript strict (main/preload et renderer)
@@ -73,6 +73,8 @@ npm test                        # tests unitaires (Vitest, doublures isolées, F
 npm run test:e2e                # build + tests Playwright sur Electron (profil temporaire isolé)
 npm run dist:win                # installateur NSIS x64 dans dist/
 ```
+
+Electron 45 ne télécharge plus son binaire tout seul, et les npm récents bloquent les scripts d’installation des dépendances (« install scripts not yet covered by allowScripts »). `scripts/ensure-electron.cjs` s’en charge après `npm ci` et avant `npm run dev` / `start` / `test:e2e` : il ne fait rien si le binaire est déjà là. L’avertissement sur `electron-winstaller` est sans effet : ce paquet sert aux installateurs Squirrel, StudioFlow produit un installateur NSIS.
 
 `STUDIOFLOW_E2E_KEEP=1` conserve le dossier temporaire des tests e2e pour inspection.
 

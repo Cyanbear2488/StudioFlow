@@ -5,9 +5,9 @@ import reactHooks from 'eslint-plugin-react-hooks'
 export default tseslint.config(
   { ignores: ['out/**', 'dist/**', 'release/**', 'node_modules/**', 'test-results/**', 'playwright-report/**'] },
   js.configs.recommended,
-  { files: ['cinema/render.cjs','build/pack-cinema.cjs'], languageOptions: { globals: {module:'readonly',process:'readonly',__dirname:'readonly',console:'readonly',require:'readonly'} }, rules: {} },
+  { files: ['cinema/render.cjs','build/pack-cinema.cjs','scripts/*.cjs'], languageOptions: { globals: {module:'readonly',process:'readonly',__dirname:'readonly',console:'readonly',require:'readonly'} }, rules: {} },
   ...tseslint.configs.recommended,
-  { files: ['cinema/render.cjs','build/pack-cinema.cjs'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
+  { files: ['cinema/render.cjs','build/pack-cinema.cjs','scripts/*.cjs'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
   {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }]
