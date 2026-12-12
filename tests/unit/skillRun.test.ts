@@ -159,3 +159,20 @@ describe.skipIf(!hasFfmpeg)('exécution par le runner (doublures, aucun appel pa
     runner.stop()
   }, 40_000)
 })
+
+describe('chien de garde du Skill', () => {
+  it('interrompt après N minutes sans fichier écrit', async () => {
+    const { watchStall } = await import('../../src/main/production/skillRun')
+    const t = tempDir()
+    let clock = Date.now()
+    const ticks: number[] = []
+    const dog = watchStall({ dir: t.dir, stallMinutes: 5, now: () => clock, everyMs: 5, onTick: (m) => ticks.push(m) })
+    clock += 6 * 60_000
+    await new Promise((r) => setTimeout(r, 30))
+    expect(dog.stalled()).toBe(true)
+    expect(dog.signal.aborted).toBe(true)
+    expect(ticks.at(-1)).toBeGreaterThanOrEqual(5)
+    dog.stop()
+    t.cleanup()
+  })
+})

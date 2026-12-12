@@ -10,7 +10,7 @@ import { hashInputs } from '../db/artifacts'
 import type { Snapshot, VideoRepository } from '../db/videos'
 import { run, type RunOptions, type RunResult } from '../process/run'
 import { claudeBin } from '../adapters/claude'
-import { autoRunArgs, describeUsage, handoffError, handoffWaiting, readUsage, type SkillUsage, prepareAtelier, prepareBrief, RUNNER_VERSION, skillDigest, videoSlug } from './skillRun'
+import { watchStall, autoRunArgs, describeUsage, handoffError, handoffWaiting, readUsage, type SkillUsage, prepareAtelier, prepareBrief, RUNNER_VERSION, skillDigest, videoSlug } from './skillRun'
 import { profileFor, skillName } from '../skills/profiles'
 import { qualityChecks } from './qa'
 import { renderPage } from '../render/offscreen'
@@ -154,7 +154,23 @@ async function nativeScenes(ctx: StepContext, voice: VoiceFile, srt: string, met
     if (!ctx.autoSkillRun) throw handoffWaiting(brief, atelier.dir, label)
     ctx.progress(`Claude Code exécute le ${label} (long : souvent 30 à 90 min, sur ton abonnement)`)
     const claude = ctx.claudeRun ?? ((args, opts) => run(claudeBin(), args, opts))
-    const r = await claude(autoRunArgs(profile, skill.dir, slug), { cwd: atelier.dir, timeoutMs: profile.timeoutMinutes * 60_000, signal: ctx.signal, group: true, env: { ...process.env, REMOTION_TMP: join(atelier.dir, 'remotion-tmp'), TEMP: join(atelier.dir, 'remotion-tmp'), TMP: join(atelier.dir, 'remotion-tmp') } })
+    const dog = watchStall({
+      dir: atelier.dir,
+      stallMinutes: profile.stallMinutes,
+      parent: ctx.signal,
+      onTick: (idle) => ctx.progress(`Claude Code exécute le ${label} · ${idle < 1 ? 'actif' : `aucun fichier écrit depuis ${Math.floor(idle)} min`} (arrêt automatique après ${profile.stallMinutes} min sans activité)`)
+    })
+    const r = await claude(autoRunArgs(profile, skill.dir, slug), { cwd: atelier.dir, timeoutMs: profile.timeoutMinutes * 60_000, signal: dog.signal, group: true, env: { ...process.env, REMOTION_TMP: join(atelier.dir, 'remotion-tmp'), TEMP: join(atelier.dir, 'remotion-tmp'), TMP: join(atelier.dir, 'remotion-tmp') } })
+    dog.stop()
+    if (dog.stalled() && !ctx.signal?.aborted) {
+      writeFileSync(join(brief.dir, 'journal-claude.txt'), `${r.stdout}\n--- erreurs ---\n${r.stderr}\n--- arrêté : aucune activité pendant ${profile.stallMinutes} min ---\n`, 'utf8')
+      throw new AppError({
+        code: 'skill.stalled',
+        message: `Le ${label} semble bloqué : aucun fichier écrit dans l’atelier pendant ${profile.stallMinutes} min. Claude Code a été arrêté.`,
+        kept: `Script, voix, brief et travail déjà fait dans l’atelier conservés (${atelier.dir}).`,
+        action: `Souvent le rendu 3D (WebGL) dans Chrome sans écran. Ouvre un terminal dans ${atelier.dir} et lance la commande du brief à la main pour voir l’erreur ; si le rendu bloque, ajoute --gl=angle à « npx remotion render », puis --gl=swangle (plus lent, sans carte graphique). Quand ${brief.expectedFile} existe, clique « Reprendre ».`
+      })
+    }
     writeFileSync(join(brief.dir, 'journal-claude.txt'), `${r.stdout}\n--- erreurs ---\n${r.stderr}`, 'utf8')
     usage = readUsage(r.stdout, r.elapsedMs)
     writeFileSync(join(brief.dir, 'consommation.json'), JSON.stringify(usage, null, 2), 'utf8')

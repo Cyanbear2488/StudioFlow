@@ -58,7 +58,9 @@ export const SkillProfileSchema = z.object({
   allowedTools: z.array(z.string().max(80)).max(40).default(['Read', 'Write', 'Edit', 'Glob', 'Grep']),
   /** Modèle Claude du lancement automatique (alias ou nom, ex. sonnet, opus) ; null = celui de Claude Code. Sonnet consomme moins de quota. */
   model: z.string().regex(/^[a-z0-9.[\]-]{2,60}$/).nullable().default(null),
-  timeoutMinutes: z.number().int().min(5).max(600).default(180)
+  timeoutMinutes: z.number().int().min(5).max(600).default(180),
+  /** Chien de garde : aucun fichier écrit dans l'atelier pendant N minutes → exécution arrêtée et signalée bloquée. */
+  stallMinutes: z.number().int().min(5).max(240).default(25)
 })
 export type SkillProfile = z.infer<typeof SkillProfileSchema>
 export type SkillProfileInput = z.input<typeof SkillProfileSchema>

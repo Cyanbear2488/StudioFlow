@@ -1,6 +1,6 @@
 import { RECIPE } from '@shared/recipe'
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { type Dirent, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, normalize } from 'node:path'
 import { cleanSpeech } from '@shared/emotions'
 import { AppError } from '@shared/result'
@@ -267,4 +267,63 @@ export function describeUsage(u: SkillUsage): string {
     u.apiEquivalentUsd !== null ? `équivalent API ${u.apiEquivalentUsd.toFixed(2)} $ (non facturé sur abonnement)` : null
   ].filter(Boolean)
   return `Session Claude Code : ${parts.join(', ')}.`
+}
+
+/** Fichier le plus récemment modifié de l'atelier (hors node_modules), en ms ; 0 si rien. Parcours borné. */
+export function lastActivity(root: string, limit = 20_000): number {
+  let latest = 0
+  let seen = 0
+  const walk = (dir: string, depth: number) => {
+    if (depth > 8 || seen > limit) return
+    let entries: Dirent[]
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const e of entries) {
+      if (++seen > limit) return
+      if (e.name === 'node_modules' || e.name === '.git') continue
+      const full = join(dir, e.name)
+      if (e.isDirectory()) walk(full, depth + 1)
+      else if (e.isFile()) {
+        try {
+          latest = Math.max(latest, statSync(full).mtimeMs)
+        } catch {
+          /* fichier disparu entre-temps */
+        }
+      }
+    }
+  }
+  walk(root, 0)
+  return latest
+}
+
+/**
+ * Chien de garde d'une exécution longue : vérifie l'activité de l'atelier chaque minute,
+ * annonce la dernière activité, et interrompt si plus rien n'est écrit pendant `stallMinutes`.
+ */
+export function watchStall(o: { dir: string; stallMinutes: number; parent?: AbortSignal; onTick?: (idleMin: number) => void; now?: () => number; everyMs?: number }) {
+  const ctl = new AbortController()
+  const now = o.now ?? Date.now
+  let stalled = false
+  const started = now()
+  const abortParent = () => ctl.abort()
+  o.parent?.addEventListener('abort', abortParent, { once: true })
+  const timer = setInterval(() => {
+    const idle = (now() - Math.max(started, lastActivity(o.dir))) / 60_000
+    o.onTick?.(idle)
+    if (idle >= o.stallMinutes) {
+      stalled = true
+      ctl.abort()
+    }
+  }, o.everyMs ?? 60_000)
+  return {
+    signal: ctl.signal,
+    stalled: () => stalled,
+    stop: () => {
+      clearInterval(timer)
+      o.parent?.removeEventListener('abort', abortParent)
+    }
+  }
 }
