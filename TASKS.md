@@ -1,3 +1,7 @@
+# StudioFlow 0.4.2 · scripteur « Éducatif à révélation » (2026-12-12)
+
+Voir la section suivante.
+
 # Scripteur « Éducatif à révélation » (2026-12-12)
 
 SKILL.md fourni par le propriétaire (`.claude/skills/educational-reveal/SKILL.md`), intégré comme base permanente du format.
