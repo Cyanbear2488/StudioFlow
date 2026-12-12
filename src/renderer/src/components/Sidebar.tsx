@@ -28,6 +28,9 @@ interface Props {
   hasVideo: boolean
 }
 
+/** Entrée du sélecteur qui mène à la page Chaînes (bouton « Nouvelle chaîne »). */
+const NEW_CHANNEL = '__nouvelle__'
+
 export function Sidebar({ view, onView, channels, current, onSelectChannel, dataDir, hasVideo }: Props) {
   return (
     <aside className="flex w-56 shrink-0 flex-col border-r border-line bg-surface max-[1180px]:w-16">
@@ -39,13 +42,14 @@ export function Sidebar({ view, onView, channels, current, onSelectChannel, data
             aria-label="Chaîne active"
             className="rounded-[9px] border border-line bg-bg px-2 py-1.5 text-sm"
             value={current?.id ?? ''}
-            onChange={(e) => onSelectChannel(e.target.value)}
+            onChange={(e) => (e.target.value === NEW_CHANNEL ? onView('channels') : onSelectChannel(e.target.value))}
           >
             {channels.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
+            <option value={NEW_CHANNEL}>+ Nouvelle chaîne…</option>
           </select>
         </label>
       </div>

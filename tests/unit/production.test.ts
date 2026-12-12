@@ -42,6 +42,10 @@ describe('texte et minutage', () => {
   it('découpe un texte en phrases', () => {
     expect(splitScript('Première phrase. Deuxième ! Troisième ?')).toEqual(['Première phrase.', 'Deuxième !', 'Troisième ?'])
     expect(splitScript('Ligne un\nLigne deux')).toEqual(['Ligne un', 'Ligne deux'])
+    // Balise finale rattachée, points de suspension = pause (pas une fin de phrase).
+    expect(splitScript("80 000 tonnes… et c'est ta dent qui casse. [laughs]")).toEqual(["80 000 tonnes… et c'est ta dent qui casse. [laughs]"])
+    expect(splitScript('Ton casse-noix plie… la noix ne bouge pas. [excited] Alors tu essaies.')).toEqual(['Ton casse-noix plie… la noix ne bouge pas.', '[excited] Alors tu essaies.'])
+    expect(splitScript('[laughs]\nLa noix casse.')).toEqual(['[laughs] La noix casse.'])
   })
   it('estime des durées croissantes et produit un SRT valide', () => {
     const t = estimateTimeline(SCRIPT)

@@ -8,7 +8,7 @@ Ce fichier décrit les rôles du logiciel à développer. Ne lance pas douze ses
 |---|---|---|
 | Director | Chaîne, idée, capacités du Skill | Plan des étapes et validations |
 | Researcher | Sujet, historique, références disponibles | Angle, sources consultées et incertitudes |
-| Writer | Angle, langue, durée, style | Script découpé avec accroche et conclusion |
+| Writer | Angle, langue, durée, style, scripteur de la niche | Script découpé (rôle, voix, plans), hooks, légende, vérification des chiffres |
 | Critic | Script et consignes | Corrections ciblées, contradictions, répétitions |
 | Producer | Script validé, voix, Skill | Scènes, fichiers source et rendu |
 | Reviewer | MP4, script et règles du style | Rapport technique et éditorial |

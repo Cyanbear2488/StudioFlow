@@ -114,6 +114,14 @@ export class AutopilotRepository {
   }
 
   /** Créneaux à retenter dont l'heure est venue. */
+  /** Relance d'un créneau à la demande du propriétaire (après une action requise, un échec, un arrêt ou un créneau manqué). */
+  retryNow(runId: string): boolean {
+    const r = this.db
+      .prepare("UPDATE autopilot_runs SET state = 'retry', attempts = 0, next_attempt_at = ?, characters = 0, message = 'Relancé par le propriétaire.', updated_at = ? WHERE id = ? AND state IN ('waiting_user', 'failed', 'stopped', 'missed')")
+      .run(this.now().toISOString(), this.now().toISOString(), runId)
+    return Number(r.changes) > 0
+  }
+
   dueRetries(nowIso: string): AutopilotRun[] {
     const rows = this.db.prepare("SELECT * FROM autopilot_runs WHERE state = 'retry' AND next_attempt_at <= ? ORDER BY slot_at").all(nowIso) as unknown as RunRow[]
     return rows.map(toRun)
@@ -141,9 +149,26 @@ export class AutopilotRepository {
     const d = this.now()
     const start = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString()
     const row = this.db
-      .prepare("SELECT COALESCE(SUM(characters), 0) AS n FROM autopilot_runs WHERE channel_id = ? AND state = 'started' AND updated_at >= ?")
+      .prepare("SELECT COALESCE(SUM(characters), 0) AS n FROM autopilot_runs WHERE channel_id = ? AND state IN ('started', 'reserved') AND updated_at >= ?")
       .get(channelId, start) as { n: number }
     return Number(row.n)
+  }
+
+  /**
+   * Réserve des caractères ElevenLabs dans le budget mensuel, en une transaction : deux créneaux ne peuvent pas
+   * dépasser le budget ensemble. Renvoie false (rien réservé) si le budget ne suffit pas.
+   */
+  reserveCharacters(runId: string, channelId: string, chars: number, budget: number): boolean {
+    return transaction(this.db, () => {
+      if (this.charactersThisMonth(channelId) + chars > budget) return false
+      this.db.prepare("UPDATE autopilot_runs SET state = 'reserved', characters = ?, updated_at = ? WHERE id = ?").run(chars, this.now().toISOString(), runId)
+      return true
+    })
+  }
+
+  /** Libère une réservation qui n'a pas abouti (aucune vidéo créée). */
+  releaseCharacters(runId: string): void {
+    this.db.prepare("UPDATE autopilot_runs SET characters = 0 WHERE id = ? AND state = 'reserved'").run(runId)
   }
 
   listRuns(channelId: string, limit = 30): AutopilotRun[] {

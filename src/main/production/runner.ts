@@ -1,4 +1,6 @@
-import { STEP_LABELS, type StepId } from '@shared/production'
+import { resolveEngine, STEP_LABELS, type StepId } from '@shared/production'
+import { checkEngine, engineUnavailable } from './engines'
+import { profileFor } from '../skills/profiles'
 import { AppError } from '@shared/result'
 import type { EncoderStatus } from '@shared/contracts'
 import type { ArtifactRepository } from '../db/artifacts'
@@ -10,7 +12,11 @@ import { CheckFailure, runStep } from './steps'
 import { decideCorrection } from './corrections'
 import { diskFullError, ensureFreeSpace } from '../services/disk'
 import type { VoiceProvider } from './voice'
-import type { SkillSceneAccess } from './skillScene'
+import type { ResolvedSkillStyle, SkillSceneAccess } from './skillScene'
+import type { WriterProfile } from '@shared/writers'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { channelImagesDir } from '../services/paths'
 import { appendJournal } from './journal'
 import { STEP_ROLE, type AgentJournalEntry } from '@shared/agents'
 
@@ -26,6 +32,16 @@ export interface RunnerDeps {
   onChange: (videoId: string, message?: string) => void
   /** Accès au rendu natif d'un style de Skill (autorisation, Skill résolu, rédacteur). */
   skillScene?: (skillId: string, styleId: string) => Promise<SkillSceneAccess>
+  /** Rendu par Claude d'un guide visuel qui ne vient pas d'un Skill (scripteur). */
+  styleScene?: (style: ResolvedSkillStyle) => Promise<SkillSceneAccess>
+  /** Scripteur d'une vidéo (format de scène, rythme des plans, guide visuel). */
+  writer?: (writerId: string | null) => WriterProfile | null
+  /** Skill importé (adaptateur natif) : dossier, révision et empreinte. */
+  skillInfo?: (skillId: string) => { id: string; dir: string; revision: string | null; digest: string } | null
+  /** Lancement automatique de Claude autorisé par le propriétaire (Réglages › Claude). */
+  claudeUnattended?: () => boolean
+  /** Contexte de chaîne pour les briefs natifs. */
+  channelBrief?: (channelId: string) => { name: string; tone: string; characters: string; rules: string } | undefined
 }
 
 /**
@@ -86,12 +102,44 @@ export class ProductionRunner {
       if (!encoder)
         throw new AppError({ code: 'render.no_encoder', message: 'Aucun encodeur vidéo disponible.', kept: 'Les étapes précédentes sont conservées.', action: 'Vérifie FFmpeg dans Réglages › Diagnostic puis relance.' })
       const { skillId, skillStyleId } = video.settings
-      const skillScene = step === 'scenes' && skillId && skillStyleId && this.deps.skillScene ? await this.deps.skillScene(skillId, skillStyleId) : null
+      const dirs = videoDirs(this.deps.paths, video.channelId, video.rootId, video.version)
+      const writer = this.deps.writer?.(video.settings.writerId) ?? null
+      let skillScene: SkillSceneAccess | null = null
+      let nativeSkill: ReturnType<NonNullable<RunnerDeps['skillInfo']>> = null
+      // Le moteur est vérifié avant la voix : aucune narration facturée pour rien, aucun moteur de remplacement.
+      const engine = resolveEngine(video.settings)
+      if (step === 'voice' || step === 'scenes') {
+        nativeSkill = engine === 'natif' && skillId ? (this.deps.skillInfo?.(skillId) ?? null) : null
+        let profileProblem: string | null = null
+        if (nativeSkill) {
+          try {
+            profileFor(nativeSkill.dir, join(this.deps.paths.skills, 'profils'))
+          } catch (e) {
+            profileProblem = (e as Error).message
+          }
+        }
+        const check = checkEngine(engine, { skillDir: nativeSkill?.dir ?? null, profileProblem })
+        if (!check.ok) throw engineUnavailable(engine, check)
+        if (engine === 'page-claude') {
+          if (skillId) skillScene = skillStyleId && this.deps.skillScene ? await this.deps.skillScene(skillId, skillStyleId) : null
+          else if (writer?.visualGuide && this.deps.styleScene) skillScene = await this.deps.styleScene(writerStyle(dirs.temp, writer))
+          if (!skillScene?.ok)
+            throw new AppError({ code: 'skill.unavailable', message: skillScene?.reason ?? (skillId ? 'Style du Skill indisponible.' : 'Aucun Skill ni guide visuel de scripteur pour la page animée.'), kept: 'Le script est conservé. Aucune voix synthétisée, aucun style de remplacement.', action: 'Vérifie le style et Claude, ou choisis un autre moteur.' })
+          if (step === 'voice') skillScene = null
+        }
+      }
       const report = await runStep(step, {
         skillScene,
+        writer,
+        channelImages: channelImagesDir(this.deps.paths, video.channelId),
+        skill: nativeSkill,
+        ateliers: join(this.deps.paths.root, 'ateliers'),
+        skillProfiles: join(this.deps.paths.skills, 'profils'),
+        autoSkillRun: video.settings.autoSkillRun === true && (this.deps.claudeUnattended?.() ?? false),
+        channelBrief: this.deps.channelBrief?.(video.channelId),
         video,
         snapshot: videos.getSnapshot(videoId),
-        dir: videoDirs(this.deps.paths, video.channelId, video.rootId, video.version),
+        dir: dirs,
         videos,
         artifacts: this.deps.artifacts,
         voice: this.deps.voice,
@@ -136,6 +184,12 @@ export class ProductionRunner {
             return
           }
         }
+        if (info.code === 'skill.waiting') {
+          videos.setJob(videoId, step, 'waiting_user', { error: { message: info.message, kept: info.kept, action: info.action, code: info.code } })
+          videos.setStatus(videoId, 'waiting_user')
+          note('decision', `${info.message} Décision demandée au propriétaire.`)
+          return
+        }
         const state = info.code === 'voice.quota' ? 'waiting_quota' : 'failed'
         videos.setJob(videoId, step, state, { error: { message: info.message, kept: info.kept, action: info.action, code: info.code } })
         videos.setStatus(videoId, state === 'waiting_quota' ? 'waiting_user' : 'failed')
@@ -166,4 +220,13 @@ export class ProductionRunner {
     }
     this.deps.videos.suspendRunning()
   }
+}
+
+/** Guide visuel d'un scripteur écrit en STYLE.md dans le dossier de la version, lisible par Claude (lecture seule). */
+function writerStyle(tempDir: string, writer: WriterProfile): ResolvedSkillStyle {
+  const dir = join(tempDir, 'style-scripteur')
+  mkdirSync(dir, { recursive: true })
+  const guide = join(dir, 'STYLE.md')
+  writeFileSync(guide, `# Style visuel du scripteur « ${writer.name} »\n\n${writer.visualGuide ?? ''}\n`, 'utf8')
+  return { skillId: `scripteur:${writer.id}`, skillName: `scripteur ${writer.name}`, styleId: writer.id, dir, styleGuide: guide, demoDir: null }
 }

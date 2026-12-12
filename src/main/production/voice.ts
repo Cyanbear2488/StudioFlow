@@ -1,10 +1,12 @@
+import { cleanSpeech, tagRanges, voiceModel } from '@shared/emotions'
 import { writeFileSync, renameSync } from 'node:fs'
 import type { Quota, VoiceInfo } from '@shared/production'
 import { joinedText } from '@shared/production'
 import { AppError } from '@shared/result'
-import { voiceTimeline, type Timeline } from './timeline'
+import { voiceTimeline, type Timeline, type WordTime } from './timeline'
 
 export interface SynthesisRequest {
+  /** Phrases dites, balises d'émotion comprises (retirées des sous-titres). */
   sentences: string[]
   voiceId: string | null
   modelId: string | null
@@ -16,6 +18,8 @@ export interface SynthesisRequest {
 export interface SynthesisResult {
   timeline: Timeline
   characters: number
+  /** Vrai si l'alignement renvoyé ne correspondait pas au texte : minutage proportionnel. */
+  approximateTiming?: boolean
 }
 
 export interface VoiceProvider {
@@ -40,11 +44,54 @@ export function sentenceBounds(sentences: string[], alignment: { characters: str
   const n = alignment.characters.length
   for (const s of sentences) {
     const first = Math.min(offset, n - 1)
-    const last = Math.min(offset + s.length - 1, n - 1)
+    const last = Math.min(offset + Array.from(s).length - 1, n - 1)
     bounds.push({ start: alignment.character_start_times_seconds[first] ?? 0, end: alignment.character_end_times_seconds[last] ?? 0 })
-    offset += s.length + 1
+    offset += Array.from(s).length + 1
   }
   return bounds
+}
+
+/**
+ * Minutage de secours quand l'alignement renvoyé ne reproduit pas exactement le texte envoyé
+ * (normalisation, balises retirées ou non) : chaque phrase reçoit la part de l'alignement
+ * proportionnelle à sa longueur. L'audio facturé est conservé ; le minutage est signalé approximatif.
+ */
+export function proportionalBounds(lines: string[], alignment: { characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[] }) {
+  const n = alignment.characters.length
+  const lengths = lines.map((l) => Array.from(l).length + 1)
+  const total = lengths.reduce((a, b) => a + b, 0) || 1
+  let acc = 0
+  return lengths.map((len) => {
+    const first = Math.min(n - 1, Math.floor((acc / total) * n))
+    acc += len
+    const last = Math.min(n - 1, Math.max(first, Math.ceil((acc / total) * n) - 2))
+    return { start: alignment.character_start_times_seconds[first] ?? 0, end: alignment.character_end_times_seconds[last] ?? 0 }
+  })
+}
+
+/**
+ * Mots minutés à partir de l'alignement caractère par caractère, balises reconnues exclues.
+ * `lines` doit reproduire exactement le texte aligné (phrases jointes par une espace).
+ */
+export function wordTimes(lines: string[], alignment: { characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[] }): WordTime[][] {
+  let offset = 0
+  return lines.map((line) => {
+    const chars = Array.from(line)
+    const masked = tagRanges(line)
+    const words: WordTime[] = []
+    let i = 0
+    while (i < chars.length) {
+      if (/\s/.test(chars[i]!) || masked.some(([a, b]) => i >= a && i < b)) { i++; continue }
+      let j = i
+      while (j < chars.length && !/\s/.test(chars[j]!) && !masked.some(([a, b]) => j >= a && j < b)) j++
+      const start = alignment.character_start_times_seconds[offset + i]
+      const end = alignment.character_end_times_seconds[offset + j - 1]
+      if (start !== undefined && end !== undefined) words.push({ text: chars.slice(i, j).join(''), start, end })
+      i = j
+    }
+    offset += chars.length + 1
+    return words
+  })
 }
 
 const missingKey = () =>
@@ -168,7 +215,7 @@ export class ElevenLabsClient implements VoiceProvider {
     const text = joinedText(req.sentences)
     const res = await this.request(`/v1/text-to-speech/${encodeURIComponent(req.voiceId)}/with-timestamps?output_format=mp3_44100_128`, {
       method: 'POST',
-      body: JSON.stringify({ text, model_id: req.modelId ?? DEFAULT_MODEL }),
+      body: JSON.stringify({ text, model_id: voiceModel(req.sentences, req.modelId ?? DEFAULT_MODEL) }),
       signal: req.signal
     }, true)
     const j = (await res.json()) as {
@@ -180,8 +227,15 @@ export class ElevenLabsClient implements VoiceProvider {
     const tmp = `${req.outFile}.partiel`
     writeFileSync(tmp, Buffer.from(j.audio_base64, 'base64'))
     renameSync(tmp, req.outFile)
-    const bounds = sentenceBounds(req.sentences, j.alignment)
+    const spoken = req.sentences.map(cleanSpeech)
+    const aligned = j.alignment.characters.join('')
+    const lines = aligned === text ? req.sentences : spoken
     const audioEnd = j.alignment.character_end_times_seconds.at(-1) ?? 0
-    return { timeline: voiceTimeline(req.sentences, bounds, audioEnd), characters: text.length }
+    if (!aligned.length || !(audioEnd > 0))
+      throw new AppError({ code: 'voice.uncertain', message: 'Horodatage vide après synthèse.', kept: 'Audio conservé sur disque (déjà facturé).', action: 'Contrôle la piste avant toute nouvelle facturation.' })
+    // Texte normalisé par le fournisseur (nombres, apostrophes…) : minutage proportionnel, audio conservé.
+    const exact = aligned === joinedText(lines)
+    const bounds = exact ? sentenceBounds(lines, j.alignment) : proportionalBounds(spoken, j.alignment)
+    return { timeline: voiceTimeline(spoken, bounds, audioEnd, exact ? wordTimes(lines, j.alignment) : undefined), characters: text.length, approximateTiming: !exact }
   }
 }

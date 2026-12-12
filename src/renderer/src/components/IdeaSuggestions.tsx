@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { IdeaSuggestion } from '@shared/assistant'
+import type { TrendReport } from '@shared/trends'
 import type { ClaudeInfo } from '@shared/claude'
 import type { AppErrorInfo } from '@shared/result'
 import { call, errorInfo } from '../api'
@@ -9,6 +10,7 @@ import { Button, ErrorBox } from './ui'
 export function IdeaSuggestions({ channelId, hint, onPick }: { channelId: string; hint: string; onPick: (topic: string) => void }) {
   const [claude, setClaude] = useState<ClaudeInfo | null>(null)
   const [ideas, setIdeas] = useState<IdeaSuggestion[] | null>(null)
+  const [trends, setTrends] = useState<TrendReport | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<AppErrorInfo | null>(null)
 
@@ -39,6 +41,17 @@ export function IdeaSuggestions({ channelId, hint, onPick }: { channelId: string
           {allowed ? 'Claude propose trois idées adaptées à la chaîne, différentes de celles déjà notées (forfait Claude, environ une minute).' : 'Active le lancement automatique de Claude (Réglages › Claude) pour obtenir des suggestions.'}
         </span>
       </div>
+      <div>
+        <Button type="button" variant="ghost" onClick={() => call('trends:list', { channelId }).then(setTrends).catch((e) => setError(errorInfo(e)))}>Voir les tendances</Button>
+      </div>
+      {trends && (
+        <div className="rounded-[9px] border border-line p-3 text-xs" data-testid="trends">
+          {trends.sources.length === 0 && <p className="text-muted">Aucune source de tendances configurée (Chaînes › Tendances Google ou corpus Viral Hunter).</p>}
+          {trends.sources.map((s) => <p key={s.id} className={s.ok ? '' : 'text-warn'}>{s.detail}</p>)}
+          <ul className="mt-1 flex flex-wrap gap-2">{trends.trends.slice(0, 20).map((t, i) => <li key={i} className="rounded border border-line px-2 py-0.5">{t.title}{t.volume ? ` · ${t.volume}` : ''}</li>)}</ul>
+          <p className="mt-1 text-muted">« Proposer 3 idées » s’appuie sur ces tendances et sur la mémoire de la chaîne.</p>
+        </div>
+      )}
       <ErrorBox error={error} />
       {ideas && (
         <ul className="flex flex-col gap-2" aria-label="Suggestions d’idées">

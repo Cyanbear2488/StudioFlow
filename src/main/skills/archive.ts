@@ -17,13 +17,17 @@ export interface ArchiveEntry {
   type: 'file' | 'dir' | 'link' | 'other'
 }
 
-/** Analyse une ligne de « tar -tv » (format ls). */
+/**
+ * Analyse une ligne de « tar -tv » (format ls). La date dépend de la langue de Windows (« Dec 10 15:02 »,
+ * « déc. 10 15:02 », « 10 déc. 2025 »…) : on ne l'interprète pas, on saute ses trois éléments.
+ */
 export function parseListing(line: string): ArchiveEntry | null {
-  const m = line.match(/^([-dlhcbps])[rwxsStT-]{9}\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+\w{3}\s+\d+\s+[\d:]+\s+(.+)$/)
+  const m = line.match(/^([-dlhcbps])[rwxsStT-]{9}\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+\S+\s+\S+\s+\S+\s(.+)$/)
   if (!m) return null
   const kind = m[1]
   const type = kind === '-' ? 'file' : kind === 'd' ? 'dir' : kind === 'l' || kind === 'h' ? 'link' : 'other'
-  return { path: m[3]!.replace(/ -> .*$/, ''), size: Number(m[2]), type }
+  const path = m[3]!.trimStart().replace(/ -> .*$/, '').replace(/ link to .*$/, '')
+  return path ? { path, size: Number(m[2]), type } : null
 }
 
 /** Refuse chemins absolus, traversées, liens et archives excessives. */
@@ -44,11 +48,12 @@ export function validateEntries(entries: ArchiveEntry[]): void {
 
 export async function extractZip(zip: string, dest: string): Promise<void> {
   if (!existsSync(TAR)) throw refuse('tar.exe est introuvable sur ce Windows : extraction impossible.', 'Décompresse le ZIP toi-même puis importe le dossier.')
-  const list = await run(TAR, ['-tvf', zip], { timeoutMs: 120_000, maxOutputBytes: 50_000_000 })
+  const list = await run(TAR, ['-tvf', zip], { timeoutMs: 120_000, maxOutputBytes: 50_000_000, env: { ...process.env, LC_ALL: 'C', LANG: 'C' } })
   if (list.code !== 0) throw refuse(`Archive mal formée ou illisible (${list.stderr.split(/\r?\n/)[0] ?? list.code}).`)
   const lines = list.stdout.split(/\r?\n/).filter((l) => l.trim())
   const entries = lines.map(parseListing)
-  if (entries.some((e) => e === null)) throw refuse('Liste de l’archive non reconnue : import refusé par prudence.')
+  const bad = lines.find((_, i) => entries[i] === null)
+  if (bad !== undefined) throw refuse(`Liste de l’archive non reconnue : import refusé par prudence (ligne : « ${bad.slice(0, 160)} »).`, 'Clone le dépôt avec git ou décompresse le ZIP, puis importe le dossier avec « Dossier… ».')
   validateEntries(entries as ArchiveEntry[])
   mkdirSync(dest, { recursive: true })
   const x = await run(TAR, ['-xf', zip, '-C', dest], { timeoutMs: 600_000 })

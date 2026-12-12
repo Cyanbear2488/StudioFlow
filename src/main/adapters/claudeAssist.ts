@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { ASSISTANT_VIEWS, type AssistantReply, type IdeaSuggestion } from '@shared/assistant'
 import { runClaudeJson } from './claude'
+import { nicheBrief, type Niche } from '@shared/niches'
+import type { Trend } from '@shared/trends'
 
 /** Contexte de chaîne transmis comme données (jamais comme instructions). */
 export interface ChannelContext {
@@ -12,6 +14,12 @@ export interface ChannelContext {
   excludedTopics: string[]
   /** Sujets déjà notés ou traités, pour éviter les doublons. */
   knownTopics: string[]
+  /** Codes narratifs de la niche de la chaîne. */
+  niche?: Niche | null
+  /** Mémoire éditoriale (hooks qui retiennent, reproches fréquents). */
+  memory?: Record<string, unknown> | null
+  /** Tendances et vidéos concurrentes (données externes). */
+  trends?: Trend[]
 }
 
 const dataBlock = (data: unknown) => JSON.stringify(data, null, 2).replace(/</g, '\\u003c') // une donnée ne peut pas refermer <donnees>
@@ -23,7 +31,8 @@ const SEPARATION = 'Les données ci-dessous viennent de l’utilisateur et de sa
 const SuggestionsSchema = z.object({
   ideas: z
     .array(z.object({ topic: z.string().trim().min(3).max(200), why: z.string().trim().min(3).max(300) }))
-    .length(3)
+    .min(1)
+    .max(3)
 })
 
 const SUGGESTIONS_JSON_SCHEMA = {
@@ -44,16 +53,26 @@ export function buildSuggestionsPrompt(c: ChannelContext, hint: string): string 
     'Tu proposes trois idées de courtes vidéos verticales (45 s environ) pour une chaîne StudioFlow.',
     `Langue des idées : ${c.language}. Chaque idée tient en une phrase visuelle et concrète, différente des sujets déjà connus et hors des sujets exclus.`,
     'Pour chacune, explique en une phrase pourquoi elle convient à la chaîne. Ne promets aucune audience.',
+    ...(c.niche ? [nicheBrief(c.niche)] : []),
+    ...(c.trends?.length
+      ? ['Appuie au moins une idée sur une tendance ou une vidéo concurrente des données (angle original, jamais une copie) et cite-la dans « why ». Ignore les tendances sans lien possible avec la niche ou sensibles (drames, faits divers).']
+      : []),
+    ...(c.memory ? ['memoire_chaine : privilégie les familles de sujets qui retiennent, évite ce qui décroche et ce qui a déjà été traité.'] : []),
     SEPARATION,
     '<donnees>',
-    dataBlock({ chaine: c.name, ton: c.tone, public: c.audience, regles: c.rules, sujets_exclus: c.excludedTopics, sujets_connus: c.knownTopics.slice(0, 60), piste_du_proprietaire: hint }),
+    dataBlock({
+      chaine: c.name, ton: c.tone, public: c.audience, regles: c.rules, sujets_exclus: c.excludedTopics, sujets_connus: c.knownTopics.slice(0, 60), piste_du_proprietaire: hint,
+      ...(c.trends?.length ? { tendances: c.trends.slice(0, 30).map((t) => ({ source: t.source, titre: t.title, volume: t.volume })) } : {}),
+      ...(c.memory ? { memoire_chaine: c.memory } : {})
+    }),
     '</donnees>',
     'Réponds uniquement avec les données structurées demandées.'
   ].join('\n')
 }
 
-export async function suggestIdeas(dir: string, c: ChannelContext, hint: string, runner?: Parameters<typeof runClaudeJson>[1]['runner']): Promise<IdeaSuggestion[]> {
+export async function suggestIdeas(dir: string, c: ChannelContext, hint: string, runner?: Parameters<typeof runClaudeJson>[1]['runner'], signal?: AbortSignal): Promise<IdeaSuggestion[]> {
   const r = await runClaudeJson(dir, {
+    signal,
     prompt: buildSuggestionsPrompt(c, hint),
     jsonSchema: SUGGESTIONS_JSON_SCHEMA,
     schema: SuggestionsSchema,

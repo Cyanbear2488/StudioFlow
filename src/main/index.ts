@@ -1,3 +1,4 @@
+import { suggestIdeas } from './adapters/claudeAssist'
 import { join } from 'node:path'
 import { app, BrowserWindow, Menu, Notification, Tray, nativeImage, powerMonitor, shell } from 'electron'
 import { AppContext } from './app/context'
@@ -10,9 +11,12 @@ import { registerSkillIpc } from './ipc/skillHandlers'
 import { SkillRegistry } from './skills/registry'
 import { AppError } from '@shared/result'
 import { ProductionRunner } from './production/runner'
-import { makeSkillSceneAccess } from './production/skillAccess'
+import { makeSkillSceneAccess, makeStyleAccess } from './production/skillAccess'
+import { WriterRegistry } from './writers/registry'
 import { claudeSceneWriter } from './production/skillScene'
-import { claudeStatus, runClaudeJson, writeScriptHeadless } from './adapters/claude'
+import { claudeStatus, runClaudeJson } from './adapters/claude'
+import { writeReviewedScript } from './writing/pipeline'
+import { profileFor } from './skills/profiles'
 import { AutopilotScheduler } from './autopilot/scheduler'
 import { AutopilotRepository } from './db/autopilot'
 import { registerAutopilotIpc } from './ipc/autopilotHandlers'
@@ -64,6 +68,17 @@ const e2eAutopilot = process.env.STUDIOFLOW_E2E === '1' && !app.isPackaged && pr
 /** Doublure de page de scène pour les tests e2e, ignorée dans l'application empaquetée. */
 const e2eScene = process.env.STUDIOFLOW_E2E === '1' && !app.isPackaged ? process.env.STUDIOFLOW_E2E_SCENE : undefined
 
+/** Contraintes narratives du profil d'exécution du Skill, pour le scénariste et le critique. */
+function withConstraints<T extends { dir: string } | null>(skill: T, paths: { skills: string }): T {
+  if (!skill) return skill
+  try {
+    const { profile } = profileFor(skill.dir, join(paths.skills, 'profils'))
+    return { ...skill, constraints: profile.narrative || null }
+  } catch {
+    return skill // profil invalide : signalé à l'étape Scènes, pas ici
+  }
+}
+
 function start(): void {
   Menu.setApplicationMenu(null)
   const config = new ConfigStore(app.getPath('userData'))
@@ -99,7 +114,20 @@ function start(): void {
         status: e2eScene !== undefined ? async () => ({ installed: true, version: 'doublure', loggedIn: true, authMethod: null, plan: null }) : claudeStatus,
         // Doublure de test (jamais dans l'application empaquetée) : la page vient d'un fichier, sans appel à Claude.
         writer: e2eScene !== undefined ? async () => readFileSync(e2eScene, 'utf8') : claudeSceneWriter(runClaudeJson)
-      })
+      }),
+      styleScene: makeStyleAccess({
+        unattended: () => e2eScene !== undefined || ctx.config.get().claudeUnattended,
+        status: e2eScene !== undefined ? async () => ({ installed: true, version: 'doublure', loggedIn: true, authMethod: null, plan: null }) : claudeStatus,
+        writer: e2eScene !== undefined ? async () => readFileSync(e2eScene, 'utf8') : claudeSceneWriter(runClaudeJson)
+      }),
+      writer: (id) => (id ? new WriterRegistry(ws.paths.writers).get(id) : null),
+      skillInfo: (id) => (skills ? skills.info(id) : null),
+      // Lancement automatique d'un Skill complet : réglage global ET accord par vidéo (vérifié par le runner).
+      claudeUnattended: () => ctx.config.get().claudeUnattended,
+      channelBrief: (channelId) => {
+        const c = ws.channels.get(channelId)
+        return { name: c.name, tone: c.settings.tone, characters: c.settings.characters, rules: c.settings.rules }
+      }
     })
     runner.start()
 
@@ -114,10 +142,13 @@ function start(): void {
         const st = await claudeStatus()
         return st.installed && st.loggedIn
       },
+      suggest: e2eAutopilot ? async () => [] : async (context, signal) =>
+        (await suggestIdeas(join(ws.paths.claude, 'idees-' + Date.now()), context, '', undefined, signal)).map(i => i.topic),
       writeScript: e2eAutopilot
-        ? async (r) => ({ title: `Autopilot : ${r.idea}`.slice(0, 120), sentences: ['Ce texte vient d’une doublure de test.', 'Aucun appel à Claude n’a été fait.'] })
-        : (r, signal) => writeScriptHeadless(join(ws.paths.claude, `autopilot-${new Date().toISOString().replace(/[:.]/g, '-')}`), r, signal),
-      resolveSkill: (id, style) => (id && skills ? skills.resolve(id, style) : null),
+        ? async (r) => ({ title: `Autopilot : ${r.idea}`.slice(0, 120), sentences: ['Ce texte vient d’une doublure de test.', 'Aucun appel à Claude n’a été fait.'], shots: null, extras: null })
+        : async (r, signal) => (await writeReviewedScript(join(ws.paths.claude, `autopilot-${new Date().toISOString().replace(/[:.]/g, '-')}`), r, { signal })).script,
+      resolveSkill: (id, style) => (id && skills ? withConstraints(skills.resolve(id, style), ws.paths) : null),
+      resolveWriter: (id) => (id ? new WriterRegistry(ws.paths.writers).get(id) : null),
       wakeProduction: () => runner?.wake(),
       onChange: (channelId) => {
         for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('autopilot:changed', { channelId })
@@ -142,6 +173,7 @@ function start(): void {
   const handle = makeHandle(isTrustedSender)
   registerIpc(ctx, handle)
   registerProductionIpc(ctx, handle, {
+    claudeUnattended: () => e2eScene !== undefined || ctx.config.get().claudeUnattended,
     runner: () => {
       if (!runner) throw new Error('Aucun espace de travail ouvert.')
       return runner
@@ -153,7 +185,7 @@ function start(): void {
     if (!skills) throw new AppError({ code: 'workspace.missing', message: 'Aucun dossier de données n’est configuré.', kept: 'Rien n’a été modifié.', action: 'Termine l’écran Bienvenue.' })
     return skills
   }
-  registerClaudeIpc(ctx, handle, (id, style) => (id ? requireSkills().resolve(id, style) : null), e2eAssist ? { assistRunner: fakeAssistRunner } : {})
+  registerClaudeIpc(ctx, handle, (id, style) => (id ? withConstraints(requireSkills().resolve(id, style), ctx.requireWorkspace().paths) : null), e2eAssist ? { assistRunner: fakeAssistRunner } : {})
   registerStartupIpc(handle)
   registerSkillIpc(ctx, handle, requireSkills)
   const requireAutopilot = () => {

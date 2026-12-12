@@ -1,3 +1,48 @@
+# StudioFlow 0.3.0 · Reprise
+
+Lire REVUE_CLAUDE.md pour le mode d’emploi, les contrôles et les tâches ouvertes. Les notes ci-dessous concernent les versions antérieures. Installer les dépendances des deux dossiers avec npm ci puis npm ci --prefix cinema. FFmpeg, ffprobe et Chrome ou Edge sont nécessaires pour le parcours 3D. Dans Nouvelle vidéo, choisir le moteur de rendu (Essentiel, Page animée par Claude, Scène 3D intégrée, Fichier guidé). La Scène 3D construit une mise en scène propre à chaque histoire (storyboard.json dans les sources de la vidéo). Dans Direction de voix, sélectionner les émotions par phrase. Les indications reconnues activent Eleven v3 pour la synthèse. Tester en muet avant d’autoriser une dépense.
+
+## Skill complet (0.3.1)
+
+StudioFlow orchestre les Skills : le Skill choisi fait la vidéo selon sa propre méthode. Nouvelle vidéo → choisis un Skill → moteur « Skill complet ». Après la voix, l’étape Scènes prépare `<données>/ateliers/<skill>-<révision>/briefs/<vidéo>/` et affiche la commande à lancer dans l’atelier (`claude "Lis briefs/…/CONSIGNE.md et fais ce qui est demandé."`). Quand le fichier rendu existe, relance Scènes : StudioFlow vérifie le format et assemble la voix. Lancement automatique : Réglages › Claude + case cochée pour la vidéo.
+
+Choisir le modèle (moins de quota avec Sonnet) : champ `"model": "sonnet"` du profil. Adapter un Skill sans toucher au code : copie `src/main/skills/profiles/generique.json` dans `<données>/skills/profils/`, mets le nom du Skill (en-tête `name:` de SKILL.md) dans `skill` et décris son livrable.
+
+## Écriture, contrôle et publication (0.4)
+
+- Chaîne → **Niche** (8 niches), **Pays des tendances**, **Dossier Viral Hunter**. Idées → « Voir les tendances ».
+- Écrire avec Claude : le scénariste écrit, le critique note (9 critères) et fait corriger 2 fois au plus. Rapport `rapport-critique.md` dans le dossier de travail. Un script rejeté bloque la voix et le Skill complet sauf « Produire quand même ».
+- Vérification : avertissements « À regarder » (rythme, image figée, niveau sonore, silences) ; nécessitent un FFmpeg complet, sinon « Non mesuré ».
+- Export : dossier `publication/` avec un fichier par plateforme. Rien n’est publié. Statistiques → « Noter la publication / la mesure » (lien, vues, rétention) : nourrit la mémoire et le rapport de performance.
+
+## Recette de rétention (valeurs par défaut)
+
+Source : guide « La Recette » (Toon Pilot, nov. 2026). Règles communes à toutes les niches, dans `src/shared/recipe.ts` ; un scripteur peut les ajuster ou les couper.
+- Scénariste : accroche de 10 mots au plus (question folle, règle du monde, miroir), contre-pied avant 4 s, montée avec un chiffre qui revient, retournement vers 60 %, fin tournée vers le spectateur ; « tu », présent, 6 à 8 mots par phrase.
+- Critique : deux critères de plus (squelette, fin) ; contrôles locaux : accroche, contre-pied, longueur moyenne, fin, chiffre qui revient, appâts (bloquant).
+- Skill : repères d’image donnés en recommandation (personnage à l’écran dès 0 s, image nouvelle ~2 s, sous-titres 1 à 4 mots, musique sous la voix).
+- QA : ouverture noire, rien d’immobile plus de 3,5 s, rythme ~2 s.
+- Chaîne : durée visée (TikTok Creator Rewards : plus d’une minute). Série : nom + partie dans « Écrire avec Claude » → fin suspendue, « la suite demain », 3 parties suivantes esquissées.
+- Statistiques : restés à 3 s et abonnés gagnés ; rien n’est jugé sous 100 vues, 3 vidéos par groupe, débuts comparés à part.
+
+## Moteur Scène 3D (0.3.1, figé)
+
+- Installer : `npm ci --prefix cinema`. Navigateur : Chrome ou Edge, détectés automatiquement ; sinon variable `STUDIOFLOW_BROWSER` (chemin complet de l’exécutable).
+- Essai hors interface : `node cinema/render.cjs brief.json sortie.mp4`, où brief.json contient `timeline` (phrases, et mots minutés si disponibles) et `storyboard` (voir `src/shared/storyboard.ts`). Sans storyboard, le moteur reprend la ville de nuit de la 0.3.
+- Le storyboard vient du scripteur (champ `stage` de chaque plan : décor, caméra, action, objet, effet) et, à défaut, d’une déduction locale à partir du texte. Aucun appel payant.
+- Accélération : ANGLE sous Windows, rendu logiciel (SwiftShader) ailleurs ; forcer avec `STUDIOFLOW_GL`. Le mode utilisé est noté dans le compte rendu de l’étape Scènes.
+- Linux (tests) : `STUDIOFLOW_BROWSER=/chemin/chrome node cinema/render.cjs …` ; e2e : `ELECTRON_DISABLE_SANDBOX=1 xvfb-run -a npx playwright test`.
+
+# StudioFlow 0.2.0 · Version de test
+
+Les sections 0.1 ci-dessous décrivent la version précédente. Cette mise à jour supprime la substitution automatique du style et la bascule en muet hors budget. Dans Calendrier, le renouvellement des idées par Claude est facultatif et nécessite le lancement automatique autorisé.
+
+## Rendu externe guidé
+
+Dans Nouvelle vidéo, sélectionne un Skill approuvé puis coche Rendu externe guidé avant de lancer la production. Après la narration, Scènes signale le chemin attendu. Ce premier arrêt est normal. Ouvre le dossier indiqué et utilise rendu-skill.json, script.json et sous-titres.srt dans ton projet de rendu externe. Exporte scene-skill.mp4 en H.264 sans son, 1080 × 1920, exactement 30 images/s et durée du minutage à 0,15 seconde près. Intègre les sous-titres au rendu si souhaité. Relance la production sur cette même version. StudioFlow contrôle le fichier, assemble la voix et exporte. Vérifie visuellement les textes avant diffusion.
+
+Le moteur externe reste manuel. Aucun script importé n’est lancé automatiquement. FFmpeg et ffprobe doivent être accessibles dans le PATH. Installateur non signé. Tests locaux sur MP4 synthétique, sans compte externe ni installation réelle.
+
 # StudioFlow
 
 Application Windows personnelle, en français, pour fabriquer des vidéos verticales : une chaîne, un style, une idée → un MP4 9:16 vérifié, exporté localement. Rien n’est publié par défaut.
@@ -19,8 +64,8 @@ Installés le 2026-12-11 avec l’accord du propriétaire (winget, sources offic
 ## Commandes
 
 ```powershell
-npm install                     # dépendances (fichier package-lock.json)
-node node_modules\electron\install.js   # télécharge le binaire Electron si npm ne l’a pas fait
+npm ci                          # dépendances exactes (package-lock.json) ; télécharge aussi le binaire Electron
+npm ci --prefix cinema          # dépendances du moteur Scène 3D (anciennes vidéos seulement)
 npm run dev                     # application en mode développement
 npm run lint                    # ESLint
 npm run typecheck               # TypeScript strict (main/preload et renderer)
@@ -28,6 +73,8 @@ npm test                        # tests unitaires (Vitest, doublures isolées, F
 npm run test:e2e                # build + tests Playwright sur Electron (profil temporaire isolé)
 npm run dist:win                # installateur NSIS x64 dans dist/
 ```
+
+Electron 45 ne télécharge plus son binaire tout seul, et les npm récents bloquent les scripts d’installation des dépendances (« install scripts not yet covered by allowScripts »). `scripts/ensure-electron.cjs` s’en charge après `npm ci` et avant `npm run dev` / `start` / `test:e2e` : il ne fait rien si le binaire est déjà là. L’avertissement sur `electron-winstaller` est sans effet : ce paquet sert aux installateurs Squirrel, StudioFlow produit un installateur NSIS.
 
 `STUDIOFLOW_E2E_KEEP=1` conserve le dossier temporaire des tests e2e pour inspection.
 
@@ -48,7 +95,11 @@ $env:STUDIOFLOW_REAL_VOICE='1'; $env:STUDIOFLOW_REAL_PROFILE="$env:APPDATA\Studi
 
 - Bienvenue : dossier de données, diagnostic des outils et encodeurs, première chaîne.
 - Chaînes isolées : réglages éditoriaux, duplication sans secrets ni automatisation.
-- Nouvelle vidéo : idée, Skill et style, texte écrit par Claude (transfert manuel par défaut, lancement automatique sur autorisation), voix ElevenLabs avec accord de coût, ou test muet.
+- Scripteurs (méthode d’écriture par niche) : profils Markdown intégrés (« Récit simple », « Absurde des machines géantes ») ou personnels dans `<dossier de données>/scripteurs/*.md`, choisis par chaîne (Chaînes) ou par vidéo (Nouvelle vidéo). « Créer une copie modifiable » duplique un profil à éditer dans n’importe quel éditeur. Un scripteur produit, en plus du texte, un découpage par phrase (rôle hook / relance / corps / chute / boucle, voix balisée, ce qu’on voit), des hooks à tester, une légende et une note de vérification des chiffres, exportés avec la vidéo (`decoupage.md`, `hooks-a-tester.txt`, `verification-chiffres.md`, `description.txt`). Format : voir « Écrire un scripteur » plus bas.
+- Voix avec balises d’émotion : si le découpage contient des balises (« [excited] »), la synthèse utilise `eleven_v3` et le texte balisé ; le coût affiché et approuvé compte les balises. Avec un autre modèle imposé, aucune balise n’est envoyée.
+- Format de scène « short » (scripteurs qui le demandent) : plein écran, pas de fondu depuis le noir, un plan toutes les ~1,5 s, très gros sous-titres, rôles et plans du découpage transmis à la page. Un scripteur avec une section « Style visuel » est rendu par Claude même sans Skill installé (lancement automatique requis).
+- Images de la chaîne : `chaines/<chaîne>/images/` (bouton dans Chaînes ; PNG, JPEG ou WebP, 12 au plus, 2 Mo chacune). Elles sont injectées en `data:` dans les pages de scène écrites par Claude (`window.SF.images`, décodées dans `window.SF_IMG`), toujours sans réseau.
+- Nouvelle vidéo : idée, scripteur, Skill et style, texte écrit par Claude (transfert manuel par défaut, lancement automatique sur autorisation), voix ElevenLabs avec accord de coût, ou test muet.
 - Production durable : texte → voix → scènes (style intégré « Essentiel ») → montage → vérification → export. Reprise après fermeture ou arrêt, annulation, reprise après échec.
 - Contrôles : format 1080×1920, durée, flux audio, décodage complet, écran noir, texte coupé, images début/milieu/fin. Deux corrections automatiques au plus (réduction du texte), puis décision demandée. Aucun export d’une vidéo défectueuse.
 - Versions : « Que veux-tu modifier ? » crée une nouvelle version, annonce les étapes à refaire et le coût, compare côte à côte.
@@ -76,8 +127,41 @@ $env:STUDIOFLOW_REAL_VOICE='1'; $env:STUDIOFLOW_REAL_PROFILE="$env:APPDATA\Studi
   - Les chaînes complètes des Skills ne sont pas exécutées par sécurité : scripts bash, npm et Python, modèles 3D, musique générée. Le rendu reste donc plus simple que les films de démonstration.
   - Ce mode exige le lancement automatique de Claude (Réglages › Claude). Sinon, le style « Essentiel » est utilisé et l’étape le signale.
 - Voix ElevenLabs testée en réel le 2026-12-11 (compte gratuit, `eleven_multilingual_v2`). Un compte gratuit ne peut pas utiliser via l’API les voix ajoutées depuis la bibliothèque (refus 402, non facturé) : elles sont grisées. Une révision refacture tout le texte.
+- Scripteurs : voix balisée `eleven_v3` et format short testés avec des doublures seulement (2026-12-11) ; pas encore d’essai réel. Le minutage lit l’alignement avec ou sans balises selon ce que renvoie ElevenLabs (non vérifié en réel). Les images ne sont pas générées par StudioFlow : tu les déposes dans le dossier de la chaîne.
 - Researcher et Critic inactifs. Pas de publication (aucun adaptateur) ni de mesures d’audience. L’Autopilot ne tourne que si StudioFlow est ouvert (fenêtre ou zone de notification) : PC éteint = rien produit.
 - FFmpeg doit être dans le PATH. L’installateur n’est pas signé.
+
+## Écrire un scripteur
+
+Un fichier `.md` dans `<dossier de données>/scripteurs/`, relu à chaque utilisation (pas besoin de redémarrer) :
+
+```markdown
+---
+id: cuisine-express
+name: Cuisine express
+niche: Recettes en 30 secondes
+description: Une recette, trois gestes, une astuce finale.
+defaultSeconds: 30
+minSeconds: 20
+maxSeconds: 45
+wordsPerSecond: 2.5
+shotSeconds: 1.5
+voiceTags: true
+voiceModel: eleven_v3
+sceneFormat: short
+recette: oui        # recette de rétention par défaut (non = la couper)
+hookMaxWords: 10    # facultatif : mots permis dans l’accroche
+reversalAt: 0.6     # facultatif : place du retournement
+---
+
+Méthode d’écriture : structure, ton, règles, livrables (hooks, caption, factNotes)…
+
+## Style visuel
+
+Facultatif : guide visuel donné à Claude pour la page de scène quand aucun Skill n’est choisi.
+```
+
+Le plus simple : « Créer une copie modifiable » depuis un profil existant. Un fichier invalide est ignoré et signalé avec sa raison. Un scripteur est une consigne d’écriture : il ne change ni budget, ni autorisation, ni destination.
 
 ## Organisation
 

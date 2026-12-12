@@ -157,6 +157,13 @@ export class VideoRepository {
     if (status === 'ready') this.db.prepare("UPDATE ideas SET status = 'done' WHERE id = (SELECT idea_id FROM videos WHERE id = ?)").run(id)
   }
 
+  /** Accord donné après coup pour lancer le Skill automatiquement (case « Lancer Claude Code automatiquement »). */
+  allowSkillRun(id: string): void {
+    const snap = this.getSnapshot(id)
+    snap.settings = { ...snap.settings, autoSkillRun: true }
+    this.db.prepare('UPDATE videos SET settings_snapshot = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(snap), this.stamp(), id)
+  }
+
   setCorrection(id: string, correction: NonNullable<Snapshot['correction']>): void {
     const snap = this.getSnapshot(id)
     snap.correction = correction

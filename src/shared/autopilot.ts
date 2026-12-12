@@ -8,6 +8,9 @@ import { z } from 'zod'
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure au format HH:MM')
 
 export const AutopilotSettingsSchema = z.object({
+  cinema: z.boolean().optional(),
+  expressiveVoice: z.boolean().optional(),
+  autoIdeas: z.boolean().optional(),
   cadence: z.enum(['daily', 'weekdays', 'weekly']).default('daily'),
   /** Jour pour la cadence hebdomadaire : 1 = lundi … 7 = dimanche. */
   weekday: z.number().int().min(1).max(7).default(1),
@@ -25,13 +28,14 @@ export const AutopilotSettingsSchema = z.object({
 })
 export type AutopilotSettings = z.infer<typeof AutopilotSettingsSchema>
 
-export const RUN_STATES = ['queued', 'writing', 'retry', 'started', 'waiting_user', 'failed', 'missed', 'stopped'] as const
+export const RUN_STATES = ['queued', 'writing', 'retry', 'reserved', 'started', 'waiting_user', 'failed', 'missed', 'stopped'] as const
 export type RunState = (typeof RUN_STATES)[number]
 
 export const RUN_STATE_LABELS: Record<RunState, string> = {
   queued: 'En attente',
   writing: 'Écriture du texte',
   retry: 'Nouvelle tentative prévue',
+  reserved: 'Budget voix réservé',
   started: 'Vidéo lancée',
   waiting_user: 'Action requise',
   failed: 'Échec',

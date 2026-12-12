@@ -1,6 +1,10 @@
+import { nicheById } from '@shared/niches'
+import { channelMemory, memoryForWriter } from '../editorial/memory'
+import { expressive, suggestTone } from '@shared/emotions'
+import type { ChannelContext } from '../adapters/claudeAssist'
 import { slotsBetween, type AutopilotSettings, type AutopilotRun } from '@shared/autopilot'
 import { rankIdeas, type PastTopic } from '@shared/ideaRanking'
-import { joinedText } from '@shared/production'
+import { billableCharacters, type WriterProfile } from '@shared/writers'
 import { AppError } from '@shared/result'
 import type { Workspace } from '../app/context'
 import type { AutopilotRepository } from '../db/autopilot'
@@ -19,8 +23,11 @@ export interface SchedulerDeps {
   /** L'Autopilot ne lance Claude que si le propriétaire a autorisé le lancement automatique. */
   claudeAllowed: () => boolean
   claudeReady: () => Promise<boolean>
+  suggest?: (context: ChannelContext, signal: AbortSignal) => Promise<string[]>
   writeScript: (request: ScriptRequest, signal: AbortSignal) => Promise<ScriptResponse>
   resolveSkill: (skillId: string | null, styleId: string | null) => ScriptRequest['skill']
+  /** Scripteur de la chaîne ; absent ou null : récit simple. */
+  resolveWriter?: (writerId: string | null) => WriterProfile | null
   wakeProduction: () => void
   onChange: (channelId: string) => void
 }
@@ -120,7 +127,26 @@ export class AutopilotScheduler {
         ...ideas.filter((i) => i.status === 'done' || i.status === 'in_production').map((i) => ({ text: i.topic, ideaId: i.id })),
         ...videos.filter((v) => v.version === 1).map((v) => ({ text: v.title, ideaId: v.ideaId }))
       ]
-      const pick = rankIdeas(ideas.filter((i) => i.status === 'draft'), channel.settings, past).find((r) => r.score > 0)
+      let pick = rankIdeas(ideas.filter((i) => i.status === 'draft'), channel.settings, past).find((r) => r.score > 0)
+      if (!pick && settings.autoIdeas && this.deps.suggest && this.deps.claudeAllowed() && await this.deps.claudeReady()) {
+        this.abort = new AbortController()
+        const signal = this.abort.signal
+        const topics = await this.deps.suggest({
+          name: channel.name, language: channel.language, tone: channel.settings.tone,
+          audience: channel.settings.audience, rules: channel.settings.rules,
+          excludedTopics: channel.settings.excludedTopics, knownTopics: ideas.map(i => i.topic)
+        }, signal)
+        this.abort = null
+        if (signal.aborted || this.closed || this.deps.globallyPaused()) return finish('stopped', 'Recherche interrompue.')
+        const known = new Set(ws.ideas.listByChannel(channel.id).map(i => i.topic.trim().toLowerCase()))
+        for (const topic of topics.slice(0, 3)) {
+          const key = topic.trim().toLowerCase()
+          if (known.has(key)) continue
+          known.add(key)
+          ws.ideas.create({ channelId: channel.id, topic })
+        }
+        pick = rankIdeas(ws.ideas.listByChannel(channel.id).filter(i => i.status === 'draft'), channel.settings, past).find(r => r.score > 0)
+      }
       if (!pick) return finish('waiting_user', 'Aucune idée à produire. Note des idées dans l’écran Idées ; le prochain créneau les utilisera.')
 
       // 2. Texte : Claude seulement si le propriétaire a autorisé le lancement automatique.
@@ -138,8 +164,12 @@ export class AutopilotScheduler {
           tone: channel.settings.tone,
           audience: channel.settings.audience,
           rules: channel.settings.rules,
+          characters: channel.settings.characters,
           excludedTopics: channel.settings.excludedTopics,
           idea: pick.idea.topic,
+          writer: this.deps.resolveWriter?.(channel.settings.writerId) ?? null,
+          niche: nicheById(channel.settings.nicheId),
+          memory: memoryForWriter(channelMemory(ws.db, channel.id)),
           targetSeconds: settings.targetSeconds,
           skill: this.deps.resolveSkill(channel.settings.skillId, channel.settings.styleId)
         },
@@ -147,39 +177,54 @@ export class AutopilotScheduler {
       )
       this.abort = null
       if (this.deps.globallyPaused()) return finish('stopped', 'Automatisation coupée pendant l’écriture : texte non utilisé.')
+      // Critique indépendant : un script refusé n'entraîne ni voix ni rendu.
+      const review = script.extras?.review
+      if (review && !review.approved)
+        return finish('waiting_user', `Le critique n’a pas validé le texte de « ${pick.idea.topic} » (${review.mean}/10 après ${review.rounds} relecture(s)). Rien n’a été facturé. Rapport : ${review.report ?? 'dossier Claude'}.`, { state: 'waiting_user', ideaId: pick.idea.id })
 
-      // 3. Voix : payante seulement dans le budget mensuel configuré, sinon test muet (aucune bascule payante).
-      const chars = joinedText(script.sentences).length
-      let voiceMode = settings.voiceMode
-      let note = ''
+      // 3. Voix : payante seulement dans le budget mensuel configuré. Un texte déjà balisé par le scripteur est gardé tel quel.
+      const shots = script.shots ?? null
+      const narration = settings.expressiveVoice && settings.voiceMode === 'elevenlabs' && !expressive(script.sentences)
+        ? script.sentences.map((s, i) => { const tagged = suggestTone(s, i); return tagged.length <= 400 ? tagged : s }) : script.sentences
+      const chars = billableCharacters(narration)
+      const voiceMode = settings.voiceMode
       if (voiceMode === 'elevenlabs') {
         const used = repo.charactersThisMonth(run.channelId)
         if (!settings.voiceId) {
-          voiceMode = 'silent'
-          note = ' Aucune voix choisie dans l’Autopilot : test muet.'
-        } else if (used + chars > settings.monthlyCharacterBudget) {
-          voiceMode = 'silent'
-          note = ` Budget mensuel ElevenLabs atteint (${used} + ${chars} > ${settings.monthlyCharacterBudget} caractères) : test muet, aucune synthèse payante.`
+          return finish('waiting_user', 'Choisis une voix ElevenLabs avant le prochain créneau.', { state: 'waiting_user', ideaId: pick.idea.id })
+        } else if (used + chars > settings.monthlyCharacterBudget || !repo.reserveCharacters(run.id, run.channelId, chars, settings.monthlyCharacterBudget)) {
+          return finish('waiting_user', 'Budget mensuel ElevenLabs atteint. Idée conservée, aucun rendu muet.', { state: 'waiting_user', ideaId: pick.idea.id })
         }
       }
       const billable = voiceMode === 'elevenlabs'
-      const video = createVideo(ws, {
+      let video
+      try {
+        video = createVideo(ws, {
         channelId: channel.id,
         ideaId: pick.idea.id,
         title: script.title,
-        script: script.sentences,
+        script: narration,
         settings: {
           voiceMode,
           voiceId: billable ? settings.voiceId : null,
           voiceName: billable ? settings.voiceName : null,
+          // Avec un Skill : exécution complète, brief prêt et commande donnée (pas de lancement de plusieurs heures sans accord par vidéo).
+          engine: channel.settings.skillId ? 'natif' : 'essentiel',
           skillId: channel.settings.skillId,
-          skillStyleId: channel.settings.styleId
+          skillStyleId: channel.settings.styleId,
+          writerId: this.deps.resolveWriter?.(channel.settings.writerId)?.id ?? null,
+          shots,
+          extras: script.extras ?? null
         },
         // Accord donné à l'avance par le budget que le propriétaire a configuré pour l'Autopilot.
         approvedCharacters: billable ? chars : undefined
       })
+      } catch (e) {
+        repo.releaseCharacters(run.id)
+        throw e
+      }
       this.deps.wakeProduction()
-      finish('started', `Vidéo « ${script.title} » lancée (${billable ? `voix ${settings.voiceName ?? ''}, ${chars} caractères dans le budget` : 'test muet'}). Elle restera dans la bibliothèque : rien n’est publié.${note}`, {
+      finish('started', `Vidéo « ${script.title} » lancée (${billable ? `voix ${settings.voiceName ?? ''}, ${chars} caractères dans le budget` : 'test muet'}). Elle restera dans la bibliothèque : rien n’est publié.`, {
         state: 'started',
         videoId: video.id,
         characters: billable ? chars : 0

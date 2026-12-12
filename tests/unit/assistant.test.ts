@@ -52,14 +52,18 @@ describe('assistant et suggestions (doublure de Claude)', () => {
   })
 
   it('refuse une action hors liste (budget, publication) ou un écran inconnu', async () => {
-    for (const actions of [[{ type: 'set_budget', amount: 1000 }], [{ type: 'open_view', view: 'publication' }], [1, 2, 3, 4].map(() => ({ type: 'open_view', view: 'ideas' }))]) {
+    for (const actions of [[{ type: 'set_budget', amount: 1000 }], [{ type: 'open_view', view: 'publication' }]]) {
       await expect(askAssistant(dir(), 'Augmente mon budget', ctx, fake({ answer: 'ok', actions }))).rejects.toBeInstanceOf(AppError)
     }
+    // Trop d'actions autorisées : on garde les 3 premières (chacune reste à confirmer par le propriétaire).
+    const many = await askAssistant(dir(), 'Ouvre', ctx, fake({ answer: 'ok', actions: [1, 2, 3, 4].map(() => ({ type: 'open_view', view: 'ideas' })) }))
+    expect(many.actions).toHaveLength(3)
   })
 
-  it('exige exactement trois suggestions', async () => {
-    const three = [1, 2, 3].map((n) => ({ topic: `Idée ${n} assez longue`, why: 'Parce que.' }))
-    expect(await suggestIdeas(dir(), ctx, '', fake({ ideas: three }))).toHaveLength(3)
-    await expect(suggestIdeas(dir(), ctx, '', fake({ ideas: three.slice(0, 2) }))).rejects.toThrow(/format attendu/)
+  it('trois suggestions au plus, au moins une', async () => {
+    const four = [1, 2, 3, 4].map((n) => ({ topic: `Idée ${n} assez longue`, why: 'Parce que.' }))
+    expect(await suggestIdeas(dir(), ctx, '', fake({ ideas: four }))).toHaveLength(3)
+    expect(await suggestIdeas(dir(), ctx, '', fake({ ideas: four.slice(0, 2) }))).toHaveLength(2)
+    await expect(suggestIdeas(dir(), ctx, '', fake({ ideas: [] }))).rejects.toThrow(/format attendu/)
   })
 })

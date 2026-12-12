@@ -63,7 +63,7 @@ test('après redémarrage : données conservées et deux chaînes isolées', asy
   await page.getByRole('button', { name: 'Chaînes' }).click()
   await page.getByRole('button', { name: 'Nouvelle chaîne' }).click()
   await page.getByPlaceholder('Histoires du soir').fill('Science express')
-  await page.getByRole('combobox').last().selectOption('en')
+  await page.getByLabel('Langue des vidéos').selectOption('en')
   await page.getByRole('button', { name: 'Créer la chaîne' }).click()
   await page.getByRole('button', { name: 'Accueil' }).click()
   await expect(page.getByRole('heading', { name: 'Science express' })).toBeVisible()
@@ -233,6 +233,8 @@ test('rendu natif d’un style de Skill : page de scène (doublure de Claude) re
   const skillId = await page.getByLabel('Skill', { exact: true }).locator('option').nth(1).getAttribute('value')
   await page.getByLabel('Skill', { exact: true }).selectOption(skillId!)
   await page.getByLabel('Style du Skill').selectOption('gravure')
+  await expect(page.getByTestId('engine-select')).toHaveValue('natif') // le Skill complet est proposé d'abord
+  await page.getByTestId('engine-select').selectOption('page-claude') // aperçu figé, gardé pour ce test
   await page.getByLabel('Titre de la vidéo').fill('Le ciel gravé')
   await page.getByLabel('Texte de la narration').fill('À Lumen, le ciel ne ment jamais.\nChaque mensonge le teinte d’une couleur nouvelle.')
   await page.getByRole('button', { name: 'Lancer le brouillon vidéo' }).click()

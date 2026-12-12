@@ -182,6 +182,14 @@ export class SkillRegistry {
     this.db.prepare('UPDATE skills SET approval_state = ? WHERE id = ?').run(blocked ? 'blocked' : 'inspected', id)
   }
 
+  /** Skill à exécuter en entier (moteur « Skill complet ») : dossier, révision, empreinte. Refuse un Skill bloqué. */
+  info(id: string): { id: string; dir: string; revision: string | null; digest: string } {
+    const r = this.row(id)
+    if (r.approval_state === 'blocked')
+      throw new AppError({ code: 'skill.blocked', message: 'Ce Skill est bloqué.', kept: 'Rien n’a été lancé.', action: 'Débloque-le dans l’écran Skills ou choisis-en un autre.' })
+    return { id, dir: this.dirOf(id), revision: r.revision, digest: r.digest }
+  }
+
   /** Contexte transmis à Claude : dossier, guide d'entrée et guide du style choisi. */
   resolve(id: string | null, styleId: string | null): { name: string; dir: string; guide: string | null; style: string | null } | null {
     if (!id) return null

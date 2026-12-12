@@ -100,6 +100,19 @@ export function ProductionView({ videoId, onOpen }: { videoId: string; onOpen: (
           </Button>
         </Card>
       )}
+      {video.steps.some((s) => s.step === 'scenes' && s.state === 'waiting_user' && s.message.startsWith('Brief prêt')) && (
+        <Card className="border-accent/60" data-testid="skill-waiting">
+          <h2 className="text-lg font-semibold">Le Skill attend ton feu vert</h2>
+          <p className="mt-1 text-sm">Le script, la voix et le brief sont prêts. « Lancer le Skill maintenant » demande à Claude Code de faire la vidéo selon la méthode du Skill : ça prend souvent 15 à 30 minutes et consomme ton forfait Claude (mesuré dans consommation.json). Rien n’est publié.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => act(() => call('production:retry', { id: video.id, runSkillNow: true }))}>
+              Lancer le Skill maintenant
+            </Button>
+            <Button onClick={() => act(() => call('production:retry', { id: video.id }))}>J’ai lancé la commande à la main : vérifier le rendu</Button>
+          </div>
+          <p className="mt-2 text-xs text-muted">Nécessite Réglages › Claude Code › « Autoriser StudioFlow à lancer Claude Code ».</p>
+        </Card>
+      )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-6">
           <Card>

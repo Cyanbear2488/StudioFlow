@@ -38,9 +38,9 @@ export function ClaudeSettings() {
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1" checked={info.unattendedEnabled} disabled={!info.installed || !info.loggedIn} onChange={(e) => void toggle(e.target.checked)} />
             <span>
-              Autoriser StudioFlow à lancer Claude Code pour écrire les textes, un appel à la fois, sans outil d’écriture ni de commande.
+              Autoriser StudioFlow à lancer Claude Code (un appel à la fois).
               <span className="block text-xs text-muted">
-                Usage imputé à ton forfait, sans facturation supplémentaire. Désactivé : StudioFlow prépare un dossier et une consigne à ouvrir toi-même dans Claude Code.
+                Écriture des textes et critique : sans outil d’écriture ni de commande. Skills (moteur « Skill complet ») : seulement pour les vidéos où tu as coché « Lancer Claude Code automatiquement » ou cliqué « Lancer le Skill maintenant » ; Claude travaille alors dans l’atelier du Skill avec les outils listés dans son profil. Usage imputé à ton forfait, sans facturation supplémentaire. Désactivé : StudioFlow prépare un dossier et une consigne à ouvrir toi-même dans Claude Code.
               </span>
             </span>
           </label>

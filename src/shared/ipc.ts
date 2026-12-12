@@ -1,3 +1,7 @@
+import type { TrendReport } from './trends'
+import type { Metric, MetricInput, VideoPerformance } from './analytics'
+import type { PublishStatus } from './publication'
+import type { EditorialMemory } from './memory'
 import type {
   AppState,
   Channel,
@@ -10,8 +14,9 @@ import type {
   RenderTestResult
 } from './contracts'
 import type { Quota, RevisionPlan, Video, VideoCreateInput, VideoReviseInput, VoiceInfo, VoiceStatus } from './production'
-import type { ClaudeInfo, WriteScriptInput, ReviseScriptInput, WriteScriptResult } from './claude'
-import type { Skill, SkillImportInput } from './skills'
+import type { ClaudeInfo, WriteScriptInput, ReviseScriptInput, WriteScriptResult, WrittenScript } from './claude'
+import type { Shot, WriterInfo } from './writers'
+import type { Skill, SkillAnalysis, SkillImportInput } from './skills'
 import type { Result } from './result'
 import type { VideoAgentReport } from './agents'
 import type { ChannelStats } from './stats'
@@ -44,17 +49,21 @@ export interface IpcApi {
   'videos:get': { input: { id: string }; output: Video }
   'videos:listAll': { input: void; output: Video[] }
   'stats:channel': { input: { channelId: string }; output: ChannelStats }
+  'analytics:record': { input: MetricInput; output: Metric }
+  'analytics:performances': { input: { channelId: string }; output: { videos: VideoPerformance[]; memory: EditorialMemory } }
+  'publish:status': { input: null; output: PublishStatus[] }
   'agents:reports': { input: { channelId: string }; output: VideoAgentReport[] }
   'autopilot:get': { input: { channelId: string }; output: AutopilotView }
   'autopilot:save': { input: AutopilotSaveInput; output: AutopilotView }
   'autopilot:stopAll': { input: void; output: { paused: boolean; stopped: number } }
   'autopilot:resumeAll': { input: void; output: { paused: boolean; stopped: number } }
+  'autopilot:retryRun': { input: { channelId: string; runId: string }; output: AutopilotView }
   'videos:versions': { input: { id: string }; output: Video[] }
   'videos:create': { input: VideoCreateInput & { approvedCharacters?: number }; output: Video }
-  'videos:planRevision': { input: { id: string; script: string[] }; output: RevisionPlan }
+  'videos:planRevision': { input: { id: string; script: string[]; shots?: (Shot | null)[] | null }; output: RevisionPlan }
   'videos:revise': { input: VideoReviseInput & { approvedCharacters?: number }; output: Video }
   'production:cancel': { input: { id: string }; output: Video }
-  'production:retry': { input: { id: string; confirmUncertain?: boolean }; output: Video }
+  'production:retry': { input: { id: string; confirmUncertain?: boolean; runSkillNow?: boolean }; output: Video }
   'voice:status': { input: void; output: VoiceStatus }
   'voice:setKey': { input: { key: string }; output: VoiceStatus }
   'voice:removeKey': { input: void; output: VoiceStatus }
@@ -63,9 +72,13 @@ export interface IpcApi {
   'claude:status': { input: void; output: ClaudeInfo }
   'claude:setUnattended': { input: { enabled: boolean }; output: ClaudeInfo }
   'claude:writeScript': { input: WriteScriptInput; output: WriteScriptResult }
-  'claude:collect': { input: { dir: string }; output: { title: string; sentences: string[] } }
+  'claude:collect': { input: { dir: string }; output: WrittenScript }
+  'writers:list': { input: void; output: { writers: WriterInfo[]; issues: { file: string; message: string }[]; folder: string } }
+  'writers:duplicate': { input: { id: string }; output: WriterInfo }
+  'channels:imagesFolder': { input: { id: string }; output: { folder: string; images: string[] } }
   'claude:reviseScript': { input: ReviseScriptInput; output: WriteScriptResult }
   'claude:suggestIdeas': { input: SuggestIdeasInput; output: IdeaSuggestion[] }
+  'trends:list': { input: { channelId: string }; output: TrendReport }
   'assistant:ask': { input: AssistantAskInput; output: AssistantReply }
   'app:getStartup': { input: void; output: StartupInfo }
   'app:setStartup': { input: { enabled: boolean }; output: StartupInfo }
@@ -74,6 +87,8 @@ export interface IpcApi {
   'skills:import': { input: SkillImportInput; output: Skill }
   'skills:setDefault': { input: { id: string }; output: Skill[] }
   'skills:setBlocked': { input: { id: string; blocked: boolean }; output: Skill[] }
+  'skills:analyze': { input: { id: string }; output: SkillAnalysis }
+  'skills:saveProfile': { input: { id: string; overwrite: boolean }; output: { file: string } }
 }
 
 export type IpcChannel = keyof IpcApi
@@ -96,11 +111,15 @@ export const IPC_CHANNELS = [
   'videos:get',
   'videos:listAll',
   'stats:channel',
+  'analytics:record',
+  'analytics:performances',
+  'publish:status',
   'agents:reports',
   'autopilot:get',
   'autopilot:save',
   'autopilot:stopAll',
   'autopilot:resumeAll',
+  'autopilot:retryRun',
   'videos:versions',
   'videos:create',
   'videos:planRevision',
@@ -116,8 +135,12 @@ export const IPC_CHANNELS = [
   'claude:setUnattended',
   'claude:writeScript',
   'claude:collect',
+  'writers:list',
+  'writers:duplicate',
+  'channels:imagesFolder',
   'claude:reviseScript',
   'claude:suggestIdeas',
+  'trends:list',
   'assistant:ask',
   'app:getStartup',
   'app:setStartup',
@@ -125,7 +148,9 @@ export const IPC_CHANNELS = [
   'skills:list',
   'skills:import',
   'skills:setDefault',
-  'skills:setBlocked'
+  'skills:setBlocked',
+  'skills:analyze',
+  'skills:saveProfile'
 ] as const satisfies readonly IpcChannel[]
 
 /** Événements poussés par le processus principal. */

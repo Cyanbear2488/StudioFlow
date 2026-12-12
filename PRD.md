@@ -4,6 +4,12 @@
 
 Depuis un seul écran, choisir une chaîne, un style et une idée pour fabriquer une vidéo verticale, la revoir puis l’exporter ou la programmer. Usage personnel sur Windows. Le succès se mesure aux productions terminées, aux erreurs récupérables et aux performances observées. Aucun score ne garantit la viralité.
 
+## Positionnement (2026-12-11)
+
+StudioFlow orchestre des Claude Skills ; il ne fabrique pas ses propres rendus. Le Skill choisi produit l’image selon sa propre direction artistique et son propre pipeline. StudioFlow apporte ce qui précède et suit la génération : choix de la niche et du sujet, script (plusieurs hooks, 3 premières secondes, relances de curiosité, chute, durée cible, balises d’émotion ElevenLabs, chiffres vérifiés, contraintes narratives du Skill), critique indépendante du script avant toute dépense, voix, exécution complète du Skill, contrôle, export, puis publication et analyse. Niche, style narratif, voix et Skill visuel se combinent librement.
+
+Hors périmètre : moteurs 3D, personnages ou styles maison, et « version simplifiée » d’un Skill. Le moteur Essentiel n’est qu’un aperçu technique pour tester script et voix.
+
 ## Parcours et écrans
 
 | Écran | Actions et résultat attendu |
@@ -14,12 +20,12 @@ Depuis un seul écran, choisir une chaîne, un style et une idée pour fabriquer
 | Nouvelle vidéo | Texte libre, trois suggestions sur demande, références locales, durée compatible et aperçu du coût connu. Enregistrer un brouillon. |
 | Production | Texte, voix, scènes, montage, vérification, export. Afficher étape, aperçu 9:16, pause, annulation, reprise et détails. |
 | Bibliothèque | Filtrer par chaîne, date et statut. Lire, comparer, corriger, dupliquer, exporter et ouvrir le dossier. |
-| Skills | Importer, inspecter, tester une séquence, choisir un style, mettre à jour ou revenir à une version validée. |
+| Skills | Importer, inspecter, voir le profil d’exécution (ce que StudioFlow fournit, ce que le Skill rend, règles imposées), tester, choisir un style, mettre à jour ou revenir à une version validée. |
 | Agents | Afficher mission, état, livrables, décisions et corrections utiles. |
 | Idées | Classer par sujet, nouveauté et adéquation à la chaîne. Expliquer chaque recommandation. Marquer les sujets déjà traités. |
 | Calendrier | Distinguer production et publication. Déplacer un créneau, suspendre une série, vérifier plateforme, compte et fuseau. |
 | Assistant | Comprendre des demandes contextualisées. Montrer le périmètre et le coût avant toute action sensible. |
-| Statistiques | Vues, rétention disponible, résultats par style, dates de collecte et recommandations. Afficher « indisponible » si une donnée manque. |
+| Statistiques | Vues, rétention disponible, résultats par niche, Skill, scripteur et type de hook, dates de collecte et recommandations. Saisie manuelle du lien et des chiffres tant qu’aucun compte n’est connecté. Afficher « indisponible » si une donnée manque. |
 | Réglages | Comptes, quotas connus, voix, disque, ressources, journaux, démarrage Windows et zone de notification. |
 
 ## Modes par chaîne
@@ -32,7 +38,7 @@ Depuis un seul écran, choisir une chaîne, un style et une idée pour fabriquer
 
 Une chaîne conserve ses préférences et performances séparément. Une vidéo garde une copie de ses paramètres d’origine. Changer de style ne modifie jamais les anciennes vidéos. Une correction crée une nouvelle version et signale les étapes à refaire avant consommation de crédits.
 
-L’export comprend MP4, miniature, titre, description, hashtags, sous-titres si disponibles et manifeste de production. Utiliser les médias fournis et autorisés. Pour la bande-son musicale, accepter uniquement les pistes que l’utilisateur fournit pour ce projet. Sans piste, conserver voix et effets seuls.
+L’export comprend MP4, miniature, titre, description, hashtags, un paquet par plateforme (`publication/`), sous-titres si disponibles et manifeste de production. Utiliser les médias fournis et autorisés. Pour la bande-son musicale, accepter uniquement les pistes que l’utilisateur fournit pour ce projet. Sans piste, conserver voix et effets seuls.
 
 ## Critères de réussite
 
