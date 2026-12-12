@@ -344,7 +344,7 @@
       "start_s": 60.1,
       "end_s": 62,
       "purpose": "Phrase mémorable",
-      "visual_action": "Gros plan sur l'eau rouge piégée qui pulse une dernière fois, puis noir… non : retour au premier plan du tuyau fendu (boucle).",
+      "visual_action": "Gros plan sur l'eau rouge piégée qui pulse une dernière fois, puis raccord sur le premier plan du tuyau fendu (boucle).",
       "image_prompt_en": "Close-up on the trapped red water pulsing, then the opening wide shot of the split pipe. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
       "motion_prompt_en": "One last pulse, then match cut to the opening frame",
       "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
