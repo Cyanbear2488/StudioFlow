@@ -1,0 +1,429 @@
+{
+  "version": "1.0",
+  "status": "ready",
+  "scriptwriter_id": "educational-reveal",
+  "language": "fr",
+  "platform": "tiktok",
+  "mode": "discovery",
+  "duration_s": 62,
+  "title": "Le tuyau gelé éclate au mauvais endroit",
+  "concept": "Un tuyau gelé ne casse presque jamais sous la glace : il casse là où l'eau liquide est piégée entre le bouchon de glace et le robinet fermé, parce que l'eau ne se comprime pas.",
+  "selection_reason": "Surprise forte (contre une intuition partagée par tout le monde), démonstration en coupe très lisible, deux sources solides (rapport de l'université de l'Illinois, Alaska Science Forum), faisable sans personnage réel. Score interne : surprise 8, visuel 9, sources 8, faisabilité 9, originalité 7.",
+  "assumptions": [
+    "Le robinet fermé représente « l'extrémité fermée » de la portion d'eau piégée : simplification visuelle.",
+    "Le moteur cartoon-3d-short dessine la vue en coupe et les seringues en code ; pas de kit d'objets fourni.",
+    "Durée à rechronométrer sur la voix réelle (147 mots prévus)."
+  ],
+  "disclosure": "Animation 3D originale et simplifiée, générée par ordinateur ; voix de synthèse. Les proportions sont exagérées pour la lisibilité.",
+  "hook_options": [
+    "Ce tuyau a gelé ici… mais il a éclaté là.",
+    "Pourquoi un tuyau gelé casse-t-il loin de la glace ?",
+    "La glace casse moins de tuyaux que l'eau liquide."
+  ],
+  "chosen_hook_index": 0,
+  "assets": [
+    {
+      "id": "pipe",
+      "kind": "object",
+      "description": "Copper-coloured water pipe running along a basement wall, 8 cm wide, one tap (closed) at the right end; same length and colour in every shot."
+    },
+    {
+      "id": "ice_plug",
+      "kind": "object",
+      "description": "Pale blue translucent ice plug filling a short section of the pipe on the left, grows slowly to the right."
+    },
+    {
+      "id": "trapped_water",
+      "kind": "object",
+      "description": "Water between the ice plug and the closed tap, drawn in bright cyan; turns red-orange as pressure rises."
+    },
+    {
+      "id": "basement",
+      "kind": "location",
+      "description": "Cold basement with a frosted small window, grey concrete wall, warm lamp; frost on the left wall."
+    },
+    {
+      "id": "nora",
+      "kind": "character",
+      "description": "Original bean-head character in a yellow beanie and green scarf, 3.5 head-heights, curious expression set."
+    },
+    {
+      "id": "glass",
+      "kind": "object",
+      "description": "Simple straight glass used for the expansion demo."
+    }
+  ],
+  "shots": [
+    {
+      "id": "s01",
+      "start_s": 0.0,
+      "end_s": 4.1,
+      "purpose": "Accroche paradoxale",
+      "visual_action": "Plan large du tuyau : bouchon de glace bleu à gauche ; à droite, la paroi se fend et un jet d'eau jaillit près du robinet.",
+      "image_prompt_en": "Basement wall with a long copper pipe, a blue ice plug glowing on the left section, a split in the pipe on the right near a closed tap with a water jet. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Slow push-in; at 1.8 s the right section splits and a water jet bursts out; impact shake",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large, travelling avant",
+      "asset_ids": [
+        "pipe",
+        "ice_plug",
+        "basement"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Ce tuyau a gelé ici… mais il a éclaté là.",
+      "on_screen_text": "",
+      "sound_design": "craquement de glace, puis 'pok' métallique et jet",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s02",
+      "start_s": 4.1,
+      "end_s": 8.2,
+      "purpose": "Situation : l'intuition",
+      "visual_action": "Nora regarde le bouchon de glace, une bulle de pensée montre un glaçon qui pousse la paroi vers l'extérieur.",
+      "image_prompt_en": "Nora in front of the pipe, scratching her head, a thought bubble card showing ice pushing the pipe wall outward. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Nora tilts her head; the thought bubble pops in and the ice in it swells",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen",
+      "asset_ids": [
+        "nora",
+        "pipe",
+        "ice_plug"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "On pense tout de suite à la glace qui gonfle.",
+      "on_screen_text": "",
+      "sound_design": "pop discret de la bulle",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s03",
+      "start_s": 8.2,
+      "end_s": 13.6,
+      "purpose": "Situation : le fait",
+      "visual_action": "Démonstration : un verre d'eau gèle et la glace dépasse du bord ; une jauge monte.",
+      "image_prompt_en": "A straight glass of water on a table turning into ice, the ice top rising above the rim, a vertical gauge beside it. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Water freezes from the edges; the ice surface rises above the rim; the gauge fills",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan, léger zoom",
+      "asset_ids": [
+        "glass"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "C'est vrai : en gelant, l'eau prend environ neuf pour cent de volume.",
+      "on_screen_text": "+9 %",
+      "sound_design": "tintement cristallin",
+      "transition": "fondu enchaîné rapide"
+    },
+    {
+      "id": "s04",
+      "start_s": 13.6,
+      "end_s": 18.6,
+      "purpose": "Contre-intuition",
+      "visual_action": "Retour au tuyau : une croix rouge sur la zone gelée (intacte), une flèche vers la zone qui a cédé.",
+      "image_prompt_en": "The same pipe, the ice section intact with a red cross card above it, an arrow card pointing to the split section. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Red cross stamps in, arrow slides to the right",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large",
+      "asset_ids": [
+        "pipe",
+        "ice_plug"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Sauf que le tuyau casse rarement là où la glace se forme.",
+      "on_screen_text": "",
+      "sound_design": "tampon sourd",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s05",
+      "start_s": 18.6,
+      "end_s": 21.1,
+      "purpose": "Mécanisme 1 : le bouchon",
+      "visual_action": "Vue en coupe du tuyau : la glace remplit tout le diamètre et bloque le passage.",
+      "image_prompt_en": "Cutaway of the pipe showing ice filling the full diameter like a plug. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Ice crystals close the last gap of the cross-section",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "vue en coupe, caméra latérale",
+      "asset_ids": [
+        "pipe",
+        "ice_plug"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "La glace fait d'abord un bouchon.",
+      "on_screen_text": "bouchon",
+      "sound_design": "craquement court",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s06",
+      "start_s": 21.1,
+      "end_s": 26.1,
+      "purpose": "Mécanisme 2 : l'eau piégée",
+      "visual_action": "La caméra glisse le long de la coupe : eau cyan entre la glace et le robinet fermé, cadenas sur le robinet.",
+      "image_prompt_en": "Cutaway: cyan liquid water trapped between the ice plug and a closed tap, a small padlock icon on the tap. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Camera glides right along the pipe from the ice to the tap",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "travelling latéral en coupe",
+      "asset_ids": [
+        "pipe",
+        "ice_plug",
+        "trapped_water"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Derrière ce bouchon, il reste de l'eau liquide, coincée jusqu'au robinet fermé.",
+      "on_screen_text": "",
+      "sound_design": "clapotis étouffé",
+      "transition": "aucune (même plan)"
+    },
+    {
+      "id": "s07",
+      "start_s": 26.1,
+      "end_s": 30.2,
+      "purpose": "Mécanisme 3 : la glace pousse",
+      "visual_action": "La glace avance vers la droite ; des flèches blanches poussent l'eau cyan vers le robinet.",
+      "image_prompt_en": "Cutaway: ice plug growing to the right, white arrows pushing the cyan water toward the closed tap. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Ice front advances, arrows pulse forward",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan latéral fixe avec poussée lente",
+      "asset_ids": [
+        "pipe",
+        "ice_plug",
+        "trapped_water"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Le froid continue. La glace grandit, et pousse cette eau.",
+      "on_screen_text": "",
+      "sound_design": "grincement de glace qui avance",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s08",
+      "start_s": 30.2,
+      "end_s": 35.6,
+      "purpose": "Mécanisme 4 : incompressible",
+      "visual_action": "Comparaison A/B en écran partagé : une seringue d'air se comprime, une seringue d'eau ne bouge pas.",
+      "image_prompt_en": "Split screen: left a syringe of air whose plunger moves in easily, right a syringe of water whose plunger does not move. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Both plungers pushed; left moves, right stays",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "écran partagé, plans serrés",
+      "asset_ids": [],
+      "speaker": "narrateur",
+      "spoken_text": "Mais l'eau ne se comprime presque pas. Elle n'a nulle part où aller.",
+      "on_screen_text": "air / eau",
+      "sound_design": "souffle d'air à gauche, silence à droite",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s09",
+      "start_s": 35.6,
+      "end_s": 40.2,
+      "purpose": "Mécanisme 5 : la pression monte",
+      "visual_action": "L'eau piégée passe du cyan au rouge ; la paroi du tuyau se bombe ; un manomètre s'affole.",
+      "image_prompt_en": "Cutaway: trapped water turning from cyan to red-orange, pipe wall bulging slightly, a pressure gauge needle climbing. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Colour shift and needle climb in sync with the voice",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "zoom progressif sur la zone rouge",
+      "asset_ids": [
+        "pipe",
+        "trapped_water"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Alors la pression monte, monte, dans ce petit bout de tuyau.",
+      "on_screen_text": "",
+      "sound_design": "sifflement qui monte, silence juste avant la rupture",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s10",
+      "start_s": 40.2,
+      "end_s": 44.8,
+      "purpose": "Conséquence",
+      "visual_action": "La paroi rouge se fend près du robinet, l'eau jaillit.",
+      "image_prompt_en": "The pipe splits at the red section near the tap, water bursting out, the ice plug still intact on the left. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Split opens, water jet, impact shake decaying over 7 frames",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen, secousse d'impact",
+      "asset_ids": [
+        "pipe",
+        "ice_plug",
+        "trapped_water"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Résultat : le tuyau cède là où il reste de l'eau,",
+      "on_screen_text": "",
+      "sound_design": "rupture métallique + jet",
+      "transition": "flash blanc bref"
+    },
+    {
+      "id": "s11",
+      "start_s": 44.8,
+      "end_s": 48.5,
+      "purpose": "Conséquence (suite)",
+      "visual_action": "La caméra glisse vers la gauche : la glace est restée intacte.",
+      "image_prompt_en": "The pipe splits at the red section near the tap, water bursting out, the ice plug still intact on the left. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Split opens, water jet, impact shake decaying over 7 frames",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen, secousse d'impact",
+      "asset_ids": [
+        "pipe",
+        "ice_plug",
+        "trapped_water"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "pas là où il y a de la glace.",
+      "on_screen_text": "",
+      "sound_design": "rupture métallique + jet",
+      "transition": "flash blanc bref"
+    },
+    {
+      "id": "s12",
+      "start_s": 48.5,
+      "end_s": 53.5,
+      "purpose": "Conséquence : l'isolant",
+      "visual_action": "Un tuyau avec une gaine isolante grise au milieu ; la glace se forme des deux côtés nus.",
+      "image_prompt_en": "A pipe with a grey foam insulation sleeve in the middle, ice forming on both bare sides, water trapped under the sleeve, the sleeve bulging. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Ice advances from both sides toward the sleeve; sleeve bulges",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large puis zoom sur la gaine",
+      "asset_ids": [
+        "pipe",
+        "ice_plug",
+        "trapped_water"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "C'est pour ça qu'un tuyau isolé éclate souvent sous son isolant :",
+      "on_screen_text": "",
+      "sound_design": "craquements des deux côtés",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s13",
+      "start_s": 53.5,
+      "end_s": 56.4,
+      "purpose": "Conséquence : l'isolant (suite)",
+      "visual_action": "Les deux fronts de glace avancent vers la gaine, l'eau reste piégée dessous et la gaine gonfle.",
+      "image_prompt_en": "A pipe with a grey foam insulation sleeve in the middle, ice forming on both bare sides, water trapped under the sleeve, the sleeve bulging. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Ice advances from both sides toward the sleeve; sleeve bulges",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large puis zoom sur la gaine",
+      "asset_ids": [
+        "pipe",
+        "ice_plug",
+        "trapped_water"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "c'est là que l'eau gèle en dernier.",
+      "on_screen_text": "",
+      "sound_design": "craquements des deux côtés",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s14",
+      "start_s": 56.4,
+      "end_s": 60.1,
+      "purpose": "Révélation",
+      "visual_action": "Nora pointe le bouchon de glace, qui reçoit un petit panneau « innocent » visuel (coche verte, sans texte).",
+      "image_prompt_en": "Nora pointing at the ice plug, a green check mark card appears above it. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Check mark pops; Nora turns to camera",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen",
+      "asset_ids": [
+        "nora",
+        "pipe",
+        "ice_plug"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Donc le coupable n'est pas la glace qu'on voit.",
+      "on_screen_text": "",
+      "sound_design": "petit ding",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s15",
+      "start_s": 60.1,
+      "end_s": 62,
+      "purpose": "Phrase mémorable",
+      "visual_action": "Gros plan sur l'eau rouge piégée qui pulse une dernière fois, puis noir… non : retour au premier plan du tuyau fendu (boucle).",
+      "image_prompt_en": "Close-up on the trapped red water pulsing, then the opening wide shot of the split pipe. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "One last pulse, then match cut to the opening frame",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan puis raccord sur le plan d'ouverture",
+      "asset_ids": [
+        "pipe",
+        "trapped_water"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "C'est l'eau qu'elle enferme.",
+      "on_screen_text": "",
+      "sound_design": "silence, une goutte",
+      "transition": "raccord sur le premier plan (boucle)"
+    }
+  ],
+  "claims": [
+    {
+      "statement": "En gelant, l'eau perd environ 9 % de densité (elle prend environ 9 % de volume).",
+      "status": "verified",
+      "source_urls": [
+        "https://www.usgs.gov/water-science-school/science/water-density"
+      ]
+    },
+    {
+      "statement": "Un tuyau éclate parce que la glace crée d'abord un bouchon, puis que la croissance de la glace met sous très haute pression l'eau confinée ; ce n'est pas la glace qui pousse directement la paroi.",
+      "status": "verified",
+      "source_urls": [
+        "https://ideals.illinois.edu/items/54859",
+        "https://grainger.illinois.edu/news/media-mentions/24832"
+      ]
+    },
+    {
+      "statement": "Les tuyaux éclatent typiquement là où le gel arrive en dernier ; des tuyaux entourés d'isolant ont éclaté sous l'isolant lors des essais de John Houk.",
+      "status": "verified",
+      "source_urls": [
+        "https://www.gi.alaska.edu/alaska-science-forum/where-pipes-freeze"
+      ]
+    },
+    {
+      "statement": "L'eau est presque incompressible (démonstration à la seringue).",
+      "status": "verified",
+      "source_urls": [
+        "https://www.faa.gov/lessons_learned/transport_airplane/accidents/G-ALYV"
+      ]
+    },
+    {
+      "statement": "Le robinet fermé comme extrémité de la zone piégée est une illustration, pas une règle unique.",
+      "status": "hypothetical",
+      "source_urls": []
+    }
+  ],
+  "production_notes": [
+    "Une couleur = un état : glace bleu pâle, eau cyan, eau sous pression rouge-orangé ; garder ces couleurs dans tous les plans.",
+    "Plan s08 en écran partagé : seringues dessinées en code, mêmes tailles.",
+    "Pas de chiffre de pression à l'écran (non nécessaire)."
+  ],
+  "caption": "Tuyau gelé qui éclate : pourquoi il casse loin de la glace. Ce n'est pas la glace qui fait le travail.",
+  "hashtags": [
+    "physique",
+    "hiver",
+    "plomberie",
+    "science",
+    "explication"
+  ],
+  "series_state_update": null,
+  "ab_test": {
+    "variable": "première image",
+    "variant_a": "tuyau déjà fendu à l'image 0",
+    "variant_b": "tuyau intact qui se fend à 1,8 s",
+    "metric": "rétention à 3 s"
+  },
+  "quality_scores": {
+    "hook": 8,
+    "clarity": 8,
+    "originality": 7,
+    "feasibility": 9,
+    "progression": 8,
+    "payoff": 8,
+    "consistency": 8
+  },
+  "review_reasons": []
+}

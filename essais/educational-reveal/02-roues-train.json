@@ -1,0 +1,430 @@
+{
+  "version": "1.0",
+  "status": "ready",
+  "scriptwriter_id": "educational-reveal",
+  "language": "fr",
+  "platform": "tiktok",
+  "mode": "discovery",
+  "duration_s": 65,
+  "title": "Pourquoi un train tourne sans volant",
+  "concept": "Les roues d'un essieu sont fixées ensemble et légèrement coniques : dans un virage, l'essieu se décale, la roue extérieure roule sur un plus grand diamètre et l'essieu se dirige seul.",
+  "selection_reason": "Mécanisme causal parfait pour l'animation (A/B, cercles de roulement, analogie du gobelet), sources techniques claires. Sujet connu des passionnés : l'originalité vient de la démonstration et de la limite (zigzag). Score interne : surprise 7, visuel 10, sources 8, faisabilité 8, originalité 6.",
+  "assumptions": [
+    "La conicité est exagérée à l'écran ; dire « légèrement » à l'oral.",
+    "Les bogies et la suspension ne sont pas montrés (simplification assumée).",
+    "Durée à rechronométrer (environ 153 mots)."
+  ],
+  "disclosure": "Animation 3D originale et simplifiée, générée par ordinateur ; voix de synthèse. Les proportions sont exagérées pour la lisibilité.",
+  "hook_options": [
+    "Les roues d'un train ne sont pas des cylindres.",
+    "Comment un train tourne-t-il sans volant ?",
+    "Un train tourne comme un gobelet qui roule."
+  ],
+  "chosen_hook_index": 0,
+  "assets": [
+    {
+      "id": "wheelset",
+      "kind": "object",
+      "description": "Train wheelset: two steel wheels fixed on one solid axle, slightly conical treads, red flange rims; exaggerated cone in close-ups."
+    },
+    {
+      "id": "track",
+      "kind": "location",
+      "description": "Railway track on a green plain bending into a curve, wooden sleepers, two silver rails."
+    },
+    {
+      "id": "cup",
+      "kind": "object",
+      "description": "Paper cup (truncated cone), plain white with a blue band, used for the analogy."
+    },
+    {
+      "id": "teo",
+      "kind": "character",
+      "description": "Original bean-head character with round glasses and an orange jacket, track worker look."
+    }
+  ],
+  "shots": [
+    {
+      "id": "s01",
+      "start_s": 0.0,
+      "end_s": 3.7,
+      "purpose": "Accroche paradoxale",
+      "visual_action": "Gros plan profil d'une roue : un cylindre parfait en surimpression se décale et révèle la vraie forme, légèrement conique.",
+      "image_prompt_en": "Side close-up of a train wheel on a rail, a ghost perfect cylinder outline overlapping it then sliding away to reveal the slightly conical tread. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Ghost cylinder slides off, tread slope highlighted with a thin orange line",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan, travelling lent",
+      "asset_ids": [
+        "wheelset",
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Les roues d'un train ne sont pas des cylindres.",
+      "on_screen_text": "",
+      "sound_design": "grincement d'acier léger",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s02",
+      "start_s": 3.7,
+      "end_s": 7.0,
+      "purpose": "Situation : forme",
+      "visual_action": "Vue de face de l'essieu entier ; la pente des deux roues est exagérée et surlignée.",
+      "image_prompt_en": "Front view of a full wheelset on two rails, both treads drawn as exaggerated cones pointing inward. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Camera orbits 30 degrees to front view; cones highlight",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "orbite courte",
+      "asset_ids": [
+        "wheelset",
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Regarde-les de profil : elles sont légèrement coniques.",
+      "on_screen_text": "",
+      "sound_design": "short soft whoosh on the cut",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s03",
+      "start_s": 7.0,
+      "end_s": 11.9,
+      "purpose": "Situation : essieu",
+      "visual_action": "Les deux roues tournent en parfaite synchronisation ; un repère rouge sur chaque roue passe en haut au même moment.",
+      "image_prompt_en": "Wheelset spinning in place with a red mark on each wheel reaching the top at the same time. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Both wheels spin; marks stay aligned",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen de face",
+      "asset_ids": [
+        "wheelset"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Et elles sont fixées au même essieu : elles tournent toujours ensemble.",
+      "on_screen_text": "",
+      "sound_design": "ronronnement mécanique",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s04",
+      "start_s": 11.9,
+      "end_s": 14.4,
+      "purpose": "Contre-intuition",
+      "visual_action": "Vue aérienne : la voie tourne ; deux trajectoires (rail intérieur court, rail extérieur long) se dessinent.",
+      "image_prompt_en": "Top-down view of the curved track, the outer rail path traced in orange and the inner rail path traced in blue. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Both paths draw themselves along the curve; orange line is visibly longer",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "vue du dessus",
+      "asset_ids": [
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Dans un virage, c'est un problème.",
+      "on_screen_text": "",
+      "sound_design": "tic de tracé",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s05",
+      "start_s": 14.4,
+      "end_s": 19.3,
+      "purpose": "Contre-intuition : distances",
+      "visual_action": "Les deux traits se déroulent en lignes droites côte à côte : l'orange est plus long.",
+      "image_prompt_en": "The orange and blue paths unrolled as straight bars side by side, orange longer. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Paths unroll into straight bars",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan fixe avec poussée",
+      "asset_ids": [
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "La roue extérieure doit parcourir plus de chemin que la roue intérieure.",
+      "on_screen_text": "",
+      "sound_design": "glissement doux",
+      "transition": "aucune"
+    },
+    {
+      "id": "s06",
+      "start_s": 19.3,
+      "end_s": 22.6,
+      "purpose": "Contre-intuition : glissement",
+      "visual_action": "Comparaison A : essieu à roues cylindriques dans le virage ; la roue intérieure patine (étincelles).",
+      "image_prompt_en": "Wheelset with cylindrical wheels in the curve, the inner wheel skidding with small sparks. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Wheelset rolls through the curve; inner wheel skids",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen trois-quarts",
+      "asset_ids": [
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Avec deux cylindres liés, une roue devrait glisser.",
+      "on_screen_text": "A",
+      "sound_design": "crissement aigu",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s07",
+      "start_s": 22.6,
+      "end_s": 27.1,
+      "purpose": "Mécanisme 1 : décalage",
+      "visual_action": "Comparaison B, vue de face : l'essieu conique glisse latéralement de quelques millimètres vers le rail extérieur (flèche).",
+      "image_prompt_en": "Front view of the conical wheelset on rails, sliding slightly toward the outer rail, a small arrow showing the shift. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Lateral slide with arrow",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan de face fixe",
+      "asset_ids": [
+        "wheelset",
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Mais dans la courbe, l'essieu se décale un peu vers l'extérieur.",
+      "on_screen_text": "B",
+      "sound_design": "petit clic",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s08",
+      "start_s": 27.1,
+      "end_s": 31.6,
+      "purpose": "Mécanisme 2 : grand rayon",
+      "visual_action": "Zoom sur la roue extérieure : le point de contact monte vers le grand diamètre (cercle orange).",
+      "image_prompt_en": "Close-up of the outer wheel, contact point on the large-diameter part, an orange circle showing the rolling radius. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Contact point marker slides to the wide part; orange circle grows",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "zoom sur la roue extérieure",
+      "asset_ids": [
+        "wheelset",
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "La roue extérieure roule alors sur sa partie la plus large…",
+      "on_screen_text": "",
+      "sound_design": "",
+      "transition": "panoramique vers l'autre roue"
+    },
+    {
+      "id": "s09",
+      "start_s": 31.6,
+      "end_s": 35.7,
+      "purpose": "Mécanisme 3 : petit rayon",
+      "visual_action": "Même mouvement sur la roue intérieure : le cercle bleu rétrécit.",
+      "image_prompt_en": "Close-up of the inner wheel, contact on the narrow part, a smaller blue circle. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Blue circle shrinks",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "panoramique",
+      "asset_ids": [
+        "wheelset",
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "…et la roue intérieure sur sa partie la plus étroite.",
+      "on_screen_text": "",
+      "sound_design": "",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s10",
+      "start_s": 35.7,
+      "end_s": 40.2,
+      "purpose": "Mécanisme 4 : pas différents",
+      "visual_action": "Les deux roues déroulent un tour au sol : trait orange long, trait bleu court.",
+      "image_prompt_en": "Both wheels rolling one turn each, leaving an orange long trace and a blue shorter trace on the ground. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "One revolution each, traces drawn",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "vue latérale basse",
+      "asset_ids": [
+        "wheelset"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "À chaque tour, la grande roue avance plus que la petite.",
+      "on_screen_text": "",
+      "sound_design": "tic tic de comptage",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s11",
+      "start_s": 40.2,
+      "end_s": 44.7,
+      "purpose": "Mécanisme 5 : analogie",
+      "visual_action": "Analogie : Téo fait rouler un gobelet sur une table, il décrit un cercle ; puis l'essieu suit la courbe de la voie.",
+      "image_prompt_en": "Teo rolls a paper cup on a table and it traces a circle; then the conical wheelset follows the curved track. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Cup rolls in a circle; match cut to the wheelset taking the curve",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen puis raccord",
+      "asset_ids": [
+        "teo",
+        "cup",
+        "wheelset",
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "L'essieu tourne tout seul, comme un gobelet qui roule en rond.",
+      "on_screen_text": "",
+      "sound_design": "roulement de carton",
+      "transition": "raccord de mouvement"
+    },
+    {
+      "id": "s12",
+      "start_s": 44.7,
+      "end_s": 48.8,
+      "purpose": "Conséquence",
+      "visual_action": "Vue en coupe du rail et du rebord rouge : l'écart reste visible, pas de contact.",
+      "image_prompt_en": "Cross-section of rail and wheel flange, a visible gap between the red flange and the rail side. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Gap stays open while the wheel rolls",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan en coupe",
+      "asset_ids": [
+        "wheelset",
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Les rebords des roues frottent beaucoup moins contre les rails.",
+      "on_screen_text": "",
+      "sound_design": "roulement doux sans grincement",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s13",
+      "start_s": 48.8,
+      "end_s": 51.3,
+      "purpose": "Limite",
+      "visual_action": "Un panneau de vitesse cartoon (sans chiffre) passe au rouge.",
+      "image_prompt_en": "Wheelset with an over-steep cone oscillating left and right on straight track, a zigzag path drawn behind it. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Growing side-to-side oscillation",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "vue du dessus",
+      "asset_ids": [
+        "wheelset",
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Il y a une limite :",
+      "on_screen_text": "",
+      "sound_design": "battement rythmé",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s14",
+      "start_s": 51.3,
+      "end_s": 56.6,
+      "purpose": "Limite (suite)",
+      "visual_action": "Essieu à cône trop marqué : il oscille de gauche à droite sur une ligne droite, trajectoire en zigzag.",
+      "image_prompt_en": "Wheelset with an over-steep cone oscillating left and right on straight track, a zigzag path drawn behind it. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Growing side-to-side oscillation",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "vue du dessus",
+      "asset_ids": [
+        "wheelset",
+        "track"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "trop de conicité, et le train se met à zigzaguer à grande vitesse.",
+      "on_screen_text": "",
+      "sound_design": "battement rythmé",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s15",
+      "start_s": 56.6,
+      "end_s": 61.1,
+      "purpose": "Révélation",
+      "visual_action": "Gros plan de la bande de roulement avec un petit triangle de pente.",
+      "image_prompt_en": "Close-up of the tread with a small slope triangle drawn on it. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Triangle draws itself",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan",
+      "asset_ids": [
+        "wheelset"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Le secret du virage, c'est une pente d'environ un sur vingt.",
+      "on_screen_text": "1/20",
+      "sound_design": "ding",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s16",
+      "start_s": 61.1,
+      "end_s": 65,
+      "purpose": "Phrase mémorable",
+      "visual_action": "Plan large : un train cartoon prend la courbe en douceur au coucher du soleil.",
+      "image_prompt_en": "Wide shot of a simple cartoon train taking the curve smoothly at golden hour. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Train glides through the curve; camera follows",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large, travelling d'accompagnement",
+      "asset_ids": [
+        "track",
+        "wheelset"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Presque invisible. Et pourtant, elle fait tourner le train.",
+      "on_screen_text": "",
+      "sound_design": "roulement régulier qui s'éloigne",
+      "transition": "fin"
+    }
+  ],
+  "claims": [
+    {
+      "statement": "La plupart des roues de train ont une bande de roulement conique d'environ 1 sur 20.",
+      "status": "verified",
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Wheelset_(rail_transport)"
+      ]
+    },
+    {
+      "statement": "Les roues sont fixées rigidement sur l'essieu et tournent ensemble.",
+      "status": "verified",
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Wheelset_(rail_transport)"
+      ]
+    },
+    {
+      "statement": "En courbe, l'essieu se déplace vers l'extérieur, le diamètre effectif de la roue extérieure augmente et elle parcourt plus de chemin, ce qui guide l'essieu ; cela réduit le contact des boudins.",
+      "status": "verified",
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Wheelset_(rail_transport)",
+        "https://practical.engineering/blog/2023/10/3/why-are-rails-shaped-like-that"
+      ]
+    },
+    {
+      "statement": "Une conicité inadaptée provoque une oscillation désagréable à grande vitesse (lacet).",
+      "status": "verified",
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Wheelset_(rail_transport)"
+      ]
+    },
+    {
+      "statement": "Le gobelet qui roule en rond est une analogie, pas une preuve.",
+      "status": "hypothetical",
+      "source_urls": []
+    }
+  ],
+  "production_notes": [
+    "Orange = roue extérieure / grand rayon ; bleu = roue intérieure / petit rayon, dans tous les plans.",
+    "Plans s06 et s07 forment la comparaison A/B : même cadrage, seule la forme des roues change.",
+    "Le train du dernier plan est un design original simple (pas de modèle réel reconnaissable)."
+  ],
+  "caption": "Roues de train coniques : comment un train prend un virage sans volant ni différentiel.",
+  "hashtags": [
+    "train",
+    "ingenierie",
+    "physique",
+    "ferroviaire",
+    "explication"
+  ],
+  "series_state_update": null,
+  "ab_test": {
+    "variable": "formulation de l'accroche",
+    "variant_a": "Les roues d'un train ne sont pas des cylindres.",
+    "variant_b": "Comment un train tourne-t-il sans volant ?",
+    "metric": "rétention à 3 s"
+  },
+  "quality_scores": {
+    "hook": 8,
+    "clarity": 8,
+    "originality": 7,
+    "feasibility": 8,
+    "progression": 8,
+    "payoff": 7,
+    "consistency": 8
+  },
+  "review_reasons": []
+}

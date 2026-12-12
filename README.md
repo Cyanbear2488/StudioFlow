@@ -95,7 +95,7 @@ $env:STUDIOFLOW_REAL_VOICE='1'; $env:STUDIOFLOW_REAL_PROFILE="$env:APPDATA\Studi
 
 - Bienvenue : dossier de données, diagnostic des outils et encodeurs, première chaîne.
 - Chaînes isolées : réglages éditoriaux, duplication sans secrets ni automatisation.
-- Scripteurs (méthode d’écriture par niche) : profils Markdown intégrés (« Récit simple », « Absurde des machines géantes ») ou personnels dans `<dossier de données>/scripteurs/*.md`, choisis par chaîne (Chaînes) ou par vidéo (Nouvelle vidéo). « Créer une copie modifiable » duplique un profil à éditer dans n’importe quel éditeur. Un scripteur produit, en plus du texte, un découpage par phrase (rôle hook / relance / corps / chute / boucle, voix balisée, ce qu’on voit), des hooks à tester, une légende et une note de vérification des chiffres, exportés avec la vidéo (`decoupage.md`, `hooks-a-tester.txt`, `verification-chiffres.md`, `description.txt`). Format : voir « Écrire un scripteur » plus bas.
+- Scripteurs (méthode d’écriture par niche) : profils Markdown intégrés (« Récit simple », « Absurde des machines géantes », « Éducatif à révélation ») ou personnels dans `<dossier de données>/scripteurs/*.md`, choisis par chaîne (Chaînes) ou par vidéo (Nouvelle vidéo). « Créer une copie modifiable » duplique un profil à éditer dans n’importe quel éditeur. Un scripteur produit, en plus du texte, un découpage par phrase (rôle hook / relance / corps / chute / boucle, voix balisée, ce qu’on voit), des hooks à tester, une légende et une note de vérification des chiffres, exportés avec la vidéo (`decoupage.md`, `hooks-a-tester.txt`, `verification-chiffres.md`, `description.txt`). Format : voir « Écrire un scripteur » plus bas.
 - Voix avec balises d’émotion : si le découpage contient des balises (« [excited] »), la synthèse utilise `eleven_v3` et le texte balisé ; le coût affiché et approuvé compte les balises. Avec un autre modèle imposé, aucune balise n’est envoyée.
 - Format de scène « short » (scripteurs qui le demandent) : plein écran, pas de fondu depuis le noir, un plan toutes les ~1,5 s, très gros sous-titres, rôles et plans du découpage transmis à la page. Un scripteur avec une section « Style visuel » est rendu par Claude même sans Skill installé (lancement automatique requis).
 - Images de la chaîne : `chaines/<chaîne>/images/` (bouton dans Chaînes ; PNG, JPEG ou WebP, 12 au plus, 2 Mo chacune). Elles sont injectées en `data:` dans les pages de scène écrites par Claude (`window.SF.images`, décodées dans `window.SF_IMG`), toujours sans réseau.
@@ -130,6 +130,15 @@ $env:STUDIOFLOW_REAL_VOICE='1'; $env:STUDIOFLOW_REAL_PROFILE="$env:APPDATA\Studi
 - Scripteurs : voix balisée `eleven_v3` et format short testés avec des doublures seulement (2026-12-11) ; pas encore d’essai réel. Le minutage lit l’alignement avec ou sans balises selon ce que renvoie ElevenLabs (non vérifié en réel). Les images ne sont pas générées par StudioFlow : tu les déposes dans le dossier de la chaîne.
 - Researcher et Critic inactifs. Pas de publication (aucun adaptateur) ni de mesures d’audience. L’Autopilot ne tourne que si StudioFlow est ouvert (fenêtre ou zone de notification) : PC éteint = rien produit.
 - FFmpeg doit être dans le PATH. L’installateur n’est pas signé.
+
+## Scripteur « Éducatif à révélation » (educational-reveal)
+
+Mini-documentaires animés : une question paradoxale, un mécanisme réel démontré en 2 ou 3 étapes, une réponse précise (méthode : `.claude/skills/educational-reveal/SKILL.md`, profil intégré dans `src/main/writers/builtin.ts`).
+
+- Écriture automatique : format commun (phrases, plans, hooks, `factNotes` préfixées [Vérifié]/[À vérifier] avec URL).
+- Transfert manuel : la consigne demande le storyboard JSON complet du SKILL et dépose `schema-storyboard.json`. À la reprise, `script.json` est validé (`src/shared/educationalReveal.ts` : schéma strict, plans de 0 à `duration_s` sans trou ni chevauchement, assets référencés, faits vérifiés avec URL, scores ≥ 7) puis converti ; les remarques sont écrites dans `controle-storyboard.json`. Un storyboard `needs_review` ou bloqué arrive « non validé » : ni voix ni Skill sans « Lancer malgré l’avis du critique ».
+- Moteur : les plans sont écrits pour le Skill complet `cartoon-3d-short` (objets et décors en code, coupes, vues éclatées, flèches, A/B, un mot ou chiffre à l’écran). Pas d’image-to-video ni d’images générées : `image_prompt_en`/`motion_prompt_en` sont des consignes de mise en scène pour Claude.
+- Cinq concepts d’évaluation dans `essais/educational-reveal/` (aussi jeux de test). Aucune voix ni rendu lancés.
 
 ## Écrire un scripteur
 
