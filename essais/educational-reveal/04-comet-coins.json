@@ -102,7 +102,7 @@
       ],
       "speaker": "narrateur",
       "spoken_text": "se brise en vol près de l'île d'Elbe.",
-      "on_screen_text": "1954",
+      "on_screen_text": "",
       "sound_design": "vent, puis silence",
       "transition": "fondu au blanc"
     },
@@ -441,6 +441,6 @@
   "review_reasons": [
     "Le principe « un angle vif concentre les contraintes » n'a pas encore de source consultée : ajouter une source d'ingénierie (manuel ou cours) avant production.",
     "Sujet sensible (accident mortel de 1954) : valider le ton et l'absence de toute reconstitution d'accident.",
-    "Légende « hublots carrés » contestée : relire s01 et s13 pour ne pas affirmer plus que les sources."
+    "Légende « hublots carrés » contestée : relire l'accroche et la phrase « Le vrai coupable… » pour ne pas affirmer plus que les sources."
   ]
 }
