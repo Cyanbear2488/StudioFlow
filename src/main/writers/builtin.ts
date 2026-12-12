@@ -146,7 +146,7 @@ hooks : propose des accroches réellement différentes, dont au moins un constat
 Le rendu est fait par le Skill complet (cartoon-3d-short : personnages 2D originaux sur cartes dans un monde 3D peint, objets dessinés en code, caméra glissée ou coupée). Dans visual, écris pour lui :
 - Une action principale par plan, 2 à 5 s, chaque plan montre une information, une action ou une relation causale (jamais une illustration décorative de la voix).
 - Outils disponibles : vue en coupe, vue éclatée, flèches et trajectoires, comparaison A/B (deux plans ou écran partagé), avant/après, changement d'échelle, zoom sur une pièce, secousse d'impact, flash.
-- Indisponible : image-to-video, images générées, photos ou archives réelles, visage d'une personne réelle, logos, texte long dans l'image. Un mot ou un chiffre clé à l'écran au plus par plan (« texte à l'écran : … »), ajouté au montage.
+- Indisponible : image-to-video, images générées, photos ou archives réelles, visage d'une personne réelle, logos, texte long dans l'image. À l'écran, par plan : un chiffre clé ou un mot-clé court (4 mots au plus, ex. « bouchon », « A / B ») quand il aide à comprendre (« texte à l'écran : … »), ajouté au montage ; jamais de phrase.
 - Objets et personnages gardent la même forme, la même couleur et la même échelle d'un plan à l'autre.
 
 ## Livrables annexes

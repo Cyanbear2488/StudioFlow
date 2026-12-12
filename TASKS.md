@@ -7,7 +7,8 @@ SKILL.md fourni par le propriétaire (`.claude/skills/educational-reveal/SKILL.m
 - [x] Adaptation au Skill complet `cartoon-3d-short` : capacités et limites listées (pas d’image-to-video ni d’images générées, un mot ou chiffre à l’écran).
 - [x] 5 concepts d’évaluation sourcés (`essais/educational-reveal/`) : 4 prêts, 1 en relecture (Comet).
 - Preuves : typecheck, lint OK ; vitest 184 réussis, 7 ignorés, 0 échec (nouveau `educational-reveal.test.ts`).
-- Non vérifié : écriture réelle par Claude avec ce scripteur, voix chronométrée, rendu cartoon-3d-short des vues en coupe. Décision ouverte : autoriser plus qu’un chiffre clé à l’écran pour ce format (le profil du Skill le limite).
+- Non vérifié : écriture réelle par Claude avec ce scripteur, voix chronométrée, rendu cartoon-3d-short des vues en coupe.
+- [x] Décision du propriétaire (2026-12-12) : mots-clés courts (4 mots au plus) autorisés à l’écran quand le découpage les demande ; profil `cartoon-3d-short` mis à jour (sans effet sur les scripteurs qui n’en demandent pas).
 
 # StudioFlow 0.4.1 · « La Recette » intégrée (2026-12-11, soir)
 

@@ -137,7 +137,7 @@ Mini-documentaires animés : une question paradoxale, un mécanisme réel démon
 
 - Écriture automatique : format commun (phrases, plans, hooks, `factNotes` préfixées [Vérifié]/[À vérifier] avec URL).
 - Transfert manuel : la consigne demande le storyboard JSON complet du SKILL et dépose `schema-storyboard.json`. À la reprise, `script.json` est validé (`src/shared/educationalReveal.ts` : schéma strict, plans de 0 à `duration_s` sans trou ni chevauchement, assets référencés, faits vérifiés avec URL, scores ≥ 7) puis converti ; les remarques sont écrites dans `controle-storyboard.json`. Un storyboard `needs_review` ou bloqué arrive « non validé » : ni voix ni Skill sans « Lancer malgré l’avis du critique ».
-- Moteur : les plans sont écrits pour le Skill complet `cartoon-3d-short` (objets et décors en code, coupes, vues éclatées, flèches, A/B, un mot ou chiffre à l’écran). Pas d’image-to-video ni d’images générées : `image_prompt_en`/`motion_prompt_en` sont des consignes de mise en scène pour Claude.
+- Moteur : les plans sont écrits pour le Skill complet `cartoon-3d-short` (objets et décors en code, coupes, vues éclatées, flèches, A/B, un chiffre clé ou un mot-clé court de 4 mots au plus à l’écran, décision du 2026-12-12). Pas d’image-to-video ni d’images générées : `image_prompt_en`/`motion_prompt_en` sont des consignes de mise en scène pour Claude.
 - Cinq concepts d’évaluation dans `essais/educational-reveal/` (aussi jeux de test). Aucune voix ni rendu lancés.
 
 ## Écrire un scripteur

@@ -104,14 +104,14 @@ export const ENGINE_CAPABILITIES = {
     'vue en coupe et vue éclatée procédurales (objet découpé ou pièces écartées)',
     'comparaison A/B en deux plans successifs ou écran partagé',
     'avant/après dans le même décor',
-    'un chiffre clé ou un mot court à l’écran (surcouche de montage)'
+    'un chiffre clé ou un mot-clé court (4 mots au plus) à l’écran, en surcouche (décision du propriétaire, 2026-12-12)'
   ],
   unsupported: [
     'image-to-video et génération d’images (aucun générateur branché)',
     'photos, archives ou vidéos réelles',
     'visage ou voix d’une personne réelle',
     'logos, marques, personnages existants',
-    'texte long ou légendé dans l’image 3D (le Skill n’en met pas ; StudioFlow tolère un chiffre clé)',
+    'phrase ou texte long à l’écran (le Skill n’en met pas)',
     'synchronisation labiale'
   ],
   minShotSeconds: 1,
