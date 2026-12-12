@@ -1,9 +1,5 @@
 # StudioFlow 0.4.2 · scripteur « Éducatif à révélation » (2026-12-12)
 
-Voir la section suivante.
-
-# Scripteur « Éducatif à révélation » (2026-12-12)
-
 SKILL.md fourni par le propriétaire (`.claude/skills/educational-reveal/SKILL.md`), intégré comme base permanente du format.
 
 - [x] Profil intégré `educational-reveal` (60 s, 2,3 mots/s, accroche ≤ 12 mots, révélation ~80 %, format short, eleven_v3 sans balise) ; les autres identifiants et le format commun sont inchangés.
