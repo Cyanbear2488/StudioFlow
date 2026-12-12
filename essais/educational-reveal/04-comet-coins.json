@@ -1,0 +1,446 @@
+{
+  "version": "1.0",
+  "status": "needs_review",
+  "scriptwriter_id": "educational-reveal",
+  "language": "fr",
+  "platform": "tiktok",
+  "mode": "discovery",
+  "duration_s": 65,
+  "title": "Le vrai coupable du Comet : un coin",
+  "concept": "L'histoire répétée « les hublots sont ronds à cause du Comet » est simplifiée : sur le Comet 1 accidenté près d'Elbe, la fissure de fatigue est partie du coin d'une petite découpe presque carrée sur le toit (antennes), près d'un trou de rivet. Les coins concentrent les efforts.",
+  "selection_reason": "Corrige une légende très répandue au lieu de la répéter ; démonstration des lignes d'effort très visuelle. Mais sujet sensible (accident mortel) et une affirmation générale encore sans source consultée : bloqué en relecture. Score interne : surprise 8, visuel 8, sources 6, faisabilité 7, originalité 8.",
+  "assumptions": [
+    "Aucune image d'accident, de débris ou de victimes : l'avion disparaît derrière un nuage.",
+    "Avion générique sans livrée ni immatriculation.",
+    "Les lignes d'effort sont une visualisation, pas un calcul."
+  ],
+  "disclosure": "Animation 3D originale et simplifiée, générée par ordinateur ; voix de synthèse. Les proportions sont exagérées pour la lisibilité.",
+  "hook_options": [
+    "Les hublots ronds viennent d'un crash. Enfin… presque.",
+    "Quelle fenêtre a vraiment cassé le Comet ?",
+    "Un coin a fait plus de dégâts qu'un hublot."
+  ],
+  "chosen_hook_index": 0,
+  "assets": [
+    {
+      "id": "jet",
+      "kind": "object",
+      "description": "Generic 1950s four-engine jet airliner silhouette, silver, engines in the wing roots, NO airline livery or real registration."
+    },
+    {
+      "id": "fuselage",
+      "kind": "object",
+      "description": "Section of aluminium fuselage skin with rivets, one small squarish window on the roof and round passenger windows on the side."
+    },
+    {
+      "id": "tank",
+      "kind": "location",
+      "description": "Huge water tank in a hangar holding a fuselage section, pipes and gauges."
+    },
+    {
+      "id": "clip",
+      "kind": "object",
+      "description": "Paper clip used for the metal fatigue analogy."
+    },
+    {
+      "id": "sam",
+      "kind": "character",
+      "description": "Original bean-head investigator in a beige coat with a magnifying glass."
+    }
+  ],
+  "shots": [
+    {
+      "id": "s01",
+      "start_s": 0.0,
+      "end_s": 3.3,
+      "purpose": "Accroche paradoxale",
+      "visual_action": "Gros plan d'un hublot rond d'avion moderne ; il se transforme en fenêtre presque carrée, puis un point d'interrogation.",
+      "image_prompt_en": "Close-up of a rounded airliner window morphing into an almost square window, a question mark card. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Shape morph then question mark pops",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan",
+      "asset_ids": [
+        "fuselage"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Les hublots ronds viennent d'un crash. Enfin… presque.",
+      "on_screen_text": "",
+      "sound_design": "souffle de cabine",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s02",
+      "start_s": 3.3,
+      "end_s": 7.8,
+      "purpose": "Situation",
+      "visual_action": "Silhouette du jet argenté qui décolle, calendrier « 1954 ».",
+      "image_prompt_en": "Generic silver 1950s jet silhouette over a stylised sea, disappearing behind a cloud, no crash imagery. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Jet glides then fades behind a cloud",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large aérien",
+      "asset_ids": [
+        "jet"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Janvier 1954 : un avion de ligne à réaction, le Comet,",
+      "on_screen_text": "1954",
+      "sound_design": "vent, puis silence",
+      "transition": "fondu au blanc"
+    },
+    {
+      "id": "s03",
+      "start_s": 7.8,
+      "end_s": 11.1,
+      "purpose": "Situation (suite)",
+      "visual_action": "Silhouette du jet au-dessus d'une mer stylisée ; il disparaît derrière un nuage (aucune image d'accident, aucune victime).",
+      "image_prompt_en": "Generic silver 1950s jet silhouette over a stylised sea, disappearing behind a cloud, no crash imagery. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Jet glides then fades behind a cloud",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large aérien",
+      "asset_ids": [
+        "jet"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "se brise en vol près de l'île d'Elbe.",
+      "on_screen_text": "",
+      "sound_design": "vent, puis silence",
+      "transition": "fondu au blanc"
+    },
+    {
+      "id": "s04",
+      "start_s": 11.1,
+      "end_s": 16.4,
+      "purpose": "Situation : la cabine",
+      "visual_action": "Le fuselage gonfle légèrement (exagéré) puis se dégonfle, en boucle, avec un compteur de vols.",
+      "image_prompt_en": "Fuselage section gently inflating and deflating like a balloon, a flight counter ticking. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Breathing loop synced to counter",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen latéral",
+      "asset_ids": [
+        "fuselage"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "À chaque vol, on met la cabine sous pression, puis on la relâche.",
+      "on_screen_text": "",
+      "sound_design": "souffle rythmique",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s05",
+      "start_s": 16.4,
+      "end_s": 20.9,
+      "purpose": "Situation : la fatigue",
+      "visual_action": "Analogie : un trombone plié dans un sens puis l'autre, il casse.",
+      "image_prompt_en": "Paper clip being bent back and forth by two cartoon hands until it snaps. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Bend, bend, snap",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan",
+      "asset_ids": [
+        "clip"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Le métal se fatigue, comme un trombone qu'on plie et déplie.",
+      "on_screen_text": "",
+      "sound_design": "petits clics puis clac",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s06",
+      "start_s": 20.9,
+      "end_s": 24.2,
+      "purpose": "Contre-intuition",
+      "visual_action": "Sam pointe sa loupe vers une rangée de fenêtres latérales.",
+      "image_prompt_en": "Sam pointing a magnifying glass at a row of side passenger windows. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Sam leans in",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen",
+      "asset_ids": [
+        "sam",
+        "fuselage"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "On accuse vite les fenêtres carrées des passagers.",
+      "on_screen_text": "",
+      "sound_design": "",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s07",
+      "start_s": 24.2,
+      "end_s": 27.5,
+      "purpose": "Contre-intuition : non",
+      "visual_action": "Croix sur les fenêtres latérales ; la caméra monte vers le toit.",
+      "image_prompt_en": "Red cross over the side windows, camera tilting up to the roof. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Cross stamp, tilt up",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "panoramique vertical",
+      "asset_ids": [
+        "sam",
+        "fuselage"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Mais la fissure ne part pas de là.",
+      "on_screen_text": "",
+      "sound_design": "tampon",
+      "transition": "aucune"
+    },
+    {
+      "id": "s08",
+      "start_s": 27.5,
+      "end_s": 33.2,
+      "purpose": "Mécanisme 1 : la fenêtre du toit",
+      "visual_action": "Sur le toit, une petite découpe presque carrée avec une antenne dessous ; cercle jaune autour.",
+      "image_prompt_en": "Roof of the fuselage with a small squarish cut-out window over a radio antenna, a yellow circle around it. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Circle draws",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plongée sur le toit",
+      "asset_ids": [
+        "fuselage"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Elle part d'une petite fenêtre presque carrée, sur le toit, celle d'une antenne radio.",
+      "on_screen_text": "",
+      "sound_design": "bip radio",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s09",
+      "start_s": 33.2,
+      "end_s": 38.5,
+      "purpose": "Mécanisme 2 : le flux",
+      "visual_action": "Lignes de force animées (comme un courant d'eau) qui contournent la découpe et se serrent dans les coins.",
+      "image_prompt_en": "Animated force lines flowing across the metal skin like water, bending around the squarish cut-out and crowding at its corners. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Lines flow and bunch at corners, corners turn red",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan de face",
+      "asset_ids": [
+        "fuselage"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Dans un coin, l'effort qui parcourt la tôle doit contourner l'angle d'un coup.",
+      "on_screen_text": "",
+      "sound_design": "écoulement",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s10",
+      "start_s": 38.5,
+      "end_s": 42.2,
+      "purpose": "Mécanisme 3 : le rivet",
+      "visual_action": "Zoom sur un coin rouge vif avec un trou de rivet.",
+      "image_prompt_en": "Extreme close-up of a red-hot corner with a countersunk rivet hole. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Pulse of red",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "très gros plan",
+      "asset_ids": [
+        "fuselage"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "L'effort s'y concentre, à côté d'un trou de rivet.",
+      "on_screen_text": "",
+      "sound_design": "battement grave",
+      "transition": "aucune"
+    },
+    {
+      "id": "s11",
+      "start_s": 42.2,
+      "end_s": 45.1,
+      "purpose": "Mécanisme 4 : la fissure",
+      "visual_action": "Une ligne noire très fine part du trou et s'allonge à chaque battement du compteur de vols.",
+      "image_prompt_en": "A thin black crack starting at the rivet hole and growing with each tick of a flight counter. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Crack grows step by step",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "très gros plan",
+      "asset_ids": [
+        "fuselage"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Vol après vol, une fissure minuscule grandit.",
+      "on_screen_text": "",
+      "sound_design": "tic + craquement",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s12",
+      "start_s": 45.1,
+      "end_s": 51.6,
+      "purpose": "Conséquence : l'essai",
+      "visual_action": "Hangar : le fuselage dans la cuve, Sam regarde un compteur qui tourne vite.",
+      "image_prompt_en": "Hangar with a fuselage section inside a huge water tank, gauges, a fast counter, then the skin tears at a window corner. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Counter spins, then tear with shake",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large puis zoom",
+      "asset_ids": [
+        "tank",
+        "fuselage",
+        "sam"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Dans une immense cuve d'eau, un autre Comet est mis sous pression des milliers de fois.",
+      "on_screen_text": "",
+      "sound_design": "pompe, puis déchirure",
+      "transition": "flash blanc bref"
+    },
+    {
+      "id": "s13",
+      "start_s": 51.6,
+      "end_s": 54.1,
+      "purpose": "Conséquence : l'essai (suite)",
+      "visual_action": "Zoom : la tôle s'ouvre au coin d'une fenêtre, secousse.",
+      "image_prompt_en": "Hangar with a fuselage section inside a huge water tank, gauges, a fast counter, then the skin tears at a window corner. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Counter spins, then tear with shake",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large puis zoom",
+      "asset_ids": [
+        "tank",
+        "fuselage",
+        "sam"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Il cède au coin d'une fenêtre.",
+      "on_screen_text": "",
+      "sound_design": "pompe, puis déchirure",
+      "transition": "flash blanc bref"
+    },
+    {
+      "id": "s14",
+      "start_s": 54.1,
+      "end_s": 57.0,
+      "purpose": "Mécanisme 5 : l'arrondi",
+      "visual_action": "Comparaison A/B : coin vif (lignes serrées, rouge) contre coin arrondi (lignes régulières, vert).",
+      "image_prompt_en": "Split screen: sharp corner with crowded red force lines versus rounded corner with smooth evenly spaced green lines. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Same flow on both sides",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "écran partagé",
+      "asset_ids": [
+        "fuselage"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Un arrondi, lui, laisse l'effort tourner doucement.",
+      "on_screen_text": "",
+      "sound_design": "écoulement calme",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s15",
+      "start_s": 57.0,
+      "end_s": 61.9,
+      "purpose": "Révélation",
+      "visual_action": "Sam pose sa loupe sur le coin du toit.",
+      "image_prompt_en": "Sam placing the magnifying glass on the roof cut-out corner. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Zoom through the magnifier",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen puis zoom",
+      "asset_ids": [
+        "sam",
+        "fuselage"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Le vrai coupable n'était pas le hublot des passagers. C'était un coin.",
+      "on_screen_text": "",
+      "sound_design": "ding",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s16",
+      "start_s": 61.9,
+      "end_s": 65,
+      "purpose": "Phrase mémorable",
+      "visual_action": "Plan large d'un avion moderne générique aux hublots arrondis, au soleil.",
+      "image_prompt_en": "Wide shot of a generic modern airliner with rounded windows in sunlight. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Slow fly-by",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large",
+      "asset_ids": [
+        "jet"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Depuis, en avion, on se méfie des angles.",
+      "on_screen_text": "",
+      "sound_design": "souffle de réacteur doux",
+      "transition": "fin"
+    }
+  ],
+  "claims": [
+    {
+      "statement": "Le 10 janvier 1954, un Comet 1 (G-ALYP) s'est désintégré près de l'île d'Elbe ; cause retenue : rupture de la cabine pressurisée par fatigue.",
+      "status": "verified",
+      "source_urls": [
+        "https://www.faa.gov/lessons_learned/transport_airplane/accidents/G-ALYV"
+      ]
+    },
+    {
+      "statement": "La première rupture est partie de la zone des fenêtres ADF (antennes) sur le dessus du fuselage, aux coins de ces découpes presque carrées.",
+      "status": "verified",
+      "source_urls": [
+        "https://www.faa.gov/lessons_learned/transport_airplane/accidents/G-ALYV",
+        "https://en.wikipedia.org/wiki/De_Havilland_Comet"
+      ]
+    },
+    {
+      "statement": "L'origine de la fissure était un trou de rivet fraisé près d'un coin de fenêtre ADF.",
+      "status": "verified",
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/De_Havilland_Comet"
+      ]
+    },
+    {
+      "statement": "Lors de l'essai en cuve d'eau, le fuselage G-ALYU a cédé au coin d'une fenêtre d'issue de secours après 1 830 cycles en cuve (et 1 230 vols pressurisés avant l'essai).",
+      "status": "verified",
+      "source_urls": [
+        "https://www.faa.gov/lessons_learned/transport_airplane/accidents/G-ALYV"
+      ]
+    },
+    {
+      "statement": "La forme des hublots passagers n'est pas une cause retenue ; le passage aux hublots ovales est aussi expliqué par le collage des vitres (historien Paul Withey).",
+      "status": "verified",
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/De_Havilland_Comet"
+      ]
+    },
+    {
+      "statement": "Un angle vif concentre les contraintes davantage qu'un arrondi (principe général de concentration de contraintes).",
+      "status": "needs_verification",
+      "source_urls": []
+    },
+    {
+      "statement": "Le trombone plié est une analogie de la fatigue, pas une preuve.",
+      "status": "hypothetical",
+      "source_urls": []
+    }
+  ],
+  "production_notes": [
+    "Sujet lié à un accident mortel : ton sobre, aucun effet comique sur l'accident, pas de secousse sur le plan 1954.",
+    "Le plan s11 regroupe deux phrases (essai en cuve) : couper en deux plans si la voix dépasse 6 s.",
+    "Phrase s01 à valider : « viennent d'un crash » reste une simplification, assumée par « presque »."
+  ],
+  "caption": "Hublots d'avion et Comet 1954 : la fissure n'est pas partie des fenêtres des passagers.",
+  "hashtags": [
+    "aviation",
+    "ingenierie",
+    "histoire",
+    "avion",
+    "explication"
+  ],
+  "series_state_update": null,
+  "ab_test": {
+    "variable": "formulation de l'accroche",
+    "variant_a": "Les hublots ronds viennent d'un crash. Enfin… presque.",
+    "variant_b": "Quelle fenêtre a vraiment cassé le Comet ?",
+    "metric": "rétention à 3 s"
+  },
+  "quality_scores": {
+    "hook": 8,
+    "clarity": 7,
+    "originality": 8,
+    "feasibility": 7,
+    "progression": 7,
+    "payoff": 7,
+    "consistency": 7
+  },
+  "review_reasons": [
+    "Le principe « un angle vif concentre les contraintes » n'a pas encore de source consultée : ajouter une source d'ingénierie (manuel ou cours) avant production.",
+    "Sujet sensible (accident mortel de 1954) : valider le ton et l'absence de toute reconstitution d'accident.",
+    "Légende « hublots carrés » contestée : relire l'accroche et la phrase « Le vrai coupable… » pour ne pas affirmer plus que les sources."
+  ]
+}

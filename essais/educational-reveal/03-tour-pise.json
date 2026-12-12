@@ -1,0 +1,410 @@
+{
+  "version": "1.0",
+  "status": "ready",
+  "scriptwriter_id": "educational-reveal",
+  "language": "fr",
+  "platform": "tiktok",
+  "mode": "discovery",
+  "duration_s": 62,
+  "title": "On a sauvé la tour de Pise en creusant",
+  "concept": "Pour arrêter la chute de la tour de Pise, les ingénieurs ont retiré de la terre sous le côté nord (celui qui monte) : le sol s'est tassé et la tour est revenue d'environ 44 cm au 7e étage entre 1999 et 2001.",
+  "selection_reason": "Paradoxe immédiat (creuser pour redresser), sources primaires (article de John Burland, ingénieur du comité), démonstration en coupe idéale. Sujet de patrimoine sans anecdote inutile. Score interne : surprise 9, visuel 8, sources 9, faisabilité 8, originalité 7.",
+  "assumptions": [
+    "La tour est stylisée (pas de réplique photoréaliste), personnage d'ingénieur original.",
+    "Scientific American écrit que la terre a été retirée « sous le côté sud » ; la source primaire (Burland, Ingenia) dit nord : on suit Ingenia.",
+    "Durée à rechronométrer (environ 144 mots)."
+  ],
+  "disclosure": "Animation 3D originale et simplifiée, générée par ordinateur ; voix de synthèse. Les proportions sont exagérées pour la lisibilité.",
+  "hook_options": [
+    "Pour redresser la tour de Pise, on a creusé sous elle.",
+    "Comment on retient une tour qui tombe… en creusant ?",
+    "Moins de terre, et la tour se redresse."
+  ],
+  "chosen_hook_index": 0,
+  "assets": [
+    {
+      "id": "tower",
+      "kind": "object",
+      "description": "Stylised white marble leaning bell tower with arcades, 8 levels, leaning south (to the right of frame); same proportions in every shot. Generic, not a photoreal replica."
+    },
+    {
+      "id": "ground",
+      "kind": "location",
+      "description": "Cutaway of the ground under the tower: brown silty top layer, grey soft clay below, sand at depth; a lawn on top."
+    },
+    {
+      "id": "lead",
+      "kind": "object",
+      "description": "Stack of dark grey lead ingots on a concrete ring at the north foot of the tower."
+    },
+    {
+      "id": "tubes",
+      "kind": "object",
+      "description": "Thin inclined steel tubes slipping under the north side of the foundation, with small augers."
+    },
+    {
+      "id": "ingrid",
+      "kind": "character",
+      "description": "Original bean-head engineer in a white helmet and blue overalls."
+    }
+  ],
+  "shots": [
+    {
+      "id": "s01",
+      "start_s": 0.0,
+      "end_s": 4.5,
+      "purpose": "Accroche paradoxale",
+      "visual_action": "La tour penchée ; vue en coupe du sol qui s'ouvre sous ses pieds, une petite tarière tourne.",
+      "image_prompt_en": "Leaning white tower on a lawn, the ground opens in a cutaway beneath it showing a small auger drilling under the foundation. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Ground cutaway slides open; auger spins",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large, légère contre-plongée",
+      "asset_ids": [
+        "tower",
+        "ground",
+        "tubes"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Pour redresser la tour de Pise, on a creusé sous elle.",
+      "on_screen_text": "",
+      "sound_design": "grondement sourd, cliquetis de tarière",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s02",
+      "start_s": 4.5,
+      "end_s": 8.1,
+      "purpose": "Accroche : précision",
+      "visual_action": "Flèche rouge sur le côté sud (qui penche) barrée, flèche verte sur le côté nord.",
+      "image_prompt_en": "Same tower, red arrow on the leaning south side crossed out, green arrow pointing at the north side. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Red arrow crossed, green arrow pops",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large fixe",
+      "asset_ids": [
+        "tower",
+        "ground"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Pas sous le côté qui penche : sous l'autre.",
+      "on_screen_text": "",
+      "sound_design": "tampon",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s03",
+      "start_s": 8.1,
+      "end_s": 13.4,
+      "purpose": "Situation",
+      "visual_action": "Le sommet de la tour avec une règle ; un repère glisse lentement vers le sud.",
+      "image_prompt_en": "Top of the tower with a small ruler card, a marker sliding slowly to the south. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Marker creeps right",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan sur le sommet",
+      "asset_ids": [
+        "tower"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "En 1990, son sommet avance encore d'environ un millimètre et demi par an.",
+      "on_screen_text": "1,5 mm/an",
+      "sound_design": "tic d'horloge",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s04",
+      "start_s": 13.4,
+      "end_s": 18.7,
+      "purpose": "Contre-intuition : le sol",
+      "visual_action": "Coupe du sol : la couche d'argile grise se déforme comme une pâte sous le poids.",
+      "image_prompt_en": "Ground cutaway, the grey clay layer squishing like dough under the tower's weight. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Clay layer sags gently",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "vue en coupe",
+      "asset_ids": [
+        "tower",
+        "ground"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "La retenir n'a rien de simple : dessous, c'est une argile très molle.",
+      "on_screen_text": "argile",
+      "sound_design": "bruit de pâte",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s05",
+      "start_s": 18.7,
+      "end_s": 24.4,
+      "purpose": "Contre-intuition : le plomb",
+      "visual_action": "Pile de lingots de plomb qui s'empile au pied nord ; la tour arrête de bouger, mais un sablier tourne.",
+      "image_prompt_en": "Stack of lead ingots piling up at the north foot on a concrete ring, an hourglass card beside it. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Ingots drop one by one; hourglass flips",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen",
+      "asset_ids": [
+        "tower",
+        "lead"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Six cents tonnes de plomb posées côté nord la stabilisent, mais seulement en attendant.",
+      "on_screen_text": "600 t",
+      "sound_design": "chocs métalliques lourds",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s06",
+      "start_s": 24.4,
+      "end_s": 29.7,
+      "purpose": "Mécanisme 1 : les tubes",
+      "visual_action": "Ingrid fait glisser des tubes inclinés sous la fondation côté nord (vue en coupe).",
+      "image_prompt_en": "Cutaway: Ingrid guiding thin inclined steel tubes under the north side of the foundation. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Tubes slide in at an angle",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "vue en coupe, travelling latéral",
+      "asset_ids": [
+        "ingrid",
+        "tubes",
+        "ground",
+        "tower"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Alors les ingénieurs glissent des tubes sous le côté nord, celui qui monte.",
+      "on_screen_text": "",
+      "sound_design": "frottement métallique",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s07",
+      "start_s": 29.7,
+      "end_s": 32.9,
+      "purpose": "Mécanisme 2 : l'extraction",
+      "visual_action": "Les tarières tournent et ramènent un peu de terre dans les tubes.",
+      "image_prompt_en": "Small buckets of soil coming up one by one from the tubes, a day counter ticking. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Buckets rise in a loop; counter increments",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen",
+      "asset_ids": [
+        "ingrid",
+        "tubes",
+        "ground"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Ils retirent la terre petit à petit :",
+      "on_screen_text": "",
+      "sound_design": "pelletées régulières",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s08",
+      "start_s": 32.9,
+      "end_s": 35.7,
+      "purpose": "Mécanisme 2 : l'extraction (suite)",
+      "visual_action": "Petits seaux de terre qui remontent un à un ; compteur de jours.",
+      "image_prompt_en": "Small buckets of soil coming up one by one from the tubes, a day counter ticking. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Buckets rise in a loop; counter increments",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen",
+      "asset_ids": [
+        "ingrid",
+        "tubes",
+        "ground"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "en moyenne cent vingt litres par jour.",
+      "on_screen_text": "120 L/jour",
+      "sound_design": "pelletées régulières",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s09",
+      "start_s": 35.7,
+      "end_s": 38.9,
+      "purpose": "Mécanisme 3 : le tassement",
+      "visual_action": "Coupe : le vide laissé par la terre se referme, le sol côté nord descend un peu (flèche vers le bas).",
+      "image_prompt_en": "Cutaway: small voids closing, the north side ground settling slightly, a down arrow. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Voids close; ground settles",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "vue en coupe fixe",
+      "asset_ids": [
+        "ground",
+        "tower"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Le sol se tasse doucement de ce côté…",
+      "on_screen_text": "",
+      "sound_design": "craquement doux",
+      "transition": "aucune"
+    },
+    {
+      "id": "s10",
+      "start_s": 38.9,
+      "end_s": 42.1,
+      "purpose": "Mécanisme 4 : la rotation",
+      "visual_action": "La tour pivote de quelques pixels vers le nord ; une silhouette fantôme montre l'ancienne position.",
+      "image_prompt_en": "The tower rotating very slightly north, a ghost outline showing its former position. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Slow rotation with ghost outline",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large fixe avec poussée lente",
+      "asset_ids": [
+        "tower",
+        "ground"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "…et la tour, lentement, revient vers le nord.",
+      "on_screen_text": "",
+      "sound_design": "silence, puis un souffle",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s11",
+      "start_s": 42.1,
+      "end_s": 46.6,
+      "purpose": "Conséquence",
+      "visual_action": "Gros plan du septième étage avec une règle : 44 cm vers le nord.",
+      "image_prompt_en": "Close-up of the upper floor with a ruler card showing a 44 cm shift north. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Ruler extends",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan",
+      "asset_ids": [
+        "tower"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Entre 1999 et 2001, son septième étage recule d'environ quarante-quatre centimètres.",
+      "on_screen_text": "44 cm",
+      "sound_design": "ding",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s12",
+      "start_s": 46.6,
+      "end_s": 51.1,
+      "purpose": "Conséquence : stabilité",
+      "visual_action": "Plan large serein : la tour penchée, des touristes cartoon passent.",
+      "image_prompt_en": "Wide calm shot of the leaning tower with simple cartoon visitors walking by. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Gentle camera drift",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan large",
+      "asset_ids": [
+        "tower"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Elle penche toujours. Mais elle a cessé d'avancer vers le sud.",
+      "on_screen_text": "",
+      "sound_design": "ambiance de place",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s13",
+      "start_s": 51.1,
+      "end_s": 56.4,
+      "purpose": "Révélation",
+      "visual_action": "Ingrid montre un rapporteur : petit arc d'un demi-degré.",
+      "image_prompt_en": "Ingrid holding a protractor card next to the tower, a small half-degree arc highlighted. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Arc draws itself",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen",
+      "asset_ids": [
+        "ingrid",
+        "tower"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Les ingénieurs n'ont jamais voulu la redresser : seulement lui rendre un demi-degré.",
+      "on_screen_text": "½°",
+      "sound_design": "petit ding",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s14",
+      "start_s": 56.4,
+      "end_s": 62,
+      "purpose": "Phrase mémorable",
+      "visual_action": "Dernier seau de terre posé à côté de la tour, la caméra s'éloigne.",
+      "image_prompt_en": "A single bucket of soil set down next to the leaning tower, camera pulling back. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Pull back to wide",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "travelling arrière",
+      "asset_ids": [
+        "tower",
+        "ingrid"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "On l'a sauvée en lui enlevant de la terre, pas en lui en ajoutant.",
+      "on_screen_text": "",
+      "sound_design": "fin calme",
+      "transition": "fin"
+    }
+  ],
+  "claims": [
+    {
+      "statement": "En 1990, l'inclinaison progressait d'environ 1,5 mm par an au sommet.",
+      "status": "verified",
+      "source_urls": [
+        "https://ingenia.org.uk/articles/the-stabilisation-of-the-leaning-tower-of-pisa/"
+      ]
+    },
+    {
+      "statement": "Le sol comprend une couche d'argile marine très molle jusqu'à environ 40 m.",
+      "status": "verified",
+      "source_urls": [
+        "https://ingenia.org.uk/articles/the-stabilisation-of-the-leaning-tower-of-pisa/"
+      ]
+    },
+    {
+      "statement": "Environ 600 tonnes de plomb ont été posées côté nord en 1993, comme mesure temporaire (900 t en 1995).",
+      "status": "verified",
+      "source_urls": [
+        "https://ingenia.org.uk/articles/the-stabilisation-of-the-leaning-tower-of-pisa/"
+      ]
+    },
+    {
+      "statement": "La terre a été extraite sous le côté nord de la fondation, de 1999 à juin 2001, environ 120 litres par jour en moyenne en phase complète.",
+      "status": "verified",
+      "source_urls": [
+        "https://ingenia.org.uk/articles/the-stabilisation-of-the-leaning-tower-of-pisa/",
+        "https://www.pbs.org/wgbh/nova/pisa/interventions2.html"
+      ]
+    },
+    {
+      "statement": "Le 7e étage est revenu d'environ 440 mm vers le nord ; l'objectif était une réduction d'un demi-degré.",
+      "status": "verified",
+      "source_urls": [
+        "https://ingenia.org.uk/articles/the-stabilisation-of-the-leaning-tower-of-pisa/"
+      ]
+    },
+    {
+      "statement": "Depuis, la tour ne progresse plus vers le sud (elle s'est même encore redressée de quelques centimètres).",
+      "status": "verified",
+      "source_urls": [
+        "https://www.scientificamerican.com/article/leaning-tower-of-pisa-corrects-itself-a-little/"
+      ]
+    }
+  ],
+  "production_notes": [
+    "Nord à gauche du cadre, sud à droite, dans tous les plans.",
+    "Aucun texte d'histoire (pas de dates de construction, pas de Galilée).",
+    "Rotation de la tour exagérée ×5 à l'écran : le signaler dans la description si nécessaire."
+  ],
+  "caption": "Tour de Pise : comment on l'a stabilisée en retirant de la terre sous le côté qui monte.",
+  "hashtags": [
+    "pise",
+    "ingenierie",
+    "patrimoine",
+    "architecture",
+    "explication"
+  ],
+  "series_state_update": null,
+  "ab_test": {
+    "variable": "première image",
+    "variant_a": "tour avec le sol déjà ouvert en coupe",
+    "variant_b": "tour seule, le sol s'ouvre à 1 s",
+    "metric": "rétention à 3 s"
+  },
+  "quality_scores": {
+    "hook": 9,
+    "clarity": 8,
+    "originality": 7,
+    "feasibility": 8,
+    "progression": 8,
+    "payoff": 8,
+    "consistency": 8
+  },
+  "review_reasons": []
+}

@@ -1,3 +1,15 @@
+# StudioFlow 0.4.2 · scripteur « Éducatif à révélation » (2026-12-12)
+
+SKILL.md fourni par le propriétaire (`.claude/skills/educational-reveal/SKILL.md`), intégré comme base permanente du format.
+
+- [x] Profil intégré `educational-reveal` (60 s, 2,3 mots/s, accroche ≤ 12 mots, révélation ~80 %, format short, eleven_v3 sans balise) ; les autres identifiants et le format commun sont inchangés.
+- [x] Storyboard JSON v1.0 du SKILL : schéma strict + contrôles chronologie / assets / sources / statut / scores / durée / moteur (`src/shared/educationalReveal.ts`), accepté à la reprise manuelle et converti ; `needs_review` = « non validé » (voix et Skill bloqués sans accord).
+- [x] Adaptation au Skill complet `cartoon-3d-short` : capacités et limites listées (pas d’image-to-video ni d’images générées, un mot ou chiffre à l’écran).
+- [x] 5 concepts d’évaluation sourcés (`essais/educational-reveal/`) : 4 prêts, 1 en relecture (Comet).
+- Preuves : typecheck, lint OK ; vitest 184 réussis, 7 ignorés, 0 échec (nouveau `educational-reveal.test.ts`).
+- Non vérifié : écriture réelle par Claude avec ce scripteur, voix chronométrée, rendu cartoon-3d-short des vues en coupe.
+- [x] Décision du propriétaire (2026-12-12) : mots-clés courts (4 mots au plus) autorisés à l’écran quand le découpage les demande ; profil `cartoon-3d-short` mis à jour (sans effet sur les scripteurs qui n’en demandent pas).
+
 # StudioFlow 0.4.1 · « La Recette » intégrée (2026-12-11, soir)
 
 Guide fourni par le propriétaire (Toon Pilot, nov. 2026), règles transformées en valeurs par défaut indépendantes de la niche (`src/shared/recipe.ts`), réglables par scripteur (`recette`, `hookMaxWords`, `reversalAt`).

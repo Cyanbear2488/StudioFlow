@@ -1,0 +1,411 @@
+{
+  "version": "1.0",
+  "status": "ready",
+  "scriptwriter_id": "educational-reveal",
+  "language": "fr",
+  "platform": "tiktok",
+  "mode": "discovery",
+  "duration_s": 60,
+  "title": "Une pomme de pin morte qui bouge",
+  "concept": "Les écailles d'une pomme de pin mûre sont des tissus morts à deux couches : la couche inférieure gonfle à l'humidité, la couche fibreuse résiste, l'écaille se courbe. La pomme se ferme à l'humidité et s'ouvre au sec, quand le vent disperse mieux les graines.",
+  "selection_reason": "Paradoxe simple (« morte mais elle bouge »), mécanisme bicouche démontrable en vue éclatée, sources scientifiques primaires (Nature 1997, Advanced Science 2022). Territoire science et nature. Score interne : surprise 7, visuel 9, sources 9, faisabilité 9, originalité 7.",
+  "assumptions": [
+    "Les mouvements sont accélérés : signaler « accéléré » au montage si nécessaire.",
+    "La lame bimétallique est une analogie de courbure, pas le même phénomène physique.",
+    "Durée à rechronométrer (environ 141 mots)."
+  ],
+  "disclosure": "Animation 3D originale et simplifiée, générée par ordinateur ; voix de synthèse. Les proportions sont exagérées pour la lisibilité.",
+  "hook_options": [
+    "Cette pomme de pin est morte… et pourtant, elle bouge.",
+    "Pourquoi une pomme de pin se ferme-t-elle sous la pluie ?",
+    "Une pomme de pin prévoit mieux la pluie que toi."
+  ],
+  "chosen_hook_index": 0,
+  "assets": [
+    {
+      "id": "cone",
+      "kind": "object",
+      "description": "Brown pine cone, 12 cm, open scales in a spiral; same size and colour in every shot."
+    },
+    {
+      "id": "scale",
+      "kind": "object",
+      "description": "Single cone scale shown large, with two visible layers: lower layer warm orange (swells), upper layer dark brown fibres (stiff)."
+    },
+    {
+      "id": "forest",
+      "kind": "location",
+      "description": "Pine forest floor with needles, a weather window showing rain or sun."
+    },
+    {
+      "id": "seeds",
+      "kind": "object",
+      "description": "Small winged pine seeds."
+    },
+    {
+      "id": "lou",
+      "kind": "character",
+      "description": "Original bean-head hiker kid with a red raincoat."
+    }
+  ],
+  "shots": [
+    {
+      "id": "s01",
+      "start_s": 0.0,
+      "end_s": 4.3,
+      "purpose": "Accroche paradoxale",
+      "visual_action": "Pomme de pin posée au sol ; ses écailles se referment doucement à l'image 0 (accéléré).",
+      "image_prompt_en": "Pine cone on the forest floor, its scales slowly closing, time-lapse feel. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Scales close in a spiral wave",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan, poussée lente",
+      "asset_ids": [
+        "cone",
+        "forest"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Cette pomme de pin est morte… et pourtant, elle bouge.",
+      "on_screen_text": "",
+      "sound_design": "froissement léger",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s02",
+      "start_s": 4.3,
+      "end_s": 8.6,
+      "purpose": "Situation",
+      "visual_action": "Avant/après : pluie → pomme fermée ; soleil → pomme ouverte (même cadrage).",
+      "image_prompt_en": "Same framing twice: rain falling and the cone closed, then sunshine and the cone open. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Weather window switches, cone closes then opens",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan fixe, deux états",
+      "asset_ids": [
+        "cone",
+        "forest"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Dans l'humidité, elle se referme. Au sec, elle se rouvre.",
+      "on_screen_text": "",
+      "sound_design": "pluie puis oiseaux",
+      "transition": "volet latéral"
+    },
+    {
+      "id": "s03",
+      "start_s": 8.6,
+      "end_s": 12.1,
+      "purpose": "Situation : morte",
+      "visual_action": "Lou cherche avec une loupe un « moteur » dans la pomme : rien.",
+      "image_prompt_en": "Cutaway of a scale showing empty dead cells drawn as hollow boxes, a crossed-out motor icon. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Cells fade in, motor icon crossed out",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan en coupe",
+      "asset_ids": [
+        "scale"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Pas de muscle, pas de cellule vivante :",
+      "on_screen_text": "",
+      "sound_design": "",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s04",
+      "start_s": 12.1,
+      "end_s": 15.1,
+      "purpose": "Situation : morte (suite)",
+      "visual_action": "Vue en coupe d'une écaille : cellules vides dessinées, aucun « moteur ».",
+      "image_prompt_en": "Cutaway of a scale showing empty dead cells drawn as hollow boxes, a crossed-out motor icon. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Cells fade in, motor icon crossed out",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan en coupe",
+      "asset_ids": [
+        "scale"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "les cellules d'une pomme mûre sont mortes.",
+      "on_screen_text": "",
+      "sound_design": "",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s05",
+      "start_s": 15.1,
+      "end_s": 17.7,
+      "purpose": "Contre-intuition",
+      "visual_action": "Lou se penche, intrigué·e, sur la pomme de pin.",
+      "image_prompt_en": "Lou leaning over the pine cone, puzzled. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Lou tilts head",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen",
+      "asset_ids": [
+        "lou",
+        "cone",
+        "forest"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Alors comment fait-elle, sans moteur ?",
+      "on_screen_text": "",
+      "sound_design": "",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s06",
+      "start_s": 17.7,
+      "end_s": 20.7,
+      "purpose": "Contre-intuition : l'écaille seule",
+      "visual_action": "Une écaille seule sur une table se courbe quand on souffle de la vapeur dessus.",
+      "image_prompt_en": "A single detached scale on a table bending when a puff of mist passes over it. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Mist puff, scale curls",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan",
+      "asset_ids": [
+        "scale"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Même une écaille arrachée continue de bouger.",
+      "on_screen_text": "",
+      "sound_design": "souffle de vapeur",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s07",
+      "start_s": 20.7,
+      "end_s": 25.4,
+      "purpose": "Mécanisme 1 : deux couches",
+      "visual_action": "Vue éclatée : l'écaille se sépare en deux couches (orange dessous, brun dessus), puis se recolle.",
+      "image_prompt_en": "Exploded view: the scale splits into two layers, orange lower layer and dark brown fibrous upper layer, then rejoins. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Layers separate then snap back together",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "vue éclatée, orbite courte",
+      "asset_ids": [
+        "scale"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Chaque écaille est faite de deux couches collées l'une à l'autre.",
+      "on_screen_text": "",
+      "sound_design": "clic",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s08",
+      "start_s": 25.4,
+      "end_s": 28.9,
+      "purpose": "Mécanisme 2 : couche qui gonfle",
+      "visual_action": "Gouttelettes absorbées par la couche orange, qui s'épaissit et s'allonge (flèches).",
+      "image_prompt_en": "Tiny droplets soaking into the orange lower layer, which thickens and lengthens with arrows. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Layer swells",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan latéral",
+      "asset_ids": [
+        "scale"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Celle du dessous gonfle quand elle boit l'humidité.",
+      "on_screen_text": "",
+      "sound_design": "petites gouttes",
+      "transition": "aucune"
+    },
+    {
+      "id": "s09",
+      "start_s": 28.9,
+      "end_s": 33.2,
+      "purpose": "Mécanisme 3 : couche raide",
+      "visual_action": "La couche brune garde sa longueur ; un câble dessiné symbolise les fibres.",
+      "image_prompt_en": "The brown upper layer keeping its length, drawn as tight cables. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Cables stay taut",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan latéral",
+      "asset_ids": [
+        "scale"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Celle du dessus, faite de fibres raides, change beaucoup moins.",
+      "on_screen_text": "",
+      "sound_design": "",
+      "transition": "aucune"
+    },
+    {
+      "id": "s10",
+      "start_s": 33.2,
+      "end_s": 37.9,
+      "purpose": "Mécanisme 4 : la courbure",
+      "visual_action": "L'écaille entière se courbe ; comparaison avec une lame de deux métaux qui se courbe en chauffant (petit encart).",
+      "image_prompt_en": "Whole scale bending upward, inset of a bimetal strip bending when heated. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Bend synced with inset",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "gros plan + encart",
+      "asset_ids": [
+        "scale"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "L'une s'allonge, l'autre résiste : l'écaille se courbe vers le haut.",
+      "on_screen_text": "",
+      "sound_design": "grincement doux",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s11",
+      "start_s": 37.9,
+      "end_s": 42.2,
+      "purpose": "Conséquence : fermée",
+      "visual_action": "Retour à la pomme entière qui se ferme, écaille par écaille.",
+      "image_prompt_en": "Whole pine cone closing scale by scale. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Spiral closing wave",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen",
+      "asset_ids": [
+        "cone"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Humide, toutes les écailles se relèvent et ferment la pomme.",
+      "on_screen_text": "",
+      "sound_design": "froissement",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s12",
+      "start_s": 42.2,
+      "end_s": 45.7,
+      "purpose": "Conséquence : ouverte",
+      "visual_action": "La pomme s'ouvre, des graines ailées s'échappent et tournoient.",
+      "image_prompt_en": "The cone opening and winged seeds spinning out. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Seeds spin away",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen",
+      "asset_ids": [
+        "cone",
+        "seeds"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Au sec, elles s'écartent et libèrent les graines.",
+      "on_screen_text": "",
+      "sound_design": "petits sifflements de graines",
+      "transition": "aucune"
+    },
+    {
+      "id": "s13",
+      "start_s": 45.7,
+      "end_s": 50.9,
+      "purpose": "Conséquence : le vent",
+      "visual_action": "Trajectoires : graines sous le soleil qui partent loin ; sous la pluie, elles tombent tout près.",
+      "image_prompt_en": "Split screen: sunny side seeds flying far on wind lines, rainy side seeds dropping close. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Trajectories draw",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "écran partagé",
+      "asset_ids": [
+        "seeds",
+        "forest"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Et c'est par temps sec que le vent les disperse le mieux.",
+      "on_screen_text": "",
+      "sound_design": "vent / pluie",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s14",
+      "start_s": 50.9,
+      "end_s": 56.1,
+      "purpose": "Révélation",
+      "visual_action": "Lou ramasse la pomme et la regarde ; la pomme s'ouvre dans sa main au soleil.",
+      "image_prompt_en": "Lou picking up the cone, which opens in the sunlight in their hand. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Cone opens in hand",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan moyen",
+      "asset_ids": [
+        "lou",
+        "cone"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "La pomme de pin ne vit plus. Elle réagit seulement à l'air.",
+      "on_screen_text": "",
+      "sound_design": "",
+      "transition": "coupe franche"
+    },
+    {
+      "id": "s15",
+      "start_s": 56.1,
+      "end_s": 60,
+      "purpose": "Phrase mémorable",
+      "visual_action": "Pomme posée sur un rebord de fenêtre, une météo pluie/soleil défile derrière, elle s'ouvre et se ferme.",
+      "image_prompt_en": "Pine cone on a windowsill, weather outside alternating rain and sun, cone opening and closing. original cartoon style: flat 2D bean-head character cards with dark plum ink outlines inside a painted low-poly 3D world, black ink lines, saturated but readable colours, vertical 9:16",
+      "motion_prompt_en": "Loop of weather and cone",
+      "negative_prompt_en": "no text baked into the image, no logos, no real people, no photorealism, no gore, no existing cartoon characters",
+      "camera": "plan fixe, poussée lente",
+      "asset_ids": [
+        "cone"
+      ],
+      "speaker": "narrateur",
+      "spoken_text": "Un hygromètre naturel, qui marche même tombé par terre.",
+      "on_screen_text": "",
+      "sound_design": "pluie douce, fin",
+      "transition": "boucle vers le premier plan"
+    }
+  ],
+  "claims": [
+    {
+      "statement": "Les écailles s'ouvrent au sec et se ferment à l'humidité ; les cellules d'un cône mûr sont mortes, le mécanisme est passif.",
+      "status": "verified",
+      "source_urls": [
+        "https://www.nature.com/articles/37745.pdf"
+      ]
+    },
+    {
+      "statement": "Les grandes écailles réagissent à l'humidité même retirées du cône.",
+      "status": "verified",
+      "source_urls": [
+        "https://www.nature.com/articles/37745.pdf"
+      ]
+    },
+    {
+      "statement": "L'écaille est bicouche : une couche de sclérites qui gonfle et se rétracte, et une couche de fibres qui résiste ; humides, les écailles se courbent vers l'axe et protègent les graines.",
+      "status": "verified",
+      "source_urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9284161/",
+        "https://asknature.org/strategy/cone-scales-are-humidity-sensitive"
+      ]
+    },
+    {
+      "statement": "L'ouverture au sec favorise la dispersion par le vent ; le temps humide la freine.",
+      "status": "verified",
+      "source_urls": [
+        "https://asknature.org/strategy/cone-scales-are-humidity-sensitive"
+      ]
+    },
+    {
+      "statement": "Comparaison avec une lame bimétallique : analogie de courbure par dilatation différente.",
+      "status": "hypothetical",
+      "source_urls": []
+    }
+  ],
+  "production_notes": [
+    "Orange = couche qui gonfle, brun = fibres raides, dans tous les plans.",
+    "Le personnage Lou n'a pas de genre marqué ; voix off neutre.",
+    "Aucun chiffre à l'écran : la vidéo tient sans."
+  ],
+  "caption": "Pomme de pin qui se ferme sous la pluie : comment une écaille morte bouge toute seule.",
+  "hashtags": [
+    "nature",
+    "science",
+    "biologie",
+    "foret",
+    "explication"
+  ],
+  "series_state_update": null,
+  "ab_test": {
+    "variable": "première image",
+    "variant_a": "pomme qui se ferme à l'image 0",
+    "variant_b": "pomme immobile, puis se ferme à 1 s",
+    "metric": "rétention à 3 s"
+  },
+  "quality_scores": {
+    "hook": 8,
+    "clarity": 8,
+    "originality": 7,
+    "feasibility": 9,
+    "progression": 8,
+    "payoff": 7,
+    "consistency": 8
+  },
+  "review_reasons": []
+}

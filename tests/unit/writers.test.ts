@@ -53,7 +53,7 @@ const shot = (text: string, beat: Shot['beat'], voice = text, visual = ''): Shot
 describe('profils de scripteurs', () => {
   it('lit les profils intégrés, dont la méthode et le style visuel de la niche absurde', () => {
     const all = BUILTIN_WRITERS.map((md) => parseWriterMarkdown(md))
-    expect(all.map((w) => w.id)).toEqual(['recit', 'absurde-machines'])
+    expect(all.map((w) => w.id)).toEqual(['recit', 'absurde-machines', 'educational-reveal'])
     const abs = parseWriterMarkdown(ABSURDE_MD)
     expect(abs).toMatchObject({ voiceTags: true, voiceModel: 'eleven_v3', sceneFormat: 'short', shotSeconds: 1.5, defaultSeconds: 30 })
     expect(abs.method).toMatch(/hook \| 0 à 3 s/)
@@ -80,6 +80,7 @@ describe('profils de scripteurs', () => {
     const list = reg.list()
     expect(list.map((w) => [w.id, w.builtin, w.overridesBuiltin])).toEqual([
       ['absurde-machines', true, false],
+      ['educational-reveal', true, false],
       ['cuisine', false, false],
       ['recit', false, true]
     ])

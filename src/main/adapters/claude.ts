@@ -7,6 +7,7 @@ import { StageSchema } from '@shared/storyboard'
 import { nicheBrief, type Niche } from '@shared/niches'
 import { CLICHES } from '@shared/scriptChecks'
 import { recipeFor, recipePrompt, type SeriesInfo } from '@shared/recipe'
+import { EDUCATIONAL_REVEAL_ID, isStoryboard, parseStoryboard, storyboardJsonSchema, storyboardToScript } from '@shared/educationalReveal'
 import { BEATS, narrationFromShots, ShotSchema, WriterExtrasSchema, type Shot, type WriterExtras, type WriterProfile } from '@shared/writers'
 import { AppError } from '@shared/result'
 import { firstLine } from './ffmpeg'
@@ -216,10 +217,13 @@ export function buildScriptPrompt(r: ScriptRequest, mode: 'headless' | 'manual')
         '- hashtags : 5 au plus, 3 sur la niche et 2 sur le sujet de la vidéo (jamais #fyp, #viral ni #pourtoi), sans le signe #.'
       ]
     : []
+  const storyboard = mode === 'manual' && w?.id === EDUCATIONAL_REVEAL_ID && !r.revision
   const output =
     mode === 'headless'
       ? 'Réponds uniquement avec les données structurées demandées.'
-      : `Écris le résultat dans le fichier script.json de ce dossier, au format ${detailed ? '{"title": "...", "sentences": ["..."], "shots": [{"beat": "hook", "voice": "...", "visual": "..."}], "hooks": ["..."], "caption": "...", "factNotes": ["..."]}' : '{"title": "...", "sentences": ["...", "..."]}'}, puis arrête-toi.`
+      : storyboard
+        ? 'Écris le résultat dans le fichier script.json de ce dossier : UN objet JSON storyboard conforme à schema-storyboard.json (même dossier), scriptwriter_id « educational-reveal », version « 1.0 », sans texte autour. Les plans commencent à 0, sans trou ni chevauchement, et finissent exactement à duration_s. Ne remplis source_urls qu’avec des pages réellement consultées ; une affirmation centrale non vérifiée impose status « needs_review ». Puis arrête-toi.'
+        : `Écris le résultat dans le fichier script.json de ce dossier, au format ${detailed ? '{"title": "...", "sentences": ["..."], "shots": [{"beat": "hook", "voice": "...", "visual": "..."}], "hooks": ["..."], "caption": "...", "factNotes": ["..."]}' : '{"title": "...", "sentences": ["...", "..."]}'}, puis arrête-toi.`
   const task = r.revision
     ? [
         'Tu révises la narration existante d’une courte vidéo verticale pour StudioFlow.',
@@ -263,6 +267,7 @@ export function prepareHandoff(dir: string, r: ScriptRequest): { dir: string; in
   const prompt = buildScriptPrompt(r, 'manual')
   const instructions = join(dir, 'CONSIGNE.md')
   writeFileSync(instructions, `# Consigne StudioFlow\n\n${prompt}\n`, 'utf8')
+  if (r.writer?.id === EDUCATIONAL_REVEAL_ID && !r.revision) writeFileSync(join(dir, 'schema-storyboard.json'), JSON.stringify(storyboardJsonSchema(), null, 2), 'utf8')
   return { dir, instructions, command: 'claude "Lis CONSIGNE.md et fais ce qui est demandé."' }
 }
 
@@ -275,8 +280,33 @@ export function collectHandoff(dir: string): ScriptResponse {
       kept: `Le dossier et la consigne sont conservés : ${dir}`,
       action: 'Ouvre ce dossier dans Claude Code, demande-lui de suivre CONSIGNE.md, puis réessaie.'
     })
+  let raw: unknown
   try {
-    return ScriptResponseSchema.parse(JSON.parse(readFileSync(file, 'utf8')))
+    raw = JSON.parse(readFileSync(file, 'utf8'))
+  } catch (error) {
+    throw new AppError({
+      code: 'claude.handoff_invalid',
+      message: `script.json n’est pas du JSON lisible (${(error as Error).message.slice(0, 160)}).`,
+      kept: `Le fichier est conservé tel quel : ${file}`,
+      action: 'Demande à Claude de corriger script.json au format indiqué, puis réessaie.'
+    })
+  }
+  // Storyboard complet du scripteur « Éducatif à révélation » : validé puis converti au format commun.
+  if (isStoryboard(raw)) {
+    const r = parseStoryboard(raw)
+    if (!r.ok)
+      throw new AppError({
+        code: 'claude.handoff_invalid',
+        message: `Storyboard educational-reveal invalide : ${r.errors.slice(0, 3).join(' ; ')}.`,
+        kept: `Le fichier est conservé tel quel : ${file}`,
+        action: 'Demande à Claude de corriger le storyboard selon le schéma du scripteur, puis réessaie.'
+      })
+    const c = storyboardToScript(r.storyboard, r.issues)
+    if (r.issues.length) writeFileSync(join(dir, 'controle-storyboard.json'), JSON.stringify(r.issues, null, 2), 'utf8')
+    return { title: c.title, sentences: narrationFromShots(c.sentences, c.shots), shots: c.shots, extras: c.extras }
+  }
+  try {
+    return ScriptResponseSchema.parse(raw)
   } catch (error) {
     throw new AppError({
       code: 'claude.handoff_invalid',
